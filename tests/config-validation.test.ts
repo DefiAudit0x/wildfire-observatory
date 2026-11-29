@@ -34,10 +34,11 @@ async function loadPort(value: string | undefined): Promise<number> {
   return mod.default.port;
 }
 
-async function loadProductionConfig(secret: string): Promise<void> {
+async function loadProductionConfig(secret: string | undefined): Promise<void> {
   vi.resetModules();
   process.env.NODE_ENV = "production";
-  process.env.JWT_SECRET = secret;
+  if (secret === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = secret;
   delete process.env.ADMIN_PASSWORD;
   delete process.env.ADMIN_PASSWORD_HASH;
   delete process.env.SUPER_ADMIN_PASSWORD;
@@ -74,6 +75,16 @@ describe("production JWT secret validation", () => {
 
   it("rejects short production secrets", async () => {
     await expect(loadProductionConfig("short-secret-123")).rejects.toThrow(/JWT_SECRET/);
+  });
+
+  it("accepts a 64-character hex secret with 15 distinct symbols", async () => {
+    await expect(loadProductionConfig(`${"0123456789abcde"}${"0".repeat(49)}`)).resolves.toBeUndefined();
+  });
+
+  it("continues rejecting missing, padded, and known placeholder secrets", async () => {
+    await expect(loadProductionConfig(undefined)).rejects.toThrow(/JWT_SECRET/);
+    await expect(loadProductionConfig(`${"a".repeat(32)} `)).rejects.toThrow(/JWT_SECRET/);
+    await expect(loadProductionConfig("change-me-in-production")).rejects.toThrow(/JWT_SECRET/);
   });
 });
 
