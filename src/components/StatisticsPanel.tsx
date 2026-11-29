@@ -118,9 +118,12 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
   }, [wilayas]);
 
   const cleanName = (name: string) => name.split(" - ").pop() || name;
+  const hasUnknownThreat = wilayas.some((w) => w.severity === "unknown");
   const threatenedWilayasText =
     mostThreatenedWilayas.length > 0
       ? mostThreatenedWilayas.map((w) => (isArabic ? cleanName(w.nameAr) : cleanName(w.nameFr))).join(" / ")
+      : hasUnknownThreat
+        ? (isArabic ? "مستوى التهديد غير معروف" : "Niveau de menace inconnu")
       : isArabic
         ? "لا توجد ولايات مهددة"
         : "Aucune wilaya menacée";
@@ -142,6 +145,8 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
         : threatenedHasReports
           ? (isArabic ? "بلاغات حديثة دون مستوى حرج — تابع المستجدات" : "Signalements récents non critiques — restez vigilants")
           : (isArabic ? "رصد أقمار اصطناعية حديث دون بلاغات حرجة" : "Détections satellites récentes sans signalement critique")
+      : hasUnknownThreat
+        ? (isArabic ? "البيانات غير كافية لتقييم التهديد" : "Données insuffisantes pour évaluer la menace")
       : (isArabic ? "لا بلاغات حديثة في هذه المناطق" : "Aucun signalement récent dans ces zones");
 
   const stats = [
@@ -189,6 +194,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
       glowColor: "text-amber-400",
       bg: mostThreatenedWilayas.length > 0
         ? "bg-zinc-900/40 border-amber-500/20"
+        : hasUnknownThreat ? "bg-zinc-900/40 border-zinc-500/20"
         : "bg-emerald-950/10 border-emerald-500/20",
     },
   ];

@@ -283,6 +283,9 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
         setLoading(false);
         const hasUnsavedChanges = rosterEditSeqRef.current !== editSeqAtSaveStart;
         if (!hasUnsavedChanges) setRoster(data);
+        else if (!rosterRef.current || rosterRef.current.date !== dateRef.current) {
+          void fetchRoster();
+        }
         setMsg(hasUnsavedChanges
           ? (isArabic ? "✓ تم الحفظ، لكن توجد تغييرات غير محفوظة." : "✓ Enregistré, mais des modifications restent à enregistrer.")
           : (isArabic ? "✓ تم حفظ جدول المناوبة." : "✓ Tableau de garde enregistré."));
