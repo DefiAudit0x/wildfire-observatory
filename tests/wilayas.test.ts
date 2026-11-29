@@ -52,9 +52,9 @@ const BASE = [
 ];
 
 describe("deriveWilayaStatuses (W-M8 freshness)", () => {
-  it("all-safe baseline when no incidents arrive", () => {
+  it("unknown baseline when no incidents arrive", () => {
     const rows = deriveWilayaStatuses(BASE, [], [], NOW);
-    expect(rows.every((w) => w.severity === "safe" && w.activeFires === 0)).toBe(true);
+    expect(rows.every((w) => w.severity === "unknown" && w.activeFires === 0)).toBe(true);
     expect(rows.every((w) => w.evacuationRecommended === false)).toBe(true);
   });
 
@@ -82,7 +82,7 @@ describe("deriveWilayaStatuses (W-M8 freshness)", () => {
     const rows = deriveWilayaStatuses(BASE, [stale], [], NOW);
     const tarf = rows.find((w) => w.nameFr.includes("El Tarf"))!;
     expect(tarf.activeFires).toBe(0);
-    expect(tarf.severity).toBe("safe");
+    expect(tarf.severity).toBe("unknown");
     expect(tarf.evacuationRecommended).toBe(false);
   });
 
@@ -96,21 +96,21 @@ describe("deriveWilayaStatuses (W-M8 freshness)", () => {
       [],
       NOW
     );
-    expect(rows.every((w) => w.activeFires === 0 && w.severity === "safe")).toBe(true);
+    expect(rows.every((w) => w.activeFires === 0 && w.severity === "unknown")).toBe(true);
   });
 
-  it("a FRESH >=80-confidence hotspot lifts safe→low; a STALE one does not", () => {
+  it("a FRESH >=80-confidence hotspot lifts unknown→low; a STALE one does not", () => {
     const fresh = { wilaya: "El Tarf", confidence: 95, scanTime: "2026-08-01T09:45:00Z" };
     const stale = { wilaya: "Annaba", confidence: 95, scanTime: "2026-08-01T08:00:00Z" };
     const rows = deriveWilayaStatuses(BASE, [], [fresh, stale], NOW);
     expect(rows.find((w) => w.nameFr.includes("El Tarf"))!.severity).toBe("low");
-    expect(rows.find((w) => w.nameFr.includes("Annaba"))!.severity).toBe("safe");
+    expect(rows.find((w) => w.nameFr.includes("Annaba"))!.severity).toBe("unknown");
   });
 
-  it("a FRESH sub-80-confidence hotspot does NOT lift safe→low", () => {
+  it("a FRESH sub-80-confidence hotspot does NOT lift unknown→low", () => {
     const fresh = { wilaya: "El Tarf", confidence: 79, scanTime: "2026-08-01T09:45:00Z" };
     const rows = deriveWilayaStatuses(BASE, [], [fresh], NOW);
-    expect(rows.find((w) => w.nameFr.includes("El Tarf"))!.severity).toBe("safe");
+    expect(rows.find((w) => w.nameFr.includes("El Tarf"))!.severity).toBe("unknown");
   });
 
   it("the 80-confidence boundary is exact; absent confidence never lifts", () => {
@@ -118,7 +118,7 @@ describe("deriveWilayaStatuses (W-M8 freshness)", () => {
     const noConfidence = { wilaya: "Annaba", scanTime: "2026-08-01T09:45:00Z" };
     const rows = deriveWilayaStatuses(BASE, [], [atBoundary, noConfidence], NOW);
     expect(rows.find((w) => w.nameFr.includes("El Tarf"))!.severity).toBe("low");
-    expect(rows.find((w) => w.nameFr.includes("Annaba"))!.severity).toBe("safe");
+    expect(rows.find((w) => w.nameFr.includes("Annaba"))!.severity).toBe("unknown");
   });
 
   it("unparseable timestamps are never treated as incidents", () => {
@@ -128,7 +128,7 @@ describe("deriveWilayaStatuses (W-M8 freshness)", () => {
       [{ wilaya: "Annaba", confidence: 95, scanTime: undefined }],
       NOW
     );
-    expect(rows.every((w) => w.activeFires === 0 && w.severity === "safe")).toBe(true);
+    expect(rows.every((w) => w.activeFires === 0 && w.severity === "unknown")).toBe(true);
   });
 });
 
@@ -142,4 +142,14 @@ describe("isFreshThreatTimestamp (server mirror)", () => {
     expect(isFreshThreatTimestamp("garbage", NOW)).toBe(false);
     expect(isFreshThreatTimestamp(undefined, NOW)).toBe(false);
   });
+});
+
+
+it("round2 F018: distinguishes regions without admission coverage from covered regions with no recent observations", () => {
+  const rows = deriveWilayaStatuses([
+    { nameAr: "الجزائر - الجزائر العاصمة", nameFr: "Algérie - Alger", emergencyPhone: "1021" },
+    ...BASE,
+  ], [], [], NOW);
+  expect(rows[0]).toMatchObject({ severity: "unknown", observationCoverage: "unavailable" });
+  expect(rows[1]).toMatchObject({ severity: "unknown", observationCoverage: "supported" });
 });

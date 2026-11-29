@@ -109,6 +109,12 @@ describe("POST /api/volunteer/register", () => {
     vi.spyOn(fs, "docSet").mockResolvedValue(true);
   });
 
+  it.each(["22123456", "+21622123456"])("round2 F005: accepts Tunisian format %s", async (phone) => {
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp()).send({
+      fullName: "Tunis Volunteer", phone, wilaya: "Tunis",
+    });
+    expect(res.status).toBe(200);
+  });
   it("rejects an invalid phone number format", async () => {
     const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp()).send({
       fullName: "مختبر حماية",

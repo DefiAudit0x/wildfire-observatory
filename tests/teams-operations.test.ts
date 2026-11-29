@@ -784,7 +784,7 @@ describe("POST /api/teams/mission/phase — Phase 3 arrival evidence", () => {
     const res = await supertest(app).post("/api/teams/mission/phase").set(memberAuth("tm-arr1")).set(nextIp())
       .send({ phase: "on_scene", lat: 36.7503, lng: 5.0703, accuracy: 8 });
     expect(res.status).toBe(200);
-    expect(atomicMock.setMissionPhaseAtomically).toHaveBeenCalledWith("team-a1", "on_scene", { sosId: "sos-77", since: 1000 });
+    expect(atomicMock.setMissionPhaseAtomically).toHaveBeenCalledWith("team-a1", "on_scene", { sosId: "sos-77", since: 1000 }, expect.any(Number), { memberId: "tm-arr1", tokenGen: 0 });
   });
 
   it("rejects evidence farther than the arrival radius with ARRIVAL_TOO_FAR and never reaches the tx", async () => {
