@@ -41,7 +41,8 @@ import teamsRouter from "./routes/teams.js";
 import geoRouter from "./routes/geo.js";
 
 const app = express();
-app.set("trust proxy", 1);
+const trustedProxies = (process.env.TRUSTED_PROXIES || "").split(",").map((value) => value.trim()).filter(Boolean);
+app.set("trust proxy", trustedProxies.length ? trustedProxies : false);
 const PORT = config.port;
 const isProduction = config.nodeEnv === "production";
 
@@ -92,7 +93,10 @@ function generalLimiterKey(req: express.Request): string {
   const ip = req.ip ?? "unknown";
   return `ip:${ip === "unknown" ? ip : ipKeyGenerator(ip)}`;
 }
-const generalLimiter = rateLimit({ windowMs: 60 * 1000, max: config.generalLimitMax, standardHeaders: true, legacyHeaders: false, keyGenerator: generalLimiterKey, message: { error: "Too many requests, please try again later." }, skip: (req) => !req.path.startsWith("/api") });
+function isReportImageRequest(req: express.Request): boolean {
+  return req.method === "GET" && /^\/api\/reports\/[^/]+\/image\/?$/.test(req.path);
+}
+const generalLimiter = rateLimit({ windowMs: 60 * 1000, max: config.generalLimitMax, standardHeaders: true, legacyHeaders: false, keyGenerator: generalLimiterKey, message: { error: "Too many requests, please try again later." }, skip: (req) => !req.path.startsWith("/api") || isReportImageRequest(req) });
 // ARC-L02 fix: the `//`-prefix normalization used to run AFTER generalLimiter,
 // so a request to "//api/health" skipped the general rate limit entirely (its
 // path did not start with "/api" yet) and was then normalized into a real API
