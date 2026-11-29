@@ -11,7 +11,7 @@ import { str } from "../params.js";
 import { logAdminAction, actorFromRequest } from "./audit.js";
 import logger from "../logger.js";
 import config from "../config.js";
-import { PHONE_RULES, internationalPhone, nationalPhone } from "../volunteer-phone.js";
+import { PHONE_RULES, internationalPhone, nationalPhone, phoneCountry, volunteerCountry } from "../volunteer-phone.js";
 import { secretFingerprint } from "../crypto.js";
 
 const router = Router();
@@ -67,6 +67,14 @@ router.post("/register", registerLimiter, async (req: Request, res: Response) =>
   const requestedType = type || "volunteer";
   const normalizedPhone = internationalPhone(phone, wilaya);
   const phoneHash = createHash("sha256").update(normalizedPhone).digest("hex");
+  const submittedPhoneCountry = phoneCountry(normalizedPhone);
+  const sameCanonicalPhone = (existingData: Record<string, unknown>): boolean => {
+    if (existingData.phoneHash === phoneHash) return true;
+    const existingWilaya = typeof existingData.wilaya === "string" ? existingData.wilaya : "";
+    const existingPhone = typeof existingData.phone === "string" ? decryptPII(existingData.phone) : "";
+    if (existingPhone) return internationalPhone(existingPhone, existingWilaya) === normalizedPhone;
+    return volunteerCountry(existingWilaya) === submittedPhoneCountry;
+  };
   const emailHash = email ? hashOf(email.trim().toLowerCase()) : undefined;
   const fullNameHash = hashOf(fullName.trim().toLowerCase());
   const registration = {
@@ -78,7 +86,7 @@ router.post("/register", registerLimiter, async (req: Request, res: Response) =>
     userAgent: (req.headers["user-agent"] as string) || "unknown",
   };
 
-  const result = await createVolunteerRegistrationAtomically(registration, { phoneHash, rawPhoneHash: hashOf(phone), nationalPhoneHash: hashOf(nationalPhone(normalizedPhone)), emailHash, fullNameHash });
+  const result = await createVolunteerRegistrationAtomically(registration, { phoneHash, rawPhoneHash: hashOf(phone), nationalPhoneHash: hashOf(nationalPhone(normalizedPhone)), emailHash, fullNameHash, sameCanonicalPhone });
   if (result === "duplicate-phone") { res.status(409).json({ error: "This phone number is already registered" }); return; }
   if (result === "duplicate-email") { res.status(409).json({ error: "This email is already registered" }); return; }
   if (result === "duplicate-name") { res.status(409).json({ error: "A similar registration already exists in the last 30 days" }); return; }
