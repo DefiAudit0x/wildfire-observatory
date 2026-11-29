@@ -415,7 +415,7 @@ export async function createSosWithAdmission(
   }
 }
 
-export type SosDispatchResult = "ok" | "already_dispatched" | "missing" | "resolved" | "team_busy" | "unavailable";
+export type SosDispatchResult = "ok" | "already_dispatched" | "missing" | "resolved" | "team_busy" | "team_unavailable" | "unavailable";
 
 /**
  * ARC-H2 + ARC-H8 fix: team dispatch used to be a read-modify-write outside
@@ -445,7 +445,11 @@ export async function appendSosDispatch(
       const outcome = await db.runTransaction(async (tx: any) => {
         const sosRef = db.collection("trappedSos").doc(sosId);
         const missionRef = db.collection("teamMissions").doc(missionTeamId);
-        const [sosSnap, missionSnap] = await Promise.all([tx.get(sosRef), tx.get(missionRef)]);
+        const teamRef = db.collection("teams").doc(missionTeamId);
+        // Activation must join the read set so a deactivation before commit
+        // retries this transaction instead of creating an unreachable mission.
+        const [sosSnap, missionSnap, teamSnap] = await Promise.all([tx.get(sosRef), tx.get(missionRef), tx.get(teamRef)]);
+        if (!teamSnap.exists || teamSnap.data()?.active === false) return "team_unavailable" as const;
         if (!sosSnap.exists) return "missing" as const;
         const sosData = sosSnap.data() || {};
         if (sosData.status === "resolved") return "resolved" as const;
@@ -491,7 +495,9 @@ export async function appendSosDispatch(
     const outcome = await runTransaction(db, async (tx: any) => {
       const sosRef = doc(db, "trappedSos", sosId);
       const missionRef = doc(db, "teamMissions", missionTeamId);
-      const [sosSnap, missionSnap] = await Promise.all([tx.get(sosRef), tx.get(missionRef)]);
+      const teamRef = doc(db, "teams", missionTeamId);
+      const [sosSnap, missionSnap, teamSnap] = await Promise.all([tx.get(sosRef), tx.get(missionRef), tx.get(teamRef)]);
+      if (!teamSnap.exists() || teamSnap.data()?.active === false) return "team_unavailable" as const;
       if (!sosSnap.exists()) return "missing" as const;
       const sosData = sosSnap.data() || {};
       if (sosData.status === "resolved") return "resolved" as const;
