@@ -28,7 +28,7 @@ export default defineConfig({
       NODE_ENV: "production",
       COOKIE_SECURE: "false",
       GENERAL_LIMIT_MAX: "10000",
-      JWT_SECRET: "e2e-secret",
+      JWT_SECRET: "e2e-only-fixture-7b3a9f10c2d6480ea5b71c93d4f026ab",
       ADMIN_PASSWORD: "test-admin",
       // M6 production boot check (server/config.ts): with NODE_ENV=production
       // and ADMIN_PASSWORD set, the server refuses to start unless the

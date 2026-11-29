@@ -13,7 +13,7 @@ function stubHistory(payload: unknown) {
 function barTitles(): string[] {
   return [...document.querySelectorAll("div[title]")]
     .map((el) => el.getAttribute("title") || "")
-    .filter((t) => t.includes("بلاغات"));
+    .filter((t) => /^\d{4}-\d{2}-\d{2} — /.test(t));
 }
 
 describe("StatisticsPanel history chart (Fix 12c)", () => {
@@ -21,6 +21,31 @@ describe("StatisticsPanel history chart (Fix 12c)", () => {
     vi.restoreAllMocks();
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it.each(["ar", "fr"] as const)("localizes every history tooltip series and availability suffix (%s)", async (lang) => {
+    const bucket = { date: "2026-11-29", reports: 2, verified: 0, sos: 1, hotspots: 3 };
+    stubHistory({ buckets: [bucket] });
+    const { rerender } = render(<StatisticsPanel reports={[]} satellites={[]} wilayas={[]} lang={lang} />);
+    await waitFor(() => expect(barTitles()).toHaveLength(1));
+    expect(barTitles()[0]).toBe(lang === "ar"
+      ? "2026-11-29 — بلاغات: 2 · نداءات: 1 · أقمار: 3"
+      : "2026-11-29 — Signalements: 2 · SOS: 1 · Satellites: 3");
+    // A language change reuses the fetched history and updates its labels.
+    const otherLang = lang === "ar" ? "fr" : "ar";
+    rerender(<StatisticsPanel reports={[]} satellites={[]} wilayas={[]} lang={otherLang} />);
+    expect(barTitles()[0]).toContain(otherLang === "ar" ? "بلاغات: 2 · نداءات: 1 · أقمار: 3" : "Signalements: 2 · SOS: 1 · Satellites: 3");
+  });
+
+  it.each(["ar", "fr"] as const)("localizes unavailable history tooltip series (%s)", async (lang) => {
+    stubHistory({ hotspotsUnavailable: true, buckets: [
+      { date: "2026-11-29", reports: 2, verified: 0, sos: 1, hotspots: 0 },
+    ] });
+    render(<StatisticsPanel reports={[]} satellites={[]} wilayas={[]} lang={lang} />);
+    await waitFor(() => expect(barTitles()).toHaveLength(1));
+    expect(barTitles()[0]).toBe(lang === "ar"
+      ? "2026-11-29 — بلاغات: 2 · نداءات: 1 · أقمار: غير متاحة"
+      : "2026-11-29 — Signalements: 2 · SOS: 1 · Satellites: indisponibles");
+  });
 
   it("F050: makes snapshot incompleteness visible", async () => {
     stubHistory({ partial: true, buckets: [{ date: "2026-11-27", reports: 1, verified: 0, sos: 0, hotspots: 0 }] });
@@ -65,7 +90,7 @@ describe("StatisticsPanel history chart (Fix 12c)", () => {
     ] });
     render(<StatisticsPanel reports={[]} satellites={[]} wilayas={[]} lang={lang} />);
     await waitFor(() => expect(barTitles()).toHaveLength(2));
-    expect(barTitles()[1]).toContain(lang === "ar" ? "أقمار: 4 (جزئي)" : "أقمار: 4 (partiel)");
+    expect(barTitles()[1]).toContain(lang === "ar" ? "أقمار: 4 (جزئي)" : "Satellites: 4 (partiel)");
     expect(screen.getByText(lang === "ar" ? /بيانات الأقمار جزئية حالياً/ : /Données satellites actuellement partielles/)).toBeInTheDocument();
     expect((document.querySelectorAll("div[title]")[1] as HTMLElement).style.height).toBe("100%");
     expect((document.querySelectorAll("div[title]")[0] as HTMLElement).style.height).toBe("50%");

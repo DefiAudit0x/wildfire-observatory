@@ -357,7 +357,8 @@ class ObservatoryFragment : Fragment() {
             // is filtered inside ProximityLogic via `now`).
             val freshReports = snap.reports.filter { it.status != "rejected" && it.status != "resolved" }
             val pins = freshReports.map { ProximityLogic.ThreatPin(it.lat, it.lng, it.timestampMs) } +
-                snap.hotspots.map { ProximityLogic.ThreatPin(it.lat, it.lng, it.scanTimeMs) } +
+                snap.hotspots.filter { ProximityLogic.isEligibleHotspot(it.confidence) }
+                    .map { ProximityLogic.ThreatPin(it.lat, it.lng, it.scanTimeMs) } +
                 snap.meshIntel.filter { it.kind == "report" }.mapNotNull { intel ->
                     val lat = intel.lat ?: return@mapNotNull null
                     val lng = intel.lng ?: return@mapNotNull null
@@ -433,7 +434,7 @@ class ObservatoryFragment : Fragment() {
             blips.add(RadarModel.blipFrom(liveFix.lat, liveFix.lng, r.lat, r.lng, kind, r.locationName))
         }
         for (h in snap.hotspots) {
-            if (h.confidence < 70) continue
+            if (!ProximityLogic.isEligibleHotspot(h.confidence)) continue
             // Fix 54b: same coordinate check as the report loop (CodeRabbit on PR #185).
             if (!ProximityLogic.isFresh(h.scanTimeMs, now) || !ProximityLogic.isValidCoordinates(h.lat, h.lng)) continue
             blips.add(RadarModel.blipFrom(liveFix.lat, liveFix.lng, h.lat, h.lng, RadarModel.Kind.HOTSPOT, h.satellite))

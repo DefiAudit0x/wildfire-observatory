@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
+import { createTeamMemberToken, isTokenGenerationStale, verifyTeamMemberToken } from "../server/teamAuth.js";
 
 type Doc = Record<string, any>;
-type State = { docs: Map<string, Doc>; queue: Promise<void> };
-const state = vi.hoisted<State>(() => ({ docs: new Map(), queue: Promise.resolve() }));
+type State = { docs: Map<string, Doc>; queue: Promise<void>; failNextTransaction: boolean };
+const state = vi.hoisted<State>(() => ({ docs: new Map(), queue: Promise.resolve(), failNextTransaction: false }));
 
 vi.mock("../server/firebase.js", () => ({
   getDb: () => createDb(),
@@ -116,6 +118,10 @@ function createDb() {
         update: (ref: { path: string }, data: Doc) => writes.push({ kind: "update", path: ref.path, data }),
       };
       try {
+        if (state.failNextTransaction) {
+          state.failNextTransaction = false;
+          throw new Error("simulated transaction failure before commit");
+        }
         const result = await callback(tx);
         for (const write of writes) applyWrite(write);
         return result;
@@ -134,7 +140,7 @@ const {
   joinTeamAtomically,
 } = await import("../server/atomic.js");
 const { docMergeSet, docSet, docGet, appendSosDispatch, resolveSosAtomically, docDeleteFields, bindBadgeDeviceAtomic, updateUserAtomic, removeTeamMemberAtomically } = await import("../server/fs.js");
-const { clearTeamMissionAtomically, setPrincipalBlocked } = await import("../server/atomic.js");
+const { clearTeamMissionAtomically, setPrincipalBlocked, recordPendingPrincipalBlock } = await import("../server/atomic.js");
 
 const post = (id: string) => ({ id, labelAr: id, personnel: [] });
 const registration = (id: string) => ({ id, status: "pending", wilaya: "Bordj Bou Arreridj", createdAt: "2026-08-24T00:00:00.000Z" });
@@ -372,6 +378,7 @@ describe("ARC-R4 — dispatch idempotency under same-team/same-SOS re-entry", ()
   function seed(kind: "en_route" | "on_scene" | "cleared" | "other-sos") {
     state.docs.clear();
     state.queue = Promise.resolve();
+    state.docs.set("teams/team-r4", { teamId: "team-r4", active: true });
     state.docs.set("trappedSos/sos-r4", { id: "sos-r4", status: "active", dispatchedTeams: [sosRow("first")] });
     state.docs.set("teamMissions/team-r4", {
       teamId: "team-r4",
@@ -604,6 +611,7 @@ describe("B4 — resolveSosAtomically: resolve + mission clear in ONE transactio
     // dispatch committing in between. Both are transactions on the same queue
     // now — dispatch first, resolve second reads the fresh mission and clears it.
     seedResolve();
+    state.docs.set("teams/team-b4c", { teamId: "team-b4c", active: true });
     const dispatch = appendSosDispatch("sos-b4", { teamId: "team-b4c", teamNameAr: "ج", teamNameFr: "C", type: "volunteers", dispatchedAt: new Date().toISOString(), status: "en_route", notes: "" }, "team-b4c");
     const resolve = resolveSosAtomically("sos-b4");
     const [dispatchResult] = await Promise.all([dispatch, resolve]);
@@ -677,10 +685,14 @@ describe("B2 — setPrincipalBlocked: the device blocklist lever", () => {
   it("blocks, is idempotent, unblocks, and reports a missing team", async () => {
     state.docs.clear();
     state.queue = Promise.resolve();
-    state.docs.set("teams/team-bp", { teamId: "team-bp", active: true });
+    state.docs.set("teams/team-bp", { teamId: "team-bp", active: true, pendingPrincipalBlocks: ["keep"] });
+
+    expect(await recordPendingPrincipalBlock("team-bp", "dev-1")).toBe("recorded");
+    expect(state.docs.get("teams/team-bp")!.pendingPrincipalBlocks).toEqual(["keep", "dev-1"]);
 
     expect(await setPrincipalBlocked("team-bp", "dev-1", true)).toBe("blocked");
     expect(state.docs.get("teams/team-bp")!.blockedPrincipals).toEqual(["dev-1"]);
+    expect(state.docs.get("teams/team-bp")!.pendingPrincipalBlocks).toEqual(["keep"]);
     expect(await setPrincipalBlocked("team-bp", "dev-1", true)).toBe("blocked"); // idempotent, no duplicate
     expect(state.docs.get("teams/team-bp")!.blockedPrincipals).toEqual(["dev-1"]);
 
@@ -692,6 +704,43 @@ describe("B2 — setPrincipalBlocked: the device blocklist lever", () => {
     expect(await setPrincipalBlocked("team-bp", "dev-1", false)).toBe("unblocked"); // idempotent
 
     expect(await setPrincipalBlocked("team-gone", "dev-1", true)).toBe("missing");
+  });
+
+  it("revokes a credential minted after removal when a delayed block retry succeeds", async () => {
+    state.docs.clear();
+    state.queue = Promise.resolve();
+    state.failNextTransaction = false;
+    const teamId = "team-gap";
+    const principal = "delayed-block-device";
+    const memberId = `tm-${createHash("sha256").update(`${principal}:${teamId}`).digest("hex").slice(0, 16)}`;
+    state.docs.set(`teams/${teamId}`, { teamId, active: true });
+    state.docs.set(`teamJoinCodes/GAPCODE1`, {
+      code: "GAPCODE1", teamId, expiresAt: Date.now() + 3_600_000, maxUses: 5, uses: 0, revoked: false,
+    });
+    state.docs.set(`teamMembers/${memberId}`, {
+      memberId, teamId, principal, name: "device", active: true, tokenGen: 0,
+    });
+
+    const removed = await removeTeamMemberAtomically(memberId, { teamId, principal });
+    expect(removed).toMatchObject({ status: "removed", tokenGen: 1 });
+    expect(state.docs.get(`teams/${teamId}`)?.pendingPrincipalBlocks).toEqual([principal]);
+    state.failNextTransaction = true;
+    expect(await setPrincipalBlocked(teamId, principal, true)).toBe("unavailable");
+
+    const rejoined = await joinTeamAtomically("GAPCODE1", memberId, { memberId, teamId, principal, name: "device" });
+    expect(rejoined).toMatchObject({ status: "joined", tokenGen: 1 });
+    if (rejoined.status !== "joined") throw new Error("expected a successful rejoin");
+    const gapCredential = createTeamMemberToken(memberId, teamId, rejoined.tokenGen);
+
+    expect(await setPrincipalBlocked(teamId, principal, true)).toBe("blocked");
+    expect(state.docs.get(`teamMembers/${memberId}`)?.tokenGen).toBe(2);
+    expect(state.docs.get(`teams/${teamId}`)?.pendingPrincipalBlocks).toEqual([]);
+    const token = verifyTeamMemberToken(gapCredential);
+    expect(token).not.toBeNull();
+    expect(isTokenGenerationStale(token!, state.docs.get(`teamMembers/${memberId}`)!)).toBe(true);
+
+    expect(await setPrincipalBlocked(teamId, principal, true)).toBe("blocked");
+    expect(state.docs.get(`teamMembers/${memberId}`)?.tokenGen).toBe(2);
   });
 });
 
@@ -758,6 +807,7 @@ describe("Phase 3 — appendSosDispatch writes arrival-target coordinates", () =
   function seedFresh(sos: Record<string, any>) {
     state.docs.clear();
     state.queue = Promise.resolve();
+    state.docs.set("teams/team-p3", { teamId: "team-p3", active: true });
     state.docs.set("trappedSos/sos-p3", { id: "sos-p3", status: "active", ...sos });
     // no mission doc yet — a genuine first dispatch
   }

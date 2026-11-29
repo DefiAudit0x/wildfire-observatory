@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { getDb, isAdminDb } from "./firebase.js";
 import { runClustering } from "./geo.js";
 import logger from "./logger.js";
+import { canonicalReportFingerprint, type ReportFingerprintInput } from "./reportFingerprint.js";
 
 async function loadClientSdk() {
   return import("firebase/firestore");
@@ -51,7 +52,10 @@ export function splitReportForPrivacy(report: any): {
   privateDoc: any | null;
   imageDataUrl: string | null;
 } {
-  const { reporterName, reporterPhone, reporterBadgeCode, deviceId, image, ...publicDoc } = report || {};
+  const {
+    reporterName, reporterPhone, reporterBadgeCode, deviceId, image,
+    clientGeneratedId: _clientGeneratedId, ...publicDoc
+  } = report || {};
   const privateDoc: any = {};
   if (reporterName !== undefined) privateDoc.reporterName = reporterName;
   if (reporterPhone !== undefined) privateDoc.reporterPhone = reporterPhone;
@@ -78,7 +82,7 @@ export function sanitizePublicReport(report: any): any {
   if (!report) return report;
   const {
     reporterPhone: _rp, reporterName: _rn, reporterBadgeCode: _rbc,
-    deviceId: _did, image: _img, ...safe
+    deviceId: _did, image: _img, clientGeneratedId: _clientGeneratedId, ...safe
   } = report;
   if (safe.hasImage === undefined && typeof report.image === "string" && report.image.length > 0) {
     safe.hasImage = true; // legacy inline rows keep their thumbnail contract
@@ -94,10 +98,10 @@ export function sanitizePublicReport(report: any): any {
 function scrubLegacyReportFields(data: any): { doc: any; needsMigration: boolean } {
   const {
     reporterName: _rn, reporterPhone: _rp, reporterBadgeCode: _rbc,
-    deviceId: _did, image: _img, ...safe
+    deviceId: _did, image: _img, clientGeneratedId: _cgid, ...safe
   } = data || {};
   const needsMigration = REPORT_PII_FIELDS.some((f) => data && data[f] !== undefined) ||
-    typeof data?.image === "string";
+    typeof data?.image === "string" || data?.clientGeneratedId !== undefined;
   if (typeof data?.image === "string" && data.image.length > 0) {
     safe.hasImage = true;
   }
@@ -129,20 +133,54 @@ export type ReportsDbResult =
 const REPORTS_READ_CAP = 5000;
 const READ_PAGE_SIZE = 999;
 
-async function migrateLegacyReportRow(
+export async function migrateLegacyReportRow(
   db: import("firebase-admin/firestore").Firestore,
   id: string,
-  legacy: Record<string, unknown>
+  legacy: Record<string, unknown>,
+  _canonicalizeLegacyReport: (legacyReport: ReportFingerprintInput) => string = canonicalReportFingerprint,
 ): Promise<void> {
   try {
     const migrated = await db.runTransaction(async (tx) => {
       const reportRef = db.collection("reports").doc(id);
-      const current = await tx.get(reportRef);
+      const clientGeneratedId = typeof legacy.clientGeneratedId === "string" ? legacy.clientGeneratedId : "";
+      const idempotencyRef = clientGeneratedId
+        ? db.collection(REPORT_IDEMPOTENCY_COLLECTION).doc(clientGeneratedId)
+        : null;
+      const idempotencySnapshot = idempotencyRef ? await tx.get(idempotencyRef) : null;
+      let duplicateLegacyKey = false;
+      if (idempotencyRef && !idempotencySnapshot?.exists) {
+        const legacyMatches = await tx.get(
+          db.collection("reports").where("clientGeneratedId", "==", clientGeneratedId).limit(2),
+        );
+        const privateMatches = await tx.get(
+          db.collection(REPORT_PRIVATE_COLLECTION).where("clientGeneratedId", "==", clientGeneratedId).limit(2),
+        );
+        duplicateLegacyKey = new Set([...legacyMatches.docs, ...privateMatches.docs].map((doc) => doc.id)).size > 1;
+      }
+      const privateRef = db.collection(REPORT_PRIVATE_COLLECTION).doc(id);
+      const existingPrivate = duplicateLegacyKey ? await tx.get(privateRef) : null;
       // Compare every field we would replace, including moderation and identity.
-      // Firestore retries this read if a concurrent mutation wins before commit.
+      // Keep this last read adjacent to the writes; Firestore retries concurrent mutations.
+      const current = await tx.get(reportRef);
       if (!current.exists || !isDeepStrictEqual(current.data(), legacy)) return false;
-      const { publicDoc, privateDoc, imageDataUrl } = splitReportForPrivacy({ id, ...legacy });
-      if (privateDoc) tx.set(db.collection(REPORT_PRIVATE_COLLECTION).doc(id), privateDoc);
+      const split = splitReportForPrivacy({ id, ...legacy });
+      const { publicDoc, imageDataUrl } = split;
+      const privateDoc = duplicateLegacyKey
+        ? { ...(existingPrivate?.exists ? existingPrivate.data() : split.privateDoc), reportId: id, clientGeneratedId }
+        : split.privateDoc;
+      if (idempotencyRef && !idempotencySnapshot?.exists && !duplicateLegacyKey) {
+        // Editable legacy fields cannot establish the original submission body.
+        // Still bind the key so a retry cannot create another report.
+        tx.create(idempotencyRef, {
+          reportId: id,
+          clientGeneratedId,
+          createdAt: typeof legacy.timestamp === "string" ? legacy.timestamp : new Date().toISOString(),
+          ...(typeof legacy.idempotencyFingerprint === "string"
+            ? { fingerprint: legacy.idempotencyFingerprint }
+            : {}),
+        });
+      }
+      if (privateDoc) tx.set(privateRef, privateDoc);
       if (imageDataUrl) {
         tx.set(db.collection(REPORT_IMAGES_COLLECTION).doc(id), {
           reportId: id,
@@ -187,7 +225,7 @@ export async function getReportsDbResult(): Promise<ReportsDbResult> {
             // Fire-and-forget: legacy rows carry PII/image inline; rewrite
             // them into the split shards so direct client-SDK reads of
             // reports/{id} stop exposing identities after this first read.
-            void migrateLegacyReportRow(db, d.id, raw);
+            void migrateLegacyReportRow(db, d.id, raw, canonicalReportFingerprint);
           }
           return { id: d.id, ...doc } as any;
         });
@@ -370,7 +408,7 @@ export async function lookupReportIdempotency(clientGeneratedId: string): Promis
       const keySnapshot = await db.collection(REPORT_IDEMPOTENCY_COLLECTION).doc(clientGeneratedId).get();
       if (!keySnapshot.exists) return { status: "missing" };
       const keyData = keySnapshot.data() as { reportId?: string; fingerprint?: string };
-      if (!keyData.reportId || typeof keyData.fingerprint !== "string") return { status: "error" };
+      if (!keyData.reportId) return { status: "error" };
       const reportSnapshot = await db.collection("reports").doc(keyData.reportId).get();
       if (!reportSnapshot.exists) {
         // ARC-H3 fix: the admin deleted the report but its idempotency key
@@ -389,7 +427,10 @@ export async function lookupReportIdempotency(clientGeneratedId: string): Promis
       return {
         status: "found",
         report: { id: reportSnapshot.id, ...reportSnapshot.data() },
-        fingerprint: keyData.fingerprint,
+        // Preserve the missing-fingerprint state so the route returns its
+        // durable-idempotency unavailable response instead of replaying from
+        // editable report fields.
+        fingerprint: typeof keyData.fingerprint === "string" ? keyData.fingerprint : "",
       };
     }
 
@@ -403,7 +444,7 @@ export async function lookupReportIdempotency(clientGeneratedId: string): Promis
 export async function saveReportWithIdempotency(
   report: any,
   requestFingerprint: string,
-  canonicalizeLegacyReport: (legacyReport: any) => string,
+  _canonicalizeLegacyReport: (legacyReport: any) => string,
   badgeTrust?: AtomicBadgeTrust,
 ): Promise<IdempotentReportSaveResult> {
   const db = getDb();
@@ -418,11 +459,15 @@ export async function saveReportWithIdempotency(
         if (keySnapshot.exists) {
           const keyData = keySnapshot.data() as { reportId?: string; fingerprint?: string };
           if (!keyData.reportId) throw new Error("Idempotency record is missing reportId");
+          if (typeof keyData.fingerprint !== "string" || !keyData.fingerprint) {
+            return { status: "error" as const };
+          }
           const existingSnapshot = await tx.get(db.collection("reports").doc(keyData.reportId));
           if (!existingSnapshot.exists) throw new Error("Idempotency record points to missing report");
           const existing = { id: existingSnapshot.id, ...existingSnapshot.data() };
+          const storedFingerprint = keyData.fingerprint;
           return {
-            status: keyData.fingerprint === requestFingerprint ? "existing" as const : "same_id_different_body" as const,
+            status: storedFingerprint === requestFingerprint ? "existing" as const : "same_id_different_body" as const,
             report: existing,
           };
         }
@@ -432,18 +477,29 @@ export async function saveReportWithIdempotency(
             .where("clientGeneratedId", "==", report.clientGeneratedId)
             .limit(2),
         );
-        if (legacySnapshot.size > 1) return { status: "integrity_failure" as const };
-        if (legacySnapshot.size === 1) {
-          const legacyDoc = legacySnapshot.docs[0];
+        const privateSnapshot = await tx.get(
+          db.collection(REPORT_PRIVATE_COLLECTION)
+            .where("clientGeneratedId", "==", report.clientGeneratedId)
+            .limit(2),
+        );
+        const legacyIds = new Set([...legacySnapshot.docs, ...privateSnapshot.docs].map((doc) => doc.id));
+        if (legacyIds.size > 1) return { status: "integrity_failure" as const };
+        if (legacyIds.size === 1) {
+          const legacyRef = db.collection("reports").doc([...legacyIds][0]);
+          const legacyDoc = legacySnapshot.docs[0] ?? await tx.get(legacyRef);
+          if (!legacyDoc.exists && !legacySnapshot.size) return { status: "error" as const };
           const legacyData = legacyDoc.data() as Record<string, unknown>;
           const legacy = { id: legacyDoc.id, ...legacyData };
+          const splitLegacy = splitReportForPrivacy(legacy);
           const storedLegacyFingerprint = legacyData.idempotencyFingerprint as string | undefined;
-          const legacyFingerprint = typeof storedLegacyFingerprint === "string"
-            ? storedLegacyFingerprint
-            : canonicalizeLegacyReport?.(legacy);
-          if (typeof legacyFingerprint === "string" && legacyFingerprint !== requestFingerprint) {
+          if (typeof storedLegacyFingerprint !== "string" || !storedLegacyFingerprint) {
+            return { status: "error" as const };
+          }
+          if (storedLegacyFingerprint !== requestFingerprint) {
             return { status: "same_id_different_body" as const, report: legacy };
           }
+          const privateRef = db.collection(REPORT_PRIVATE_COLLECTION).doc(legacyDoc.id);
+          const existingPrivate = splitLegacy.privateDoc ? await tx.get(privateRef) : null;
           tx.create(idempotencyRef, {
             reportId: legacyDoc.id,
             clientGeneratedId: report.clientGeneratedId,
@@ -451,6 +507,17 @@ export async function saveReportWithIdempotency(
             createdAt: report.timestamp,
             backfilledAt: report.timestamp,
           });
+          // The legacy report has already been read into the transaction;
+          // migrate its public copy now so the retry path also removes the key.
+          tx.set(legacyRef, removeUndefinedDeepForFirestore(splitLegacy.publicDoc));
+          if (splitLegacy.privateDoc) {
+            tx.set(privateRef,
+              removeUndefinedDeepForFirestore({ ...existingPrivate?.data(), ...splitLegacy.privateDoc }));
+          }
+          if (splitLegacy.imageDataUrl) {
+            tx.set(db.collection(REPORT_IMAGES_COLLECTION).doc(legacyDoc.id),
+              removeUndefinedDeepForFirestore({ reportId: legacyDoc.id, image: splitLegacy.imageDataUrl, storedAt: new Date().toISOString() }));
+          }
           return { status: "existing" as const, report: legacy };
         }
 

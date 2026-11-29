@@ -57,6 +57,7 @@ export function memoryAdminDb(docs: Map<string, Row>) {
         if (stagedGet(ref.path) !== undefined) throw new Error("Document already exists");
         staged.set(ref.path, structuredClone(data));
       }); },
+      set: (ref: Ref, data: Row) => { writes.push(() => { staged.set(ref.path, structuredClone(data)); }); },
       update: (ref: Ref, data: Row) => { writes.push(() => writeStaged(ref, data)); },
       commit: () => {
         writes.forEach((apply) => apply());

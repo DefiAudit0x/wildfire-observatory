@@ -3,13 +3,28 @@ dotenv.config();
 
 const nodeEnv = process.env.NODE_ENV || "development";
 const jwtSecret = process.env.JWT_SECRET;
+const insecureJwtSecretSamples = new Set([
+  "change-me-in-production",
+  "change-this-to-a-random-64-char-string",
+  "change-this-too",
+  "your-secret",
+  "secret",
+]);
+
+function hasStrongProductionJwtSecret(value: string | undefined): value is string {
+  if (!value || value.trim() !== value || value.length < 32 || insecureJwtSecretSamples.has(value.toLowerCase())) {
+    return false;
+  }
+  const diversityFloor = /^[0-9a-f]{64}$/i.test(value) ? 15 : 16;
+  return new Set(value).size >= diversityFloor;
+}
 const cookieSecure =
   process.env.COOKIE_SECURE !== undefined
     ? process.env.COOKIE_SECURE === "true"
     : nodeEnv === "production";
 
-if (nodeEnv === "production" && (!jwtSecret || jwtSecret === "change-me-in-production")) {
-  throw new Error("[FATAL] JWT_SECRET must be set to a strong random value in production");
+if (nodeEnv === "production" && !hasStrongProductionJwtSecret(jwtSecret)) {
+  throw new Error("[FATAL] JWT_SECRET must be a unique random secret of at least 32 characters in production");
 }
 
 // M6 fix: refuse to boot in production with only ADMIN_PASSWORD configured —

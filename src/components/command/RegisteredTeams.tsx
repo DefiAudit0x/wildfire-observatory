@@ -226,6 +226,31 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
         await onTeamsChanged();
       } else if (isSessionExpiry(res)) {
         onSessionExpired();
+      } else if (block && res.status === 503) {
+        const result = await res.json().catch(() => null) as {
+          code?: string;
+          tokenRevoked?: boolean;
+          gpsPurged?: boolean;
+          blockedPrincipal?: boolean;
+          principal?: string;
+        } | null;
+        if (
+          result?.code === "PRINCIPAL_BLOCK_INCOMPLETE" &&
+          result.tokenRevoked === true &&
+          result.gpsPurged === true &&
+          result.blockedPrincipal === false &&
+          typeof result.principal === "string" && result.principal.length > 0
+        ) {
+          notify(
+            isArabic
+              ? `تمت إزالة ${name} وإبطال رمز الجهاز ومسح بيانات موقعه، لكن الحجب لم يكتمل. أعد المحاولة أدناه.`
+              : `${name} a été retiré, son jeton révoqué et sa position effacée, mais le blocage reste incomplet. Réessayez ci-dessous.`,
+            "warning"
+          );
+          await onTeamsChanged();
+        } else {
+          notify(isArabic ? "تعذرت إزالة العضو" : "Échec du retrait du membre", "error");
+        }
       } else {
         notify(isArabic ? "تعذرت إزالة العضو" : "Échec du retrait du membre", "error");
       }
@@ -233,6 +258,26 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
       notify(isArabic ? "تعذرت إزالة العضو" : "Échec du retrait du membre", "error");
     } finally {
       if (mountedRef.current) setRemovingFor(null);
+    }
+  };
+
+  const handleRetryPrincipalBlock = async (teamId: string, principal: string) => {
+    if (leverBusy) return;
+    setLeverBusy(teamId);
+    try {
+      const res = await apiFetch(`/api/teams/${encodeURIComponent(teamId)}/block-principal`, "POST", { principal, blocked: true });
+      if (res.ok) {
+        notify(isArabic ? "تم حجب الجهاز" : "Appareil bloqué", "success");
+        await onTeamsChanged();
+      } else if (isSessionExpiry(res)) {
+        onSessionExpired();
+      } else {
+        notify(isArabic ? "تعذرت إعادة محاولة حجب الجهاز" : "Échec de la nouvelle tentative de blocage", "error");
+      }
+    } catch {
+      notify(isArabic ? "تعذرت إعادة محاولة حجب الجهاز" : "Échec de la nouvelle tentative de blocage", "error");
+    } finally {
+      setLeverBusy(null);
     }
   };
 
@@ -641,6 +686,19 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
                     ))}
                   </div>
                 )}
+                {(team.pendingPrincipalBlocks ?? []).map((principal) => (
+                  <div key={principal} role="status" className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-amber-300">
+                    <span>{isArabic ? "تم إبطال الرمز ومسح الموقع؛ حجب الجهاز غير مكتمل." : "Jeton révoqué et position effacée ; blocage incomplet."}</span>
+                    <button
+                      type="button"
+                      disabled={leverBusy !== null}
+                      onClick={() => handleRetryPrincipalBlock(team.teamId, principal)}
+                      className="rounded border border-amber-500/40 px-2 py-1 font-bold hover:border-amber-400 disabled:opacity-40"
+                    >
+                      {isArabic ? "إعادة محاولة حجب الجهاز" : "Réessayer le blocage"}
+                    </button>
+                  </div>
+                ))}
               </div>
             );
           })}

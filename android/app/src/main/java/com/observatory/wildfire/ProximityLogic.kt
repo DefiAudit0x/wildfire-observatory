@@ -36,6 +36,9 @@ object ProximityLogic {
     fun isValidCoordinates(lat: Double, lng: Double): Boolean =
         lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0
 
+    /** Shared confidence policy for the native proximity banner and radar. */
+    fun isEligibleHotspot(confidence: Int): Boolean = confidence >= 70
+
     fun isFresh(timestampMs: Long, nowMs: Long): Boolean {
         if (timestampMs <= 0L) return false
         val age = nowMs - timestampMs

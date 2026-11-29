@@ -638,6 +638,10 @@ router.post("/:id/dispatch", requireAdmin, async (req: Request, res: Response) =
     outcome = "unavailable";
   }
 
+  if (outcome === "team_unavailable") {
+    res.status(404).json({ error: "Team not found" });
+    return;
+  }
   if (outcome === "missing") {
     res.status(404).json({ error: "SOS not found" });
     return;

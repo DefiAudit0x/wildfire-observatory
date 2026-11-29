@@ -16,6 +16,7 @@ import {
   lookupReportIdempotency,
   sanitizePublicReport,
 } from "../db.js";
+import { canonicalReportFingerprint } from "../reportFingerprint.js";
 import logger from "../logger.js";
 import { sendFireAlert } from "../email.js";
 import { meshHub } from "../mesh.js";
@@ -176,7 +177,7 @@ const createReportSchema = z.object({
   reporterType: z.enum(["citizen", "volunteer", "official"]).default("citizen"),
   reporterBadgeCode: z.string().trim().max(64).optional(),
   deviceId: z.string().max(128).optional(),
-  clientGeneratedId: z.string().min(8).max(64),
+  clientGeneratedId: z.string().regex(/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_-]{8,64}$/),
   image: z
     .string()
     .max(500000, "Image must be under 500KB")
@@ -186,31 +187,6 @@ const createReportSchema = z.object({
     .nullable()
     .optional(),
 });
-
-function canonicalReportFingerprint(input: {
-  lat: number;
-  lng: number;
-  locationName: string;
-  wilaya: string;
-  description: string;
-  severity: "low" | "medium" | "high" | "critical";
-  reporterType: "citizen" | "volunteer" | "official";
-}): string {
-  // Only fields that survive the Mesh transport define the idempotency body.
-  // The representation is normalized before hashing; raw HTTP serialization is
-  // deliberately not part of the contract.
-  const canonical = {
-    version: 1,
-    lat: input.lat,
-    lng: input.lng,
-    locationName: input.locationName.trim(),
-    wilaya: input.wilaya.trim(),
-    description: input.description.trim(),
-    severity: input.severity,
-    reporterType: input.reporterType,
-  };
-  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
-}
 
 // v2.3.0 (simulation purge): the auto-seeder and the citizenReports fallback
 // are gone. An empty collection answers an empty list; a database outage is a
@@ -382,7 +358,15 @@ router.post("/", reportLimiter, upload.single("image"), async (req: Request, res
       return;
     }
     if (lookup.status === "found") {
-      if (lookup.fingerprint !== requestFingerprint) {
+      if (!lookup.fingerprint) {
+        res.status(503).json({
+          code: "DURABLE_IDEMPOTENCY_UNAVAILABLE",
+          error: "Admin Firestore durable idempotency is required for report submission",
+        });
+        return;
+      }
+      const storedFingerprint = lookup.fingerprint;
+      if (storedFingerprint !== requestFingerprint) {
         res.status(409).json({
           code: "IDEMPOTENCY_KEY_REUSE",
           error: "clientGeneratedId is already bound to a different report",
@@ -404,7 +388,7 @@ router.post("/", reportLimiter, upload.single("image"), async (req: Request, res
       }
       await current.promise;
       const completed = await lookupReportIdempotency(clientGeneratedId);
-      if (completed.status === "found" && completed.fingerprint === requestFingerprint) {
+      if (completed.status === "found" && completed.fingerprint && completed.fingerprint === requestFingerprint) {
         res.json(sanitizePublicReport(completed.report));
       } else {
         res.status(503).json({

@@ -317,7 +317,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
               return (
                 <div
                   key={bucket.date}
-                  title={`${bucket.date} — بلاغات: ${bucket.reports} · نداءات: ${bucket.sos} · أقمار: ${hotspotsUnavailable ? (isArabic ? "غير متاحة" : "indisponibles") : `${bucket.hotspots}${hotspotsPartial ? (isArabic ? " (جزئي)" : " (partiel)") : ""}`}`}
+                  title={`${bucket.date} — ${isArabic ? "بلاغات" : "Signalements"}: ${bucket.reports} · ${isArabic ? "نداءات" : "SOS"}: ${bucket.sos} · ${isArabic ? "أقمار" : "Satellites"}: ${hotspotsUnavailable ? (isArabic ? "غير متاحة" : "indisponibles") : `${bucket.hotspots}${hotspotsPartial ? (isArabic ? " (جزئي)" : " (partiel)") : ""}`}`}
                   className="flex-1 rounded-t bg-red-500/50 hover:bg-red-500 transition-colors"
                   style={{ height: `${height}%` }}
                 />
