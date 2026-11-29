@@ -152,6 +152,12 @@ export function useObservatoryPoll(deviceId: string): UseObservatoryPollResult {
         return { ok: false, reason: "http" };
       }
 
+      // An incomplete process-local SOS list cannot replace known rescue calls
+      // or advance the authoritative dataset's freshness.
+      if (key === "sos" && res.headers.get("X-SOS-Source") === "memory_fallback") {
+        return { ok: false, reason: "http" };
+      }
+
       let data: unknown;
       try {
         data = await res.json();
