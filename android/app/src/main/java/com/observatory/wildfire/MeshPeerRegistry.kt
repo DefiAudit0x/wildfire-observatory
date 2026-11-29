@@ -81,14 +81,12 @@ class MeshPeerRegistry {
     }
 
     /**
-     * Tick candidates, registry slice: connected AND seen within
-     * [PEER_STALE_MS]. The service filters these further by reputation
+     * Established transports remain candidates while idle; disconnect/error
+     * callbacks remove them. The service filters these further by reputation
      * admission and the per-message forwarded marker.
      */
-    fun connectedFreshCandidates(now: Long): Map<String, EndpointInfo> =
-        peers.filter { (id, info) ->
-            connectedPeers.contains(id) && now - info.lastSeen < PEER_STALE_MS
-        }
+    fun connectedFreshCandidates(@Suppress("UNUSED_PARAMETER") now: Long): Map<String, EndpointInfo> =
+        peers.filterKeys { id -> connectedPeers.contains(id) }
 
     /**
      * ARC-L24: `peers` is populated at DISCOVERY time (register runs from

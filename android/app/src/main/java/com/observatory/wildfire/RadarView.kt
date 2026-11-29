@@ -402,6 +402,7 @@ class RadarView @JvmOverloads constructor(
         val ringA = (1f - ringPhase) * 150f
         for (blip in blips) {
             val p = RadarModel.projectInto(blip.angleDeg - screenAngleBase, blip.distKm, cx, cy, radius, blipScratch)
+            if (!p.insideRange) continue
             when (blip.kind) {
                 RadarModel.Kind.HOTSPOT -> {
                     canvas.drawCircle(p.x, p.y, 17f, hotspotHaloPaint)

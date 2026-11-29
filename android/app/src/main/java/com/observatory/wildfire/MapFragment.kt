@@ -15,6 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
@@ -314,7 +315,13 @@ class MapFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                app.repository.state.collect { snap -> render(snap) }
+                launch { app.repository.state.collect { snap -> render(snap) } }
+                launch {
+                    while (true) {
+                        delay(30_000L)
+                        render(app.repository.state.value)
+                    }
+                }
             }
         }
     }
@@ -691,9 +698,10 @@ class MapFragment : Fragment() {
         mv.overlays.addAll(keep)
 
         drawRings(mv)
-        drawCone(mv, snap.weather)
+        val currentWeather = snap.weather.takeIf { RadarV2.weatherFresh(snap.weatherFetchedAtMs, now) }
+        drawCone(mv, currentWeather)
         renderThreats(mv, snap, now)
-        updateWindChip(snap.weather)
+        updateWindChip(currentWeather)
         statusText?.text = if (snap.online) {
             getString(R.string.map_status_sync_fmt, snap.reports.size, snap.hotspots.size)
         } else {

@@ -88,7 +88,7 @@ class AppRepository(
     private val _state = MutableStateFlow(Snapshot())
     val state: StateFlow<Snapshot> = _state
 
-    private val reportQueue = OfflineQueue<String>()
+    private val reportQueue = OfflineQueue<String>(retryForever = true)
     private val sosQueue = OfflineQueue<String>(retryForever = true)
 
     // Fix 18 (NREP-4): one lock per queue kind. Snapshot + write happen
@@ -111,17 +111,19 @@ class AppRepository(
     private val meshPeerListener = { refreshMeshPeers() }
 
     private val teamListener = { state: String, payload: String? ->
-        val current = _state.value.team
-        _state.value = _state.value.copy(
-            team = current.copy(
-                active = TeamLocationService.isServiceActive(),
-                state = state,
-                missionJson = payload ?: current.missionJson.let { old ->
-                    // A beat with null payload means "mission cleared".
-                    if (state == "beat") null else old
-                }
+        _state.update { snapshot ->
+            val current = snapshot.team
+            snapshot.copy(
+                team = current.copy(
+                    active = TeamLocationService.isServiceActive(),
+                    state = state,
+                    missionJson = payload ?: current.missionJson.let { old ->
+                        // A beat with null payload means "mission cleared".
+                        if (state == "beat") null else old
+                    }
+                )
             )
-        )
+        }
     }
 
     private val pollStarted = AtomicBoolean(false)
@@ -151,9 +153,7 @@ class AppRepository(
     // ========================
 
     fun onConnectivityChanged(online: Boolean) {
-        if (_state.value.online != online) {
-            _state.value = _state.value.copy(online = online)
-        }
+        _state.update { current -> current.copy(online = online) }
     }
 
     // ========================
@@ -171,10 +171,12 @@ class AppRepository(
 
     fun setMeshState(state: String) {
         val svc = meshService
-        _state.value = _state.value.copy(
-            meshState = state,
-            meshPeers = svc?.getConnectedPeers()?.size ?: 0
-        )
+        _state.update { current ->
+            current.copy(
+                meshState = state,
+                meshPeers = svc?.getConnectedPeers()?.size ?: 0
+            )
+        }
     }
 
     fun refreshMeshPeers() {
@@ -200,12 +202,14 @@ class AppRepository(
             tsMs = intel?.tsMs?.takeIf { it > 0 } ?: now,
             hasCoords = intel?.lat != null && intel?.lng != null
         )
-        _state.value = _state.value.copy(
-            meshChat = (_state.value.meshChat + entry).takeLast(MESH_CHAT_MAX),
-            meshIntel = if (intel != null && entry.hasCoords && intel.kind != "chat") {
-                (_state.value.meshIntel + intel).takeLast(MESH_INTEL_MAX)
-            } else _state.value.meshIntel
-        )
+        _state.update { current ->
+            current.copy(
+                meshChat = (current.meshChat + entry).takeLast(MESH_CHAT_MAX),
+                meshIntel = if (intel != null && entry.hasCoords && intel.kind != "chat") {
+                    (current.meshIntel + intel).takeLast(MESH_INTEL_MAX)
+                } else current.meshIntel
+            )
+        }
     }
 
     /** Broadcast field intel to nearby peers over BLE (works fully offline). */
@@ -243,9 +247,11 @@ class AppRepository(
                 tsMs = System.currentTimeMillis(),
                 hasCoords = lat != null && lng != null
             )
-            _state.value = _state.value.copy(
-                meshChat = (_state.value.meshChat + entry).takeLast(MESH_CHAT_MAX)
-            )
+            _state.update { current ->
+                current.copy(
+                    meshChat = (current.meshChat + entry).takeLast(MESH_CHAT_MAX)
+                )
+            }
         }
         return ok
     }
@@ -346,7 +352,7 @@ class AppRepository(
             onDone(false, null, built?.second ?: "بيانات غير صالحة")
             return
         }
-        _state.value = _state.value.copy(sos = SosUiState(sending = true))
+        _state.update { current -> current.copy(sos = SosUiState(sending = true)) }
         // v2.15.0: no-fix SOS gossips WITHOUT coordinates — peers must not
         // receive a fabricated position (the old Algiers fallback put every
         // no-fix caller in the same square kilometer of Algiers).
@@ -357,14 +363,18 @@ class AppRepository(
             if (result.is2xx) {
                 val okBody = (result as ObservatoryApi.Result.Ok).body
                 val outcome = Parsers.parseSosOutcome(okBody)
-                _state.value = _state.value.copy(
-                    sos = SosUiState(sending = false, lastOutcome = outcome)
-                )
+                _state.update { current ->
+                    current.copy(
+                        sos = SosUiState(sending = false, lastOutcome = outcome)
+                    )
+                }
                 onDone(true, outcome, null)
             } else if (result is ObservatoryApi.Result.HttpError && SendPolicy.isPermanentRejection(result.status)) {
-                _state.value = _state.value.copy(
-                    sos = SosUiState(sending = false, lastError = extractServerError(result.body))
-                )
+                _state.update { current ->
+                    current.copy(
+                        sos = SosUiState(sending = false, lastError = extractServerError(result.body))
+                    )
+                }
                 onDone(false, null, extractServerError(result.body) ?: "تم رفض النداء (خطأ ${result.status})")
             } else {
                 // Existing identical entries (including in-flight ones) already
@@ -387,14 +397,18 @@ class AppRepository(
                     key in sosResult.persistedKeys &&
                     sosQueue.snapshot().any { it.key == key }
                 if (admitted && keyStored) {
-                    _state.value = _state.value.copy(
-                        sos = SosUiState(sending = false, queuedWhileOffline = true)
-                    )
+                    _state.update { current ->
+                        current.copy(
+                            sos = SosUiState(sending = false, queuedWhileOffline = true)
+                        )
+                    }
                     onDone(true, null, OFFLINE_QUEUED_MSG)
                 } else {
-                    _state.value = _state.value.copy(
-                        sos = SosUiState(sending = false, queuedWhileOffline = false)
-                    )
+                    _state.update { current ->
+                        current.copy(
+                            sos = SosUiState(sending = false, queuedWhileOffline = false)
+                        )
+                    }
                     onDone(false, null, QUEUE_PERSIST_FAILED_MSG)
                 }
             }
@@ -445,11 +459,13 @@ class AppRepository(
                 put("teamId", join.teamId)
                 put("intervalMs", TeamLocationLogic.DEFAULT_HEARTBEAT_MS)
             }
-            _state.value = _state.value.copy(
-                team = TeamUiState(active = false, state = "starting", teamNameAr = join.teamNameAr)
-            )
+            _state.update { current ->
+                current.copy(
+                    team = TeamUiState(active = false, state = "starting", teamNameAr = join.teamNameAr)
+                )
+            }
             val ok = TeamTrackingStarter.start(context, cfg.toString())
-            if (!ok) _state.value = _state.value.copy(team = _state.value.team.copy(active = false, state = "error"))
+            if (!ok) _state.update { current -> current.copy(team = current.team.copy(active = false, state = "error")) }
             onDone(ok, join.teamNameAr, if (ok) null else "تعذر بدء خدمة التتبع")
         }
     }
@@ -545,31 +561,26 @@ class AppRepository(
      * fully-successful pass updates lastSyncMs/persist.
      */
     suspend fun refreshAll() = withContext(Dispatchers.IO) {
-        val prev = _state.value
         // Fix 17 (NREP-1): keep the nullable fetch results separate from
         // the last-good fallback, so success is decided by nullability
         // (all four endpoints returned a list), not by the old OR over
         // reference identity — one success used to stamp a mixed old/new
         // snapshot as a fully-successful pass.
-        val reportsR = fetchList("/api/reports") { Parsers.parseReports(it) }
+        val reportsR = fetchReportPages()
         val hotspotsR = fetchList("/api/satellite-data") { Parsers.parseHotspots(it) }
         val safezonesR = fetchList("/api/safezones") { Parsers.parseSafezones(it) }
         val wilayasR = fetchList("/api/wilayas") { Parsers.parseWilayas(it) }
         val allSucceeded = RefreshPolicy.refreshSucceeded(reportsR, hotspotsR, safezonesR, wilayasR)
-        val reports = reportsR ?: prev.reports
-        val hotspots = hotspotsR ?: prev.hotspots
-        val safezones = safezonesR ?: prev.safezones
-        val wilayas = wilayasR ?: prev.wilayas
         // CodeRabbit (PR #215): this used to be a read-copy-write against
         // the pre-fetch snapshot — a refreshMeshPeers landing mid-refresh
         // was overwritten with the stale meshPeers (and vice versa).
         // update{} applies the copy atomically against the latest state.
         _state.update { current ->
             current.copy(
-                reports = reports,
-                hotspots = hotspots,
-                safezones = safezones,
-                wilayas = wilayas,
+                reports = reportsR ?: current.reports,
+                hotspots = hotspotsR ?: current.hotspots,
+                safezones = safezonesR ?: current.safezones,
+                wilayas = wilayasR ?: current.wilayas,
                 // Fix 21c: the weather fields are deliberately NOT copied
                 // from prev — the copy keeps the receiver's current values,
                 // so a fetchWeatherAt that lands mid-refresh survives (the
@@ -605,6 +616,31 @@ class AppRepository(
             }
             onDone(w)
         }
+    }
+
+    /** Publish only a complete, single-version list; failures keep the last good snapshot. */
+    private fun fetchReportPages(): List<ThreatReport>? {
+        val reports = ArrayList<ThreatReport>()
+        var offset = 0
+        var snapshot: String? = null
+        repeat(5001) {
+            val versionQuery = snapshot?.let { "&snapshot=$it" }.orEmpty()
+            val response = api.get("/api/reports?page=$offset$versionQuery") as? ObservatoryApi.Result.Ok ?: return null
+            val page = runCatching { JSONObject(response.body) }.getOrNull() ?: return null
+            val items = page.optJSONArray("reports") ?: return null
+            val version = page.optString("snapshot", "")
+            if (!version.matches(Regex("[a-f0-9]{64}")) || (snapshot != null && version != snapshot)) return null
+            snapshot = version
+            val parsed = Parsers.parseReports(items.toString())
+            if (parsed.size != items.length() || reports.size + parsed.size > 5000) return null
+            reports.addAll(parsed)
+            if (!page.has("nextOffset")) return null
+            if (page.isNull("nextOffset")) return reports
+            val next = page.optInt("nextOffset", -1)
+            if (next != offset + parsed.size || next <= offset || next >= 5000) return null
+            offset = next
+        }
+        return null
     }
 
     private fun <T> fetchList(path: String, parse: (String) -> List<T>): List<T>? {
@@ -697,9 +733,11 @@ class AppRepository(
                         if (deliveredS.isNotEmpty() && sosQueue.size() == 0) {
                             // The queued SOS went out: clear the "queued" flag
                             // so no screen keeps promising a send that happened.
-                            _state.value = _state.value.copy(
-                                sos = _state.value.sos.copy(queuedWhileOffline = false)
-                            )
+                            _state.update { current ->
+                                current.copy(
+                                    sos = current.sos.copy(queuedWhileOffline = false)
+                                )
+                            }
                         }
                     }
                 }
@@ -709,7 +747,7 @@ class AppRepository(
     }
 
     private fun bumpQueueSize() {
-        _state.value = _state.value.copy(queueSize = reportQueue.size() + sosQueue.size())
+        _state.update { current -> current.copy(queueSize = reportQueue.size() + sosQueue.size()) }
     }
 
     // ------------------------
@@ -870,12 +908,14 @@ class AppRepository(
             .getString("snapshot_json", null) ?: return
         runCatching {
             val o = JSONObject(raw)
-            _state.value = _state.value.copy(
-                reports = Parsers.parseReports(o.optJSONArray("reports")?.toString() ?: "[]"),
-                hotspots = Parsers.parseHotspots(o.optJSONArray("hotspots")?.toString() ?: "[]"),
-                safezones = Parsers.parseSafezones(o.optJSONArray("safezones")?.toString() ?: "[]"),
-                lastSyncMs = o.optLong("lastSyncMs", 0L)
-            )
+            _state.update { current ->
+                current.copy(
+                    reports = Parsers.parseReports(o.optJSONArray("reports")?.toString() ?: "[]"),
+                    hotspots = Parsers.parseHotspots(o.optJSONArray("hotspots")?.toString() ?: "[]"),
+                    safezones = Parsers.parseSafezones(o.optJSONArray("safezones")?.toString() ?: "[]"),
+                    lastSyncMs = o.optLong("lastSyncMs", 0L)
+                )
+            }
         }
     }
 

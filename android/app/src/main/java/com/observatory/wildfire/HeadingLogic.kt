@@ -48,6 +48,15 @@ object HeadingLogic {
         return (v % 360.0 + 360.0) % 360.0
     }
 
+    /** Horizontal projection of the screen's top edge; vertical has no heading. */
+    fun screenHeading(matrix: FloatArray): Double? {
+        if (matrix.size != 9) return null
+        val east = matrix[1].toDouble()
+        val north = matrix[4].toDouble()
+        if (!east.isFinite() || !north.isFinite() || Math.hypot(east, north) < 1e-4) return null
+        return normalizeDeg(Math.toDegrees(Math.atan2(east, north)))
+    }
+
     /** Normalize any raw azimuth into [0, 360). */
     fun normalizeDeg(raw: Double): Double {
         val v = raw % 360.0
