@@ -23,12 +23,18 @@ const PHONE_LY = /^(?:\+218|0)[2-9]\d{8}$/;
 const PHONE_RULES = new RegExp(`^(?:${PHONE_DZ.source}|${PHONE_TN.source}|${PHONE_MA.source}|${PHONE_LY.source})$`);
 function internationalPhone(phone: string, wilaya: string): string {
   if (phone.startsWith("+")) return phone;
-  if (/^[2-9]\d{7}$/.test(phone)) return `+216${phone}`;
+  const candidates = [
+    { rule: PHONE_DZ, prefix: "+213", region: /^(Algérie|الجزائر) -/i },
+    { rule: PHONE_TN, prefix: "+216", region: /^(Tunisie|تونس) -/i },
+    { rule: PHONE_MA, prefix: "+212", region: /^(Maroc|المغرب) -/i },
+    { rule: PHONE_LY, prefix: "+218", region: /^(Libye|ليبيا) -/i },
+  ].filter((candidate) => candidate.rule.test(phone));
   const region = wilayasStatus.find((w) => wilayaMatches(wilaya, w.nameAr, w.nameFr));
   const country = region?.nameFr || wilaya;
-  const prefix = /^(Maroc|المغرب) -/i.test(country) ? "+212"
-    : /^(Libye|ليبيا) -/i.test(country) || /^0[2-49]/.test(phone) ? "+218" : "+213";
-  return prefix + phone.slice(1);
+  const candidate = candidates.find((c) => c.region.test(country)) ?? candidates[0];
+  // registerSchema guarantees a matching rule; only overlapping patterns need a region.
+  if (!candidate) return phone;
+  return candidate.prefix + (phone.startsWith("0") ? phone.slice(1) : phone);
 }
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
@@ -93,7 +99,7 @@ router.post("/register", registerLimiter, async (req: Request, res: Response) =>
     userAgent: (req.headers["user-agent"] as string) || "unknown",
   };
 
-  const result = await createVolunteerRegistrationAtomically(registration, { phoneHash, emailHash, fullNameHash });
+  const result = await createVolunteerRegistrationAtomically(registration, { phoneHash, rawPhoneHash: hashOf(phone), emailHash, fullNameHash });
   if (result === "duplicate-phone") { res.status(409).json({ error: "This phone number is already registered" }); return; }
   if (result === "duplicate-email") { res.status(409).json({ error: "This email is already registered" }); return; }
   if (result === "duplicate-name") { res.status(409).json({ error: "A similar registration already exists in the last 30 days" }); return; }
