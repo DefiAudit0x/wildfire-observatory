@@ -685,7 +685,7 @@ router.post("/mission/phase", phaseLimiter, async (req: Request, res: Response) 
     res.status(400).json({ error: "Invalid mission phase" });
     return;
   }
-  const member = await docGet("teamMembers", token.memberId);
+  const member = await docGet("teamMembers", token.memberId, true);
   if (!member || member.teamId !== token.teamId) {
     res.status(403).json({ code: "MEMBER_INVALID", error: "Team membership not found" });
     return;
@@ -698,7 +698,7 @@ router.post("/mission/phase", phaseLimiter, async (req: Request, res: Response) 
     res.status(403).json({ code: "MEMBER_REVOKED", error: "Membership token has been revoked" });
     return;
   }
-  const team = await docGet("teams", token.teamId);
+  const team = await docGet("teams", token.teamId, true);
   if (!team || team.active === false) {
     res.status(403).json({ code: "TEAM_INACTIVE", error: "Team is deactivated" });
     return;
@@ -758,7 +758,11 @@ router.post("/mission/phase", phaseLimiter, async (req: Request, res: Response) 
 
   const result = await setMissionPhaseAtomically(token.teamId, parsed.data.phase, expectedMission
     ? { sosId: expectedMission.sosId, since: expectedMission.since }
-    : null);
+    : null, Date.now(), { memberId: token.memberId, tokenGen: token.gen ?? 0 });
+  if (result.status === "unauthorized") {
+    res.status(403).json({ code: "MEMBER_SESSION_INVALID", error: "Membership or team changed before arrival was recorded" });
+    return;
+  }
   if (result.status === "no-active-mission") {
     res.status(409).json({ code: "NO_ACTIVE_MISSION", error: "No active mission for this team" });
     return;

@@ -21,7 +21,7 @@ const PHONE_LY = /^(?:\+218|0)[2-9]\d{8}$/;
 const PHONE_RULES = new RegExp(`^(?:${PHONE_DZ.source}|${PHONE_TN.source}|${PHONE_MA.source}|${PHONE_LY.source})$`);
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
-  phone: z.string().min(10).max(20).regex(PHONE_RULES, "Invalid phone number — expected a Maghreb number (DZ/TN/MA/LY)"),
+  phone: z.string().min(8).max(20).regex(PHONE_RULES, "Invalid phone number — expected a Maghreb number (DZ/TN/MA/LY)"),
   email: z.string().email().max(120).optional(),
   wilaya: z.string().min(2).max(120),
   type: z.enum(["volunteer", "official"]).optional(),
