@@ -18,6 +18,7 @@ vi.mock("../server/ai.js", () => ({
 }));
 
 import { sanitizeForPrompt, distanceKm } from "../server/routes/ai.js";
+import logger from "../server/logger.js";
 import aiRouter from "../server/routes/ai.js";
 import { getWilayaCentroid } from "../server/geo.js";
 
@@ -27,6 +28,26 @@ beforeEach(() => {
 });
 
 describe("sanitizeForPrompt", () => {
+  it("never writes submitted phone details to prompt-detection logs", () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => logger);
+    warn.mockClear();
+    const phone = "+213661234567";
+    sanitizeForPrompt(`system ${phone}`, 200);
+    expect(warn).toHaveBeenCalled();
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(phone);
+    warn.mockRestore();
+  });
+
+  it("keeps phone details out of obfuscated-input logs too", () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => logger);
+    warn.mockClear();
+    const phone = "+213661234567";
+    sanitizeForPrompt(`${phone} ${"A".repeat(24)}`, 200);
+    expect(warn).toHaveBeenCalled();
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(phone);
+    warn.mockRestore();
+  });
+
   it("strips zero-width and bidi control characters", () => {
     const input = "الجزائر\u200Bالعاصمة\u202Etest\u2069";
     const out = sanitizeForPrompt(input, 200);

@@ -29,6 +29,18 @@ beforeEach(() => {
   fakeClient.models.generateContent.mockClear();
 });
 
+function seedActiveReport() {
+  getReportsDbResult.mockResolvedValue({
+    status: "ok",
+    reports: [{
+      id: "rep-provider-failure", lat: 36.8, lng: 7.5,
+      locationName: "Annaba", wilaya: "Annaba", description: "Fire",
+      severity: "medium", status: "verified",
+      timestamp: new Date().toISOString(), consensusCount: 0,
+    }],
+  });
+}
+
 describe("POST /api/ai/guidance — provider behavior", () => {
   function createAiApp() {
     const app = express();
@@ -85,6 +97,7 @@ describe("POST /api/ai/guidance — provider behavior", () => {
   });
 
   it("falls back to local guidance when the provider throws (network error)", async () => {
+    seedActiveReport();
     setGenerateContent(async () => {
       throw new Error("ECONNRESET");
     });
@@ -93,48 +106,59 @@ describe("POST /api/ai/guidance — provider behavior", () => {
       .post("/api/ai/guidance")
       .set("x-forwarded-for", "203.0.113.12")
       .send({ lat: 36.8, lng: 7.5, lang: "ar" });
+    expect(fakeClient.models.generateContent).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     expect(res.body.guidance).toContain("###");
-    expect(res.body.guidance).toContain("حالة الحرائق غير معروفة في المنطقة الشرقية");
+    expect(res.body.guidance).toContain("1 بلاغات نشطة قريبة");
     expect(res.body.guidance).toContain("الحماية المدنية: 1021");
   });
 
   it("falls back to local guidance when the provider returns a malformed response", async () => {
+    seedActiveReport();
     setGenerateContent(async () => null);
     const app = createAiApp();
     const res = await supertest(app)
       .post("/api/ai/guidance")
       .set("x-forwarded-for", "203.0.113.13")
       .send({ lat: 36.8, lng: 7.5, lang: "ar" });
+    expect(fakeClient.models.generateContent).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     expect(res.body.guidance).toContain("###");
-    expect(res.body.guidance).toContain("حالة الحرائق غير معروفة في المنطقة الشرقية");
+    expect(res.body.guidance).toContain("1 بلاغات نشطة قريبة");
     expect(res.body.guidance).toContain("الحماية المدنية: 1021");
   });
 
   it("falls back to local guidance when the provider returns empty text", async () => {
+    seedActiveReport();
     setGenerateContent(async () => ({ text: "   " }));
     const app = createAiApp();
     const res = await supertest(app)
       .post("/api/ai/guidance")
       .set("x-forwarded-for", "203.0.113.14")
       .send({ lat: 36.8, lng: 7.5, lang: "ar" });
+    expect(fakeClient.models.generateContent).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     expect(res.body.guidance).toContain("###");
-    expect(res.body.guidance).toContain("حالة الحرائق غير معروفة في المنطقة الشرقية");
+    expect(res.body.guidance).toContain("1 بلاغات نشطة قريبة");
     expect(res.body.guidance).toContain("الحماية المدنية: 1021");
   });
 
-  it("aborts a hanging provider request and serves local guidance", async () => {
+  it("times out a hanging provider request and serves local guidance", async () => {
+    seedActiveReport();
     setGenerateContent(() => new Promise(() => {}));
+    const startedAt = Date.now();
     const app = createAiApp();
     const res = await supertest(app)
       .post("/api/ai/guidance")
       .set("x-forwarded-for", "203.0.113.15")
       .send({ lat: 36.8, lng: 7.5, lang: "ar" });
+    expect(fakeClient.models.generateContent).toHaveBeenCalledTimes(1);
+    // The provider remains pending; only the route's 15s ceiling can release
+    // this request. The test's 25s ceiling also detects a removed timeout.
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(14000);
     expect(res.status).toBe(200);
     expect(res.body.guidance).toContain("###");
-    expect(res.body.guidance).toContain("حالة الحرائق غير معروفة في المنطقة الشرقية");
+    expect(res.body.guidance).toContain("1 بلاغات نشطة قريبة");
     expect(res.body.guidance).toContain("الحماية المدنية: 1021");
   }, 25000);
 });
