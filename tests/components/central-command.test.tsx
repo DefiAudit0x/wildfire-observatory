@@ -70,6 +70,27 @@ async function fireSecondRound(fetchMock: ReturnType<typeof vi.fn>) {
 }
 
 describe("CentralCommand overlapping fetches (Fix 24 / CMD-1)", () => {
+  it("CR2-05: partial snapshots replace active calls and retain resolved history and dispatches", async () => {
+    const dispatch = { teamId: "team-a", type: "protection_civile" as const, teamNameAr: "فريق", teamNameFr: "Team", dispatchedAt: "2026-11-24T10:00:00.000Z", status: "en_route" as const };
+    let partial = false;
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes("/api/admin/session")) return jsonResponse(200, {});
+      if (url.includes("/api/sos/full")) return partial
+        ? new Response(JSON.stringify([sos("kept", "Kept"), { ...sos("R", "Resolved now"), status: "resolved" }]), { headers: { "X-SOS-Source": "partial" } })
+        : jsonResponse(200, [{ ...sos("kept", "Kept"), dispatchedTeams: [dispatch] }, sos("gone", "Gone"), sos("R", "Resolving"), { ...sos("history", "History"), status: "resolved" }]);
+      return jsonResponse(200, []);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<CentralCommand reports={[]} satellites={[]} userLocation={null} lang="ar" />);
+    await waitFor(() => expect(screen.getByText("Gone")).toBeTruthy());
+    partial = true;
+    fireEvent(document, new Event("visibilitychange"));
+    await waitFor(() => expect(screen.queryByText("Gone")).toBeNull());
+    const rows = recordedSosCalls.at(-1) as TrappedSOS[];
+    expect(rows.map((s) => s.id).sort()).toEqual(["R", "history", "kept"]);
+    expect(rows.find((s) => s.id === "R")?.status).toBe("resolved");
+    expect(rows.find((s) => s.id === "kept")?.dispatchedTeams).toEqual([dispatch]);
+  });
   let onRefresh: Mock<() => void>;
 
   beforeEach(() => {
@@ -722,7 +743,7 @@ describe("CentralCommand dispatch refresh (CodeRabbit on PR #213)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("a dispatch refetches the SOS list, so a concurrent new SOS appears at once", async () => {
+  it.each(["memory_fallback", "partial"])("a dispatch refetches the SOS list and keeps its acknowledgment with %s", async (source) => {
     const team = { teamId: "team-alpha", type: "protection_civile", name: "Team Alpha", nameAr: "فريق ألفا", active: true, baseLat: null, baseLng: null, blockedPrincipals: [], members: [], activeMission: null };
     const dispatchItem = {
       teamId: "team-alpha",
@@ -756,7 +777,7 @@ describe("CentralCommand dispatch refresh (CodeRabbit on PR #213)", () => {
       if (String(url).includes("/api/teams")) return jsonResponse(200, [team]);
       if (String(url).includes("/api/sos/full")) {
         return dispatched
-          ? sosResponse([sos("sos-a", "مناداة أ"), sos("sos-b", "مناداة ب")], "memory_fallback")
+          ? sosResponse([sos("sos-a", "مناداة أ"), sos("sos-b", "مناداة ب")], source)
           : jsonResponse(200, [sos("sos-a", "مناداة أ")]);
       }
       if (String(url).includes("/api/locations")) return jsonResponse(200, []);
