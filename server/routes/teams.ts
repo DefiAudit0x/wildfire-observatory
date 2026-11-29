@@ -942,7 +942,9 @@ router.delete("/:id/members/:memberId", requireAdmin, async (req: Request, res: 
   // purge commit together or not at all. No more ignored partial failures
   // behind an ok:true. The security-critical kill (token bump) and the
   // deactivation can no longer diverge.
-  const removed = await removeTeamMemberAtomically(memberId);
+  const removed = blockRequested
+    ? await removeTeamMemberAtomically(memberId, { teamId, principal })
+    : await removeTeamMemberAtomically(memberId);
   if (removed.status === "unavailable") {
     res.status(503).json({ code: "TEAMS_STORAGE_UNAVAILABLE", error: "Teams storage unavailable" });
     return;
