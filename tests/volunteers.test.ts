@@ -143,6 +143,28 @@ describe("POST /api/volunteer/register", () => {
     expect(res.body.error).toContain("phone");
   });
 
+  it("CR4-02: a legacy Libyan phone remains reserved when the submitted wilaya is Algerian", async () => {
+    const phone = "0912345678";
+    const phoneHash = createHash("sha256").update(phone).digest("hex");
+    state.docs.set("volunteerRegistrations/legacy", { id: "legacy", status: "pending", phoneHash, wilaya: "Libye - Tripoli" });
+    state.docs.set(`volunteerRegistrationUniqueness/phone-${phoneHash}`, { kind: "phone", registrationId: "legacy" });
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "Different Legacy Name", phone, wilaya: "Blida" });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain("phone");
+  });
+
+  it("CR4-01: an explicit Algerian phone remains reserved with a Tunisian wilaya", async () => {
+    const phone = "0550123456";
+    const phoneHash = createHash("sha256").update(phone).digest("hex");
+    state.docs.set("volunteerRegistrations/legacy", { id: "legacy", status: "pending", phoneHash, wilaya: "Blida" });
+    state.docs.set(`volunteerRegistrationUniqueness/phone-${phoneHash}`, { kind: "phone", registrationId: "legacy" });
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "Different Legacy Name", phone: "+213550123456", wilaya: "Tunisie - Tunis" });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain("phone");
+  });
+
   it("CR3-03: national digits can register in different countries without replacing the first reservation", async () => {
     const register = (phone: string, wilaya: string, fullName: string) => supertest(app).post("/api/volunteer/register")
       .set("x-forwarded-for", nextIp()).send({ fullName, phone, wilaya });
