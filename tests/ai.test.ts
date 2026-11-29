@@ -177,3 +177,22 @@ describe("POST /api/ai/guidance", () => {
     expect(res.status).toBe(400);
   });
 });
+
+
+describe("round2 F006: fallback emergency contacts follow the supported location", () => {
+  it.each(["ar", "fr"])("Tunis uses the registered Tunisian contact (%s)", async (lang) => {
+    const app = express(); app.set("trust proxy", 1); app.use(express.json()); app.use("/guidance", aiRouter);
+    const res = await supertest(app).post("/guidance").set("X-Forwarded-For", lang === "ar" ? "203.0.113.201" : "203.0.113.202")
+      .send({ wilaya: "Tunisie - Tunis", lang });
+    expect(res.status).toBe(200);
+    expect(res.body.guidance).toContain("198");
+    expect(res.body.guidance).not.toMatch(/1021|1070/);
+  });
+  it("unknown country does not present another country's contact as local", async () => {
+    const app = express(); app.use(express.json()); app.use("/guidance", aiRouter);
+    const res = await supertest(app).post("/guidance").send({ lang: "fr" });
+    expect(res.status).toBe(200);
+    expect(res.body.guidance).toContain("Pays non déterminé");
+    expect(res.body.guidance).not.toMatch(/1021|1070/);
+  });
+});
