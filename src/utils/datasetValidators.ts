@@ -39,7 +39,7 @@ export const REPORT_SEVERITIES = ["low", "medium", "high", "critical"] as const;
 export type ReportSeverity = (typeof REPORT_SEVERITIES)[number];
 export const SOS_STATUSES = ["active", "resolved"] as const;
 export const SATELLITE_TYPES = ["MODIS", "VIIRS", "MODIS/VIIRS", "VIIRS/MODIS"] as const;
-export const WILAYA_SEVERITIES = ["safe", "low", "medium", "high", "critical"] as const;
+export const WILAYA_SEVERITIES = ["unknown", "safe", "low", "medium", "high", "critical"] as const;
 export const NOTIFICATION_TYPES = ["success", "warning", "error", "info"] as const;
 
 // ARC-M13: the reporter-type vocabulary lives beside the other report wire
