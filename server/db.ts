@@ -574,15 +574,9 @@ export async function purgeReportWithIdempotency(id: string): Promise<ReportPurg
   try {
     if (isAdminDb(db)) {
       const reportRef = db.collection("reports").doc(id);
-      // CodeRabbit (PR #215, R2-#1): the confirmation cleanup is a helper
-      // because it runs in three places — before the parent delete, as the
-      // straggler pass after it, and on the "missing" path below. A previous
-      // purge that deleted the parent and then failed in the straggler pass
-      // leaves confirmations under the deleted path; a retry used to return
-      // "missing" before ever reaching the cleanup, orphaning them forever
-      // (deleting a parent does not delete its subcollection). A
-      // subcollection read/delete under an absent parent is a harmless
-      // no-op when nothing is there, so the retry cleans up first.
+      // Delete confirmations only after the parent is absent. A failed parent
+      // commit must leave the live report's duplicate-vote history intact.
+      // Retrying an absent parent still cleans up any remaining confirmations.
       const deleteConfirmations = async () => {
         const confirmations = await reportRef.collection("confirmations").get();
         for (let offset = 0; offset < confirmations.docs.length; offset += 450) {
@@ -604,7 +598,7 @@ export async function purgeReportWithIdempotency(id: string): Promise<ReportPurg
         .where("reportId", "==", id)
         .get();
       legacy.forEach((d) => keys.add(d.id));
-      await deleteConfirmations();
+      // Keep vote history intact until deletion of the live parent commits.
       const batch = db.batch();
       batch.delete(reportRef);
       // S-H1: the split shards are part of the report's lifecycle — purge
@@ -622,14 +616,8 @@ export async function purgeReportWithIdempotency(id: string): Promise<ReportPurg
       // invalidation (after the straggler) never ran, leaving the deleted
       // report cached until the 30 s TTL expires.
       invalidateReportsCache();
-      // CodeRabbit (PR #215): a confirmation whose transaction committed
-      // after the first snapshot but before the parent delete is not in
-      // the delete set, and deleting the parent does not delete its
-      // subcollection in Firestore — it would survive under the deleted
-      // report path while the purge still returns "deleted". Re-read and
-      // delete stragglers before returning. One pass suffices: the parent
-      // is gone now, so confirmReportWithPrincipal refuses new
-      // confirmations (report not found) and none can land after this read.
+      // No further confirmations can commit once the parent is deleted.
+      // Clean up all existing records; a failed cleanup is safe to retry.
       await deleteConfirmations();
       return "deleted";
     }
@@ -660,7 +648,7 @@ export async function purgeReportWithIdempotency(id: string): Promise<ReportPurg
       query(collection(db, REPORT_IDEMPOTENCY_COLLECTION), where("reportId", "==", id))
     );
     legacy.forEach((d) => keys.add(d.id));
-    await deleteConfirmations();
+    // Keep vote history intact until deletion of the live parent commits.
     const batch = writeBatch(db);
     batch.delete(reportRef);
     // Fix 44 (DB-2 scope expansion): the client branch used to omit the
@@ -677,11 +665,7 @@ export async function purgeReportWithIdempotency(id: string): Promise<ReportPurg
     // after the parent is durably deleted, the purge returns "error" and
     // an invalidation placed after it would never run.
     invalidateReportsCache();
-    // CodeRabbit (PR #215, R2-#1): straggler pass, mirroring the admin
-    // branch — a confirmation committed after the first snapshot but
-    // before the parent delete survives under the deleted path. One pass
-    // suffices: the parent is gone now, so no new confirmation can land
-    // after this read.
+    // The parent is absent, so cleanup can no longer erase a live vote ledger.
     await deleteConfirmations();
     return "deleted";
   } catch (err) {

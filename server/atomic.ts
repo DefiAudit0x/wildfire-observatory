@@ -734,6 +734,7 @@ export type MissionPhaseResult =
   | { status: "updated"; mission: Record<string, any> }
   | { status: "no-active-mission" }
   | { status: "stale-mission" }
+  | { status: "unauthorized" }
   | { status: "unavailable" };
 
 export interface ExpectedMissionIdentity {
@@ -751,13 +752,22 @@ export async function setMissionPhaseAtomically(
   teamId: string,
   phase: "on_scene",
   expectedMission?: ExpectedMissionIdentity | null,
-  now = Date.now()
+  now = Date.now(),
+  memberSession?: { memberId: string; tokenGen: number },
 ): Promise<MissionPhaseResult> {
   const db = getDb();
   if (!db) return { status: "unavailable" };
   try {
     if (isAdminDb(db)) {
       const result = await db.runTransaction(async (tx: AdminTransaction): Promise<MissionPhaseResult> => {
+        if (memberSession) {
+          const memberSnap = await tx.get(db.collection("teamMembers").doc(memberSession.memberId));
+          const teamSnap = await tx.get(db.collection("teams").doc(teamId));
+          const member = memberSnap.exists ? memberSnap.data() : null;
+          if (!member || member.teamId !== teamId || member.active === false ||
+              (Number(member.tokenGen) || 0) !== memberSession.tokenGen ||
+              !teamSnap.exists || teamSnap.data()?.active === false) return { status: "unauthorized" };
+        }
         const missionRef = db.collection("teamMissions").doc(teamId);
         const missionSnap = await tx.get(missionRef);
         const current = missionSnap.exists ? missionSnap.data() || {} : null;
@@ -778,6 +788,14 @@ export async function setMissionPhaseAtomically(
     }
     const { doc, runTransaction } = await import("firebase/firestore");
     const result = await runTransaction(db, async (tx: ClientTransaction): Promise<MissionPhaseResult> => {
+      if (memberSession) {
+        const memberSnap = await tx.get(doc(db, "teamMembers", memberSession.memberId));
+        const teamSnap = await tx.get(doc(db, "teams", teamId));
+        const member = memberSnap.exists() ? memberSnap.data() : null;
+        if (!member || member.teamId !== teamId || member.active === false ||
+            (Number(member.tokenGen) || 0) !== memberSession.tokenGen ||
+            !teamSnap.exists() || teamSnap.data()?.active === false) return { status: "unauthorized" };
+      }
       const missionRef = doc(db, "teamMissions", teamId);
       const missionSnap = await tx.get(missionRef);
       const current = missionSnap.exists() ? missionSnap.data() : null;
@@ -986,7 +1004,7 @@ export async function deactivateTeamMemberIfGeneration(
     return await updateCurrentDocument<"left" | "missing" | "revoked">("teamMembers", memberId, (current) => {
       if (!current || current.teamId !== teamId) return { result: "missing" };
       if ((Number(current.tokenGen) || 0) !== tokenGen) return { result: "revoked" };
-      return { result: "left", update: { active: false, leftAt: Date.now() } };
+      return { result: "left", update: { active: false, leftAt: Date.now(), tokenGen: tokenGen + 1 } };
     });
   } catch (err) {
     logger.warn({ err, memberId }, "Team leave unavailable");
