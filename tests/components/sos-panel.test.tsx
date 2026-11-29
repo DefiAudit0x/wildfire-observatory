@@ -156,3 +156,30 @@ describe("SOS roster readiness", () => {
     expect(screen.queryByText(/Stale team|Cleared team|Inactive team/)).toBeNull();
   });
 });
+
+describe("round2 SOS dispatch information and feedback", () => {
+  const team = { teamId: "TEAM-1", name: "Available team", nameAr: "فريق", type: "protection_civile" as const,
+    baseLat: null, baseLng: null, active: true, blockedPrincipals: [], members: [], activeMission: null };
+  const props = { isArabic: false, dispatchLoading: false, teamsLoaded: true, registeredTeams: [team],
+    onResolve: () => {}, onFocusSos: () => {} };
+  it("F025: shows text-only rescue instructions and the submitted location-age warning", () => {
+    const text = "⚠ موقع قديم — منذ 900 ث — Two children at north gate <b>help</b>";
+    render(<SosPanel {...props} sosCalls={[{ ...sos(), hasAudio: false, textMessage: text }]} onDispatch={async () => true} />);
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText("Pas de vocal")).toBeTruthy();
+    expect(document.querySelector("b")).toBeNull();
+  });
+  it.each([false, true])("F027: a failed quick dispatch is visible and can be retried (throws=%s)", async (throws) => {
+    const onDispatch = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    if (throws) onDispatch.mockReset().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(true);
+    render(<SosPanel {...props} sosCalls={[sos()]} onDispatch={onDispatch} />);
+    fireEvent.click(screen.getByText("Dépêcher secours"));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "TEAM-1" } });
+    fireEvent.click(screen.getByText("Envoyer"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/non acceptée/));
+    expect(screen.getByText("Envoyer")).toBeEnabled();
+    fireEvent.click(screen.getByText("Envoyer"));
+    await waitFor(() => expect(onDispatch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+});

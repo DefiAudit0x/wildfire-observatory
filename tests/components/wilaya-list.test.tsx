@@ -133,3 +133,11 @@ describe("StatisticsPanel satellite-only wording (Fix 25b — Minor 4665366923)"
     expect(screen.queryByText("رصد أقمار اصطناعية حديث دون بلاغات حرجة")).toBeNull();
   });
 });
+
+
+it("round2 F018: unknown regions show observation limitations without a safety claim", () => {
+  render(<WilayaList lang="fr" wilayas={[mkWilaya({ severity: "unknown", observationCoverage: "unavailable", activeFires: 0, satelliteHotspots: 0, evacuationRecommended: false })]} />);
+  expect(screen.getByText("Inconnu — aucune observation récente confirmée")).toBeTruthy();
+  expect(screen.getByText("Couverture d'observation indisponible pour cette région")).toBeTruthy();
+  expect(screen.queryByText("Stable / Sûr")).toBeNull();
+});
