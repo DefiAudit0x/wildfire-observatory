@@ -80,7 +80,6 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
   const [teamSearch, setTeamSearch] = useState("");
   // B3 levers: one in-flight lever per team at a time.
   const [leverBusy, setLeverBusy] = useState<string | null>(null);
-  const [pendingPrincipalBlocks, setPendingPrincipalBlocks] = useState<Array<{ teamId: string; principal: string }>>([]);
   // W8: member removal in-flight guard — a second click during the DELETE
   // flight previously fired a second DELETE (double toast / spurious 404).
   const [removingFor, setRemovingFor] = useState<string | null>(null);
@@ -242,11 +241,6 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
           result.blockedPrincipal === false &&
           typeof result.principal === "string" && result.principal.length > 0
         ) {
-          const principal = result.principal;
-          setPendingPrincipalBlocks((current) => [
-            ...current.filter((item) => item.teamId !== teamId || item.principal !== principal),
-            { teamId, principal },
-          ]);
           notify(
             isArabic
               ? `تمت إزالة ${name} وإبطال رمز الجهاز ومسح بيانات موقعه، لكن الحجب لم يكتمل. أعد المحاولة أدناه.`
@@ -273,7 +267,6 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
     try {
       const res = await apiFetch(`/api/teams/${encodeURIComponent(teamId)}/block-principal`, "POST", { principal, blocked: true });
       if (res.ok) {
-        setPendingPrincipalBlocks((current) => current.filter((item) => item.teamId !== teamId || item.principal !== principal));
         notify(isArabic ? "تم حجب الجهاز" : "Appareil bloqué", "success");
         await onTeamsChanged();
       } else if (isSessionExpiry(res)) {
@@ -693,13 +686,13 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
                     ))}
                   </div>
                 )}
-                {pendingPrincipalBlocks.filter((item) => item.teamId === team.teamId).map((item) => (
-                  <div key={item.principal} role="status" className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-amber-300">
+                {(team.pendingPrincipalBlocks ?? []).map((principal) => (
+                  <div key={principal} role="status" className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-amber-300">
                     <span>{isArabic ? "تم إبطال الرمز ومسح الموقع؛ حجب الجهاز غير مكتمل." : "Jeton révoqué et position effacée ; blocage incomplet."}</span>
                     <button
                       type="button"
                       disabled={leverBusy !== null}
-                      onClick={() => handleRetryPrincipalBlock(item.teamId, item.principal)}
+                      onClick={() => handleRetryPrincipalBlock(team.teamId, principal)}
                       className="rounded border border-amber-500/40 px-2 py-1 font-bold hover:border-amber-400 disabled:opacity-40"
                     >
                       {isArabic ? "إعادة محاولة حجب الجهاز" : "Réessayer le blocage"}
