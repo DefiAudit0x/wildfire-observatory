@@ -40,6 +40,7 @@ export function geoErrorMessage(
 
 const HEARTBEAT_CONSENT_KEY = "observatory_heartbeat_consent";
 const MAX_CLOCK_SKEW_MS = 60_000;
+const MAX_HEARTBEAT_FIX_AGE_MS = 60_000;
 
 export function buildHeartbeatPayload(
   deviceId: string,
@@ -82,6 +83,7 @@ export function useGeolocation(isArabic: boolean) {
   // refetches): positions carry a device timestamp, and only the newest one
   // wins — an old watch fix can never clobber a fresh refetch and vice versa.
   const lastFixTsRef = useRef(0);
+  const locationStaleRef = useRef(false);
   // Tolerated skew between the device clock and our arrival clock: a device
   // clock far ahead of ours would stamp every fix with a future timestamp and
   // (without clamping) poison lastFixTsRef, blocking all later fixes.
@@ -126,6 +128,7 @@ export function useGeolocation(isArabic: boolean) {
         : arrivedAt;
     if (ts < lastFixTsRef.current) return; // stale fix — newer one already owns the position
     lastFixTsRef.current = ts;
+    locationStaleRef.current = false;
     locationRef.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     setUserLocation(locationRef.current);
     setGeoError(null);
@@ -151,6 +154,7 @@ export function useGeolocation(isArabic: boolean) {
           // and the form can still submit the last fix, visibly flagged.
           console.warn("Geolocation error:", err);
           setIsLocating(false);
+          locationStaleRef.current = true;
           setIsLocationStale(Boolean(locationRef.current));
           setGeoError(geoErrorMessage(err?.code, isArabicRef.current));
         },
@@ -178,6 +182,7 @@ export function useGeolocation(isArabic: boolean) {
     setGeoError(null);
     if (!navigator.geolocation) {
       setIsLocating(false);
+      locationStaleRef.current = true;
       setIsLocationStale(Boolean(locationRef.current));
       setGeoError(geoErrorMessage("unsupported", isArabic));
       return;
@@ -191,6 +196,7 @@ export function useGeolocation(isArabic: boolean) {
         if (seq !== refetchSeqRef.current) return;
         console.warn("Geolocation refresh error:", err);
         setIsLocating(false);
+        locationStaleRef.current = true;
         setIsLocationStale(Boolean(locationRef.current));
         setGeoError(geoErrorMessage(err?.code, isArabic));
       },
@@ -233,7 +239,7 @@ export function useGeolocation(isArabic: boolean) {
       if (controller.signal.aborted) return;
       if (document.hidden) return; // W-M14: pause while the tab is hidden
       const loc = locationRef.current;
-      if (!loc) return;
+      if (!loc || locationStaleRef.current || Date.now() - lastFixTsRef.current > MAX_HEARTBEAT_FIX_AGE_MS) return;
       fetchWithRetry("/api/location/heartbeat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
