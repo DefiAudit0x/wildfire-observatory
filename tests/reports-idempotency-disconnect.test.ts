@@ -137,6 +137,38 @@ describe("POST /api/reports — idempotency entry release on disconnect", () => 
     expect(res.body.code).toBe("DURABLE_IDEMPOTENCY_UNAVAILABLE");
   });
 
+  it("returns 503 for the original body after moderation before fingerprint-less migration", async () => {
+    const id = "cg-pre-migration-moderation-0001";
+    const reportId = "rep-pre-migration-moderation";
+    const original = {
+      lat: 36.8, lng: 7.6, locationName: "غابة سيريدي",
+      wilaya: "الجزائر - عنابة (Algérie - Annaba)",
+      description: "حريق غابة اختبار قبل الترحيل",
+      severity: "medium", reporterType: "citizen", clientGeneratedId: id,
+    };
+    mockState.docs.set(`reports/${reportId}`, {
+      id: reportId, ...original, status: "pending",
+      timestamp: new Date().toISOString(), consensusCount: 0,
+    });
+    const moderated = { ...mockState.docs.get(`reports/${reportId}`), severity: "high" };
+    mockState.docs.set(`reports/${reportId}`, moderated);
+    const { migrateLegacyReportRow, saveReportWithIdempotency } = await vi.importActual<typeof import("../server/db.js")>("../server/db.js");
+    const { getDb } = await import("../server/firebase.js");
+    await migrateLegacyReportRow(getDb() as import("firebase-admin/firestore").Firestore, reportId, moderated);
+
+    expect(mockState.docs.get(`reports/${reportId}`)).not.toHaveProperty("clientGeneratedId");
+    expect(mockState.docs.get(`reportIdempotency/${id}`)).toMatchObject({ reportId });
+    expect(mockState.docs.get(`reportIdempotency/${id}`)).not.toHaveProperty("fingerprint");
+    const res = await supertest(createApp()).post("/api/reports").send(original);
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe("DURABLE_IDEMPOTENCY_UNAVAILABLE");
+    // The save transaction also fails closed if lookup and save race.
+    const { canonicalReportFingerprint } = await import("../server/reportFingerprint.js");
+    await expect(saveReportWithIdempotency({ ...original, id: "moderation-retry" }, canonicalReportFingerprint({ ...original, severity: "medium", reporterType: "citizen" }), () => ""))
+      .resolves.toEqual({ status: "error" });
+    expect([...mockState.docs.keys()].filter((path) => path.startsWith("reports/"))).toEqual([`reports/${reportId}`]);
+  });
+
   it("releases the pending entry when the client disconnects during the lookup and the image is then rejected", async () => {
     const app = createApp();
     const server = app.listen(0);
