@@ -18,6 +18,10 @@ export function volunteerCountry(wilaya: string): string | undefined {
   return PHONE_CANDIDATES.find((c) => c.region.test(region?.nameFr || wilaya))?.prefix;
 }
 
+export function phoneCountry(phone: string): string | undefined {
+  return PHONE_CANDIDATES.find((candidate) => phone.startsWith(candidate.prefix))?.prefix;
+}
+
 export function nationalPhone(phone: string): string {
   const candidate = PHONE_CANDIDATES.find((c) => phone.startsWith(c.prefix));
   if (!candidate) return phone;
