@@ -492,6 +492,13 @@ describe("DELETE /api/teams/:id/members/:memberId — dispatcher removes a membe
       if (!team.pendingPrincipalBlocks.includes(value)) team.pendingPrincipalBlocks.push(value);
       return "recorded";
     });
+    fsMock.removeTeamMemberAtomically.mockImplementation(async (_memberId, intent) => {
+      if (intent && !team.pendingPrincipalBlocks.includes(intent.principal)) {
+        team.pendingPrincipalBlocks.push(intent.principal);
+      }
+      return { status: "removed", tokenGen: 1 } as any;
+    });
+    atomicMock.recordPendingPrincipalBlock.mockResolvedValueOnce("unavailable" as any);
 
     const app = createApp();
     const removed = await supertest(app)
@@ -499,6 +506,8 @@ describe("DELETE /api/teams/:id/members/:memberId — dispatcher removes a membe
       .set(adminAuth()).set(nextIp()).send({ blockPrincipal: true });
     expect(removed.status).toBe(503);
     expect(removed.body).toMatchObject({ code: "PRINCIPAL_BLOCK_INCOMPLETE", principal });
+    expect(fsMock.removeTeamMemberAtomically).toHaveBeenCalledWith(memberId, { teamId: "team-a1", principal });
+    expect(atomicMock.recordPendingPrincipalBlock).toHaveBeenCalledWith("team-a1", principal);
 
     const afterRemoval = await supertest(app).get("/api/teams").set(adminAuth()).set(nextIp());
     expect(afterRemoval.body[0].pendingPrincipalBlocks).toEqual([principal]);
