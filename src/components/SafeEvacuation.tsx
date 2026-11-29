@@ -1,3 +1,4 @@
+import { emergencyContactsForLocation } from "../utils/emergency";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { getCartoKey, cartoUrl } from "../lib/basemap";
 import L from "leaflet";
@@ -702,8 +703,13 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                       </p>
                       <p className="text-[11px] text-red-200/80 mt-0.5">
                         {isArabic
-                          ? "فكّر في مركز إخلاء آخر أو اتصل بالحماية المدنية (1021) للتأكد من الممر الآمن."
-                          : "Envisagez un autre centre ou appelez la Protection civile (1021) pour confirmer le corridor sûr."}
+                          ? "فكّر في مركز إخلاء آخر أو اتصل بالإغاثة المحلية للتأكد من الممر الآمن. اختر رقم بلدك:"
+                          : "Envisagez un autre centre ou contactez les secours locaux pour confirmer le corridor sûr. Choisissez votre pays :"}
+                        {emergencyContactsForLocation(userLocation).map((c) => (
+                          <a key={c.phone} className="block underline" href={`tel:${c.phone}`}>
+                            {isArabic ? `${c.countryAr} — ${c.labelAr}` : `${c.countryFr} — ${c.labelFr}`} {c.phone}
+                          </a>
+                        ))}
                       </p>
                     </div>
                   </div>

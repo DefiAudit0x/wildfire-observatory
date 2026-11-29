@@ -372,7 +372,7 @@ export default function InteractiveMap({
         ? `
           <div class="mt-2 bg-emerald-950/40 border border-emerald-500/30 rounded p-1.5 text-[11px] text-emerald-300">
             <div class="flex items-center gap-1 font-bold">
-              <span>🤖 ${isArabic ? "تم التحقق بالذكاء الاصطناعي" : "Vérifié par l'IA"}</span>
+              <span>🤖 ${isArabic ? "تحليل آلي استرشادي — يرجّح وجود حريق" : "Analyse IA indicative — incendie probable"}</span>
               <span class="bg-emerald-500 text-slate-950 text-[9px] px-1 rounded">${esc(rep.aiVerification.confidence)}%</span>
             </div>
             <p class="mt-1 text-[10px] text-slate-300">${esc(rep.aiVerification.aiComments)}</p>
@@ -382,14 +382,14 @@ export default function InteractiveMap({
         ? `
           <div class="mt-2 bg-amber-950/40 border border-amber-500/30 rounded p-1.5 text-[11px] text-amber-300">
             <div class="flex items-center gap-1 font-bold">
-              <span>🤖 ${isArabic ? "تحليل الذكاء الاصطناعي غير حاسم" : "Analyse IA non conclue"}</span>
+              <span>🤖 ${isArabic ? "تحليل آلي استرشادي غير حاسم" : "Analyse IA indicative non concluante"}</span>
             </div>
             <p class="mt-1 text-[10px] text-slate-300">${esc(rep.aiVerification.aiComments)}</p>
           </div>
         `
         : `
           <div class="mt-2 bg-slate-800 border border-slate-700 rounded p-1.5 text-[10px] text-slate-300 text-center">
-            ${isArabic ? "بانتظار مصادقة الذكاء الاصطناعي" : "En attente de validation par l'IA"}
+            ${isArabic ? "التحليل الآلي غير متاح أو لم يُجرَ" : "Analyse IA indisponible ou non effectuée"}
           </div>
         `;
 

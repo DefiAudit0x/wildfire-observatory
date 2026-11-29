@@ -105,7 +105,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
     if (!wilayas || wilayas.length === 0) return [];
     const severityPriority: Record<string, number> = { safe: 0, low: 1, medium: 2, high: 3, critical: 4 };
     return [...wilayas]
-      .filter((w) => w.severity !== "safe")
+      .filter((w) => w.severity !== "safe" && w.severity !== "unknown")
       .sort((a, b) => {
         if (a.evacuationRecommended !== b.evacuationRecommended) return b.evacuationRecommended ? 1 : -1;
         const sev = severityPriority[b.severity] - severityPriority[a.severity];
