@@ -17,6 +17,7 @@ const TEAM_A: RegisteredTeam = {
   baseLng: null,
   active: true,
   blockedPrincipals: [],
+  pendingPrincipalBlocks: [],
   members: [
     {
       memberId: "tm-m1",
@@ -48,10 +49,10 @@ function setup(teams: RegisteredTeam[] = [TEAM_A], opts: { refreshing?: boolean 
   const onDispatch = vi.fn(async () => true);
   const onTeamsChanged = vi.fn(async () => {});
   const notify = vi.fn();
-  const jsx = (o: { refreshing?: boolean } = opts) => (
+  const jsx = (currentTeams: RegisteredTeam[] = teams, o: { refreshing?: boolean } = opts) => (
     <RegisteredTeams
       isArabic
-      teams={teams}
+      teams={currentTeams}
       sosCalls={SOS}
       dispatchLoading={false}
       refreshing={o.refreshing ?? false}
@@ -64,7 +65,13 @@ function setup(teams: RegisteredTeam[] = [TEAM_A], opts: { refreshing?: boolean 
     />
   );
   const result = render(jsx());
-  return { onDispatch, onTeamsChanged, notify, rerender: (o: { refreshing?: boolean } = {}) => result.rerender(jsx(o)) };
+  return {
+    onDispatch,
+    onTeamsChanged,
+    notify,
+    rerender: (o: { refreshing?: boolean } = {}) => result.rerender(jsx(teams, o)),
+    rerenderTeams: (nextTeams: RegisteredTeam[]) => result.rerender(jsx(nextTeams)),
+  };
 }
 
 beforeEach(() => {
@@ -190,7 +197,7 @@ describe("RegisteredTeams", () => {
     confirmSpy.mockRestore();
   });
 
-  it("F001: keeps a failed device block visible as incomplete and offers a safe retry", async () => {
+  it("F001: keeps a persisted failed device block visible after a roster reload and clears it after retry", async () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     const fetchMock = vi.fn(async (url: string) => {
       if (url.endsWith("/members/tm-m1")) {
@@ -202,18 +209,23 @@ describe("RegisteredTeams", () => {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
     vi.stubGlobal("fetch", fetchMock);
-    const { onTeamsChanged, notify } = setup();
+    const { onTeamsChanged, notify, rerenderTeams } = setup();
 
     fireEvent.click(screen.getAllByTitle("إزالة العضو")[0]);
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringMatching(/تمت إزالة .* لكن الحجب لم يكتمل/), "warning"));
+    expect(onTeamsChanged).toHaveBeenCalledTimes(1);
+
+    rerenderTeams([{ ...TEAM_A, pendingPrincipalBlocks: ["principal-abc123"] }]);
     expect(await screen.findByRole("status")).toHaveTextContent("حجب الجهاز غير مكتمل");
-    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/تمت إزالة .* لكن الحجب لم يكتمل/), "warning");
-    expect(onTeamsChanged).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "إعادة محاولة حجب الجهاز" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       "/api/teams/team-a1/block-principal",
       expect.objectContaining({ method: "POST", body: expect.stringContaining('"blocked":true') })
     ));
+    await waitFor(() => expect(onTeamsChanged).toHaveBeenCalledTimes(2));
+    rerenderTeams([TEAM_A]);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("W4: shows the refreshing indicator only while a roster fetch is in flight", () => {
