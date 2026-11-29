@@ -837,7 +837,10 @@ const MEMBER_GPS_FIELDS = ["lastKnownLat", "lastKnownLng", "lastSeenAt", "lastFi
  503 instead of a fake success. (The security-critical order is preserved by
  construction: the token bump and the deactivation commit atomically.)
  */
-export async function removeTeamMemberAtomically(memberId: string): Promise<TeamMemberRemovalResult> {
+export async function removeTeamMemberAtomically(
+  memberId: string,
+  pendingBlockIntent?: { teamId: string; principal: string },
+): Promise<TeamMemberRemovalResult> {
   const db = getDb();
   if (!db) return { status: "unavailable" };
   try {
@@ -847,15 +850,33 @@ export async function removeTeamMemberAtomically(memberId: string): Promise<Team
         const ref = db.collection("teamMembers").doc(memberId);
         const snap = await tx.get(ref);
         if (!snap.exists) return { status: "missing" };
-        const tokenGen = (Number(snap.data()?.tokenGen) || 0) + 1;
+        const memberData = snap.data() || {};
+        let pendingTeamRef: unknown;
+        let updatedPending: string[] | undefined;
+        if (pendingBlockIntent) {
+          if (memberData.teamId !== pendingBlockIntent.teamId) return { status: "missing" };
+          pendingTeamRef = db.collection("teams").doc(pendingBlockIntent.teamId);
+          const teamSnap = await tx.get(pendingTeamRef);
+          if (!teamSnap.exists) return { status: "unavailable" };
+          const pending = Array.isArray(teamSnap.data()?.pendingPrincipalBlocks)
+            ? teamSnap.data().pendingPrincipalBlocks.filter((value: unknown) => typeof value === "string") as string[]
+            : [];
+          if (!pending.includes(pendingBlockIntent.principal)) updatedPending = [...pending, pendingBlockIntent.principal];
+        }
+        const tokenGen = (Number(memberData.tokenGen) || 0) + 1;
         const update: Record<string, any> = { tokenGen, active: false, removedAt: Date.now() };
         for (const f of MEMBER_GPS_FIELDS) update[f] = FieldValue.delete();
         tx.update(ref, update);
+        if (pendingTeamRef && updatedPending) tx.update(pendingTeamRef, { pendingPrincipalBlocks: updatedPending });
         return { status: "removed", tokenGen };
       });
       if (outcome.status === "removed") {
         invalidateCollectionCache("teamMembers");
         invalidateDocCache("teamMembers", memberId);
+        if (pendingBlockIntent) {
+          invalidateCollectionCache("teams");
+          invalidateDocCache("teams", pendingBlockIntent.teamId);
+        }
       }
       return outcome;
     }
@@ -864,15 +885,34 @@ export async function removeTeamMemberAtomically(memberId: string): Promise<Team
       const ref = doc(db, "teamMembers", memberId);
       const snap = await tx.get(ref);
       if (!snap.exists()) return { status: "missing" };
-      const tokenGen = (Number(snap.data()?.tokenGen) || 0) + 1;
+      const memberData = snap.data() || {};
+      let pendingTeamRef: unknown;
+      let updatedPending: string[] | undefined;
+      if (pendingBlockIntent) {
+        if (memberData.teamId !== pendingBlockIntent.teamId) return { status: "missing" };
+        pendingTeamRef = doc(db, "teams", pendingBlockIntent.teamId);
+        const teamSnap = await tx.get(pendingTeamRef);
+        if (!teamSnap.exists()) return { status: "unavailable" };
+        const teamData = teamSnap.data() || {};
+        const pending = Array.isArray(teamData.pendingPrincipalBlocks)
+          ? teamData.pendingPrincipalBlocks.filter((value: unknown) => typeof value === "string") as string[]
+          : [];
+        if (!pending.includes(pendingBlockIntent.principal)) updatedPending = [...pending, pendingBlockIntent.principal];
+      }
+      const tokenGen = (Number(memberData.tokenGen) || 0) + 1;
       const update: Record<string, any> = { tokenGen, active: false, removedAt: Date.now() };
       for (const f of MEMBER_GPS_FIELDS) update[f] = deleteField();
       tx.update(ref, update);
+      if (pendingTeamRef && updatedPending) tx.update(pendingTeamRef, { pendingPrincipalBlocks: updatedPending });
       return { status: "removed", tokenGen };
     });
     if (outcome.status === "removed") {
       invalidateCollectionCache("teamMembers");
       invalidateDocCache("teamMembers", memberId);
+      if (pendingBlockIntent) {
+        invalidateCollectionCache("teams");
+        invalidateDocCache("teams", pendingBlockIntent.teamId);
+      }
     }
     return outcome;
   } catch (err) {
