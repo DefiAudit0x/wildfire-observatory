@@ -14,6 +14,17 @@ class ProximityLogicTest {
     }
 
     @Test
+    fun hotspotConfidence_usesTheSameThresholdForBannerAndRadar() {
+        for (confidence in listOf(0, 40, 69, 70, 100)) {
+            val pins = if (ProximityLogic.isEligibleHotspot(confidence)) {
+                listOf(ProximityLogic.ThreatPin(36.75, 3.05, now))
+            } else emptyList()
+            val expected = if (confidence >= 70) ProximityLogic.Level.CRITICAL else null
+            assertEquals(expected, ProximityLogic.evaluate(36.75, 3.05, pins, now))
+        }
+    }
+
+    @Test
     fun `fresh critical under 2km`() {
         val lvl = ProximityLogic.evaluate(36.75, 3.05, listOf(pin(1.5, 5)), now)
         assertEquals(ProximityLogic.Level.CRITICAL, lvl)
