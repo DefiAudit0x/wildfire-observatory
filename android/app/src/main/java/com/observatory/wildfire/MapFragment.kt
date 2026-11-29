@@ -502,10 +502,10 @@ class MapFragment : Fragment() {
         mv.invalidate()
     }
 
-    private fun updateWindChip(weather: WeatherNow?) {
+    private fun updateWindChip(weather: WeatherNow?, hasFix: Boolean = lastUserLatLng != null) {
         val chip = windChip ?: return
         if (weather == null) {
-            chip.text = getString(R.string.wind_no_fix)
+            chip.text = getString(if (hasFix) R.string.wind_unknown else R.string.wind_no_fix)
             return
         }
         // Fix 49 (NMODEL-1): a null wind is unknown, not calm — show the
@@ -702,7 +702,11 @@ class MapFragment : Fragment() {
         drawCone(mv, currentWeather)
         renderThreats(mv, snap, now)
         updateWindChip(currentWeather)
-        statusText?.text = if (snap.online) {
+        statusText?.text = if (lastUserLatLng != null && !hasFreshOrigin(now)) {
+            val fix = app.locationEngine.currentFix()
+            val accText = if (fix?.hasAccuracy == true) "${fix.accuracyM.toInt()} م" else getString(R.string.accuracy_unknown)
+            getString(R.string.gps_stale_fmt, accText)
+        } else if (snap.online) {
             getString(R.string.map_status_sync_fmt, snap.reports.size, snap.hotspots.size)
         } else {
             getString(R.string.map_status_offline_fmt, snap.reports.size, snap.hotspots.size)

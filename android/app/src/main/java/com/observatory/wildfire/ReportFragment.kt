@@ -191,8 +191,8 @@ class ReportFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.repository.state.collect { snap ->
-                    queueLine?.visibility = if (snap.queueSize > 0) View.VISIBLE else View.GONE
-                    queueLine?.text = getString(R.string.report_queue_fmt, snap.queueSize)
+                    queueLine?.visibility = if (snap.queueSize > 0 || snap.reportQueueError != null) View.VISIBLE else View.GONE
+                    queueLine?.text = snap.reportQueueError ?: getString(R.string.report_queue_fmt, snap.queueSize)
                 }
             }
         }

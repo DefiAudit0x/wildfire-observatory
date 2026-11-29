@@ -82,6 +82,7 @@ class AppRepository(
         val team: TeamUiState = TeamUiState(),
         val sos: SosUiState = SosUiState(),
         val queueSize: Int = 0,
+        val reportQueueError: String? = null,
         val lastSyncMs: Long = 0
     )
 
@@ -284,6 +285,7 @@ class AppRepository(
             return
         }
         scope.launch {
+            _state.update { it.copy(reportQueueError = null) }
             val result = io { api.post("/api/reports", body) }
             when {
                 result.is2xx -> {
@@ -693,7 +695,12 @@ class AppRepository(
                         val deliveredR = HashSet<String>()
                         val deliveredS = HashSet<String>()
                         for (e in reservedR) {
-                            if (io { api.post("/api/reports", e.payload).is2xx }) deliveredR.add(e.key)
+                            val result = io { api.post("/api/reports", e.payload) }
+                            if (isTerminalQueuedReport(result)) deliveredR.add(e.key)
+                            if (result is ObservatoryApi.Result.HttpError && SendPolicy.isPermanentRejection(result.status)) {
+                                val reason = extractServerError(result.body) ?: "تم رفض البلاغ (خطأ ${result.status})"
+                                _state.update { it.copy(reportQueueError = reason) }
+                            }
                         }
                         for (e in reservedS) {
                             // A distinct emergency may hit the per-device window.
@@ -965,6 +972,9 @@ class AppRepository(
     }.getOrNull()
 
     companion object {
+        internal fun isTerminalQueuedReport(result: ObservatoryApi.Result): Boolean =
+            result.is2xx || (result is ObservatoryApi.Result.HttpError && SendPolicy.isPermanentRejection(result.status))
+
         private const val TAG = "AppRepository"
         private const val PREFS = "observatory_repo"
         private const val POLL_INTERVAL_MS = 30_000L
