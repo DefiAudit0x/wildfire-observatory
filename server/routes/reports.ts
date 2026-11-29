@@ -216,7 +216,13 @@ function canonicalReportFingerprint(input: {
 // are gone. An empty collection answers an empty list; a database outage is a
 // 503 — never a page of fabricated fires.
 
-router.get("/", async (_req: Request, res: Response) => {
+// Native snapshots span many byte-bounded pages. Keep their read allowance
+// separate so two refreshes do not consume the operational API budget.
+const reportPageLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false,
+  skip: (req) => req.query.page === undefined,
+});
+router.get("/", reportPageLimiter, async (_req: Request, res: Response) => {
   // S-H2 fix: the route serves the pre-clustered, pre-sanitized wire cache —
   // the O(n²) clustering runs at most once per TTL window and the payload
   // never carries base64 image bodies (those moved to GET /:id/image) or PII

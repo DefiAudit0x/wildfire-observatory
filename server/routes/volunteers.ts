@@ -11,6 +11,8 @@ import { str } from "../params.js";
 import { logAdminAction, actorFromRequest } from "./audit.js";
 import logger from "../logger.js";
 import config from "../config.js";
+import { wilayasStatus } from "../data.js";
+import { wilayaMatches } from "./wilayas.js";
 import { secretFingerprint } from "../crypto.js";
 
 const router = Router();
@@ -19,6 +21,15 @@ const PHONE_TN = /^(?:\+216)?[2-9]\d{7}$/;
 const PHONE_MA = /^(?:\+212|0)(?:5|6|7)\d{8}$/;
 const PHONE_LY = /^(?:\+218|0)[2-9]\d{8}$/;
 const PHONE_RULES = new RegExp(`^(?:${PHONE_DZ.source}|${PHONE_TN.source}|${PHONE_MA.source}|${PHONE_LY.source})$`);
+function internationalPhone(phone: string, wilaya: string): string {
+  if (phone.startsWith("+")) return phone;
+  if (/^[2-9]\d{7}$/.test(phone)) return `+216${phone}`;
+  const region = wilayasStatus.find((w) => wilayaMatches(wilaya, w.nameAr, w.nameFr));
+  const country = region?.nameFr || wilaya;
+  const prefix = /^(Maroc|المغرب) -/i.test(country) ? "+212"
+    : /^(Libye|ليبيا) -/i.test(country) || /^0[2-49]/.test(phone) ? "+218" : "+213";
+  return prefix + phone.slice(1);
+}
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
   phone: z.string().min(8).max(20).regex(PHONE_RULES, "Invalid phone number — expected a Maghreb number (DZ/TN/MA/LY)"),
@@ -69,12 +80,13 @@ router.post("/register", registerLimiter, async (req: Request, res: Response) =>
     return;
   }
   const requestedType = type || "volunteer";
-  const phoneHash = createHash("sha256").update(phone).digest("hex");
+  const normalizedPhone = internationalPhone(phone, wilaya);
+  const phoneHash = createHash("sha256").update(normalizedPhone).digest("hex");
   const emailHash = email ? hashOf(email.trim().toLowerCase()) : undefined;
   const fullNameHash = hashOf(fullName.trim().toLowerCase());
   const registration = {
     id: `reg-${crypto.randomBytes(6).toString("hex")}`,
-    fullName: encryptPII(fullName), phone: encryptPII(phone), phoneHash, emailHash, fullNameHash,
+    fullName: encryptPII(fullName), phone: encryptPII(normalizedPhone), phoneHash, emailHash, fullNameHash,
     email: email ? encryptPII(email) : undefined, wilaya, type: requestedType, requestedType,
     idNumber: idNumber ? encryptPII(idNumber) : undefined, status: "pending", createdAt: new Date().toISOString(),
     registrationIp: req.ip || (req.headers["x-forwarded-for"] as string) || "unknown",

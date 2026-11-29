@@ -243,8 +243,9 @@ router.post("/", aiLimiter, async (req: Request, res: Response) => {
 /** Local, data-aware guidance used when the AI provider is unavailable. */
 function emergencyContactText(regionName: string, isArabic: boolean): string {
   const region = wilayasStatus.find((w) => wilayaMatches(regionName, w.nameAr, w.nameFr));
-  const contacts = EMERGENCY_CONTACTS.filter((c) => region &&
-    (region.nameAr.startsWith(`${c.countryAr} -`) || region.nameFr.startsWith(`${c.countryFr} -`)));
+  const contacts = EMERGENCY_CONTACTS.filter((c) => region
+    ? (region.nameAr.startsWith(`${c.countryAr} -`) || region.nameFr.startsWith(`${c.countryFr} -`))
+    : (regionName.startsWith(`${c.countryAr} -`) || regionName.startsWith(`${c.countryFr} -`)));
   return contacts.length > 0
     ? contacts.map((c) => `${isArabic ? c.labelAr : c.labelFr}: ${c.phone}`).join("\n")
     : (isArabic ? "البلد غير محدد — اتصل برقم الطوارئ المحلي المعتمد." : "Pays non déterminé — appelez le numéro d'urgence local officiel.");

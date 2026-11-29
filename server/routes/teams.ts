@@ -685,22 +685,28 @@ router.post("/mission/phase", phaseLimiter, async (req: Request, res: Response) 
     res.status(400).json({ error: "Invalid mission phase" });
     return;
   }
-  const member = await docGet("teamMembers", token.memberId, true);
-  if (!member || member.teamId !== token.teamId) {
-    res.status(403).json({ code: "MEMBER_INVALID", error: "Team membership not found" });
-    return;
-  }
-  if (member.active === false) {
-    res.status(403).json({ code: "MEMBER_INACTIVE", error: "Membership is deactivated" });
-    return;
-  }
-  if (isMemberTokenRevoked(token, member)) {
-    res.status(403).json({ code: "MEMBER_REVOKED", error: "Membership token has been revoked" });
-    return;
-  }
-  const team = await docGet("teams", token.teamId, true);
-  if (!team || team.active === false) {
-    res.status(403).json({ code: "TEAM_INACTIVE", error: "Team is deactivated" });
+  try {
+    const member = await docGet("teamMembers", token.memberId, true, { strict: true });
+    if (!member || member.teamId !== token.teamId) {
+      res.status(403).json({ code: "MEMBER_INVALID", error: "Team membership not found" });
+      return;
+    }
+    if (member.active === false) {
+      res.status(403).json({ code: "MEMBER_INACTIVE", error: "Membership is deactivated" });
+      return;
+    }
+    if (isMemberTokenRevoked(token, member)) {
+      res.status(403).json({ code: "MEMBER_REVOKED", error: "Membership token has been revoked" });
+      return;
+    }
+    const team = await docGet("teams", token.teamId, true, { strict: true });
+    if (!team || team.active === false) {
+      res.status(403).json({ code: "TEAM_INACTIVE", error: "Team is deactivated" });
+      return;
+    }
+  } catch (err) {
+    logger.warn({ err }, "Mission phase storage unavailable");
+    res.status(503).json({ code: "TEAMS_STORAGE_UNAVAILABLE", error: "Team storage unavailable" });
     return;
   }
   const expectedMission = activeMissionOf(await docGet("teamMissions", token.teamId));

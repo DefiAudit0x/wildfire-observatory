@@ -237,7 +237,7 @@ function anonymizeSos(sos: any) {
   };
 }
 
-type SosReadSource = "firestore" | "memory_fallback";
+type SosReadSource = "firestore" | "partial" | "memory_fallback";
 
 // The public + staff feeds cap resolved SOS at the 100 newest: operators
 // need every active SOS plus recent history, not an unbounded archive.
@@ -276,8 +276,8 @@ async function getAllSos(): Promise<{ items: any[]; source: SosReadSource }> {
   // read already succeeded — discarding it hid every active SOS (after a
   // restart memorySos can be empty, so both feeds answered an empty list
   // with HTTP 200). Return the active result merged with available memory
-  // records instead; the source stays "memory_fallback" because the
-  // resolved history is missing and the list is incomplete.
+  // records instead; mark it partial because active calls are authoritative
+  // but the resolved history is incomplete.
   const resolved = newest === null ? [] : newest.filter((s: any) => s.status === "resolved");
 
   // CodeRabbit on PR #213: the two reads are not one snapshot — a resolve
@@ -297,7 +297,7 @@ async function getAllSos(): Promise<{ items: any[]; source: SosReadSource }> {
   }
   let resolvedCount = 0;
   merged.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
-  return { items: merged.filter((s) => s.status !== "resolved" || ++resolvedCount <= SOS_RESOLVED_CAP), source: newest === null ? "memory_fallback" : "firestore" };
+  return { items: merged.filter((s) => s.status !== "resolved" || ++resolvedCount <= SOS_RESOLVED_CAP), source: newest === null ? "partial" : "firestore" };
 }
 
 router.get("/", async (_req: Request, res: Response) => {
