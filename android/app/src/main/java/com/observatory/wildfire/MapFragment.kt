@@ -106,6 +106,9 @@ class MapFragment : Fragment() {
 
     private var userMarker: Marker? = null
     private var missionMarker: Marker? = null
+    private val threatMarkers = mutableMapOf<String, Marker>()
+    private var freshLocationStatus: String? = null
+    private var locationAccuracyText: String? = null
     private var routeLine: Polyline? = null
     private var ringLines: List<Polyline> = emptyList()
     private var conePolygon: Polygon? = null
@@ -381,11 +384,9 @@ class MapFragment : Fragment() {
         // Fix 52 (NLOC-1): a fix without reported accuracy shows
         // "unknown", never "0 m".
         val accText = if (fix.hasAccuracy) "${fix.accuracyM.toInt()} م" else getString(R.string.accuracy_unknown)
-        statusText?.text = if (fresh) {
-            getString(R.string.map_status_wilaya_fmt, accText, wilayaAr)
-        } else {
-            getString(R.string.gps_stale_fmt, accText)
-        }
+        freshLocationStatus = getString(R.string.map_status_wilaya_fmt, accText, wilayaAr)
+        locationAccuracyText = accText
+        renderStatus(app.repository.state.value, System.currentTimeMillis())
         // S4: rings ride the user's position; wind refreshes on web parity's
         // 10-minute cadence (the cone itself redraws via the snapshot flow).
         if (moved || ringLines.isEmpty()) drawRings(mv)
@@ -702,24 +703,33 @@ class MapFragment : Fragment() {
         drawCone(mv, currentWeather)
         renderThreats(mv, snap, now)
         updateWindChip(currentWeather)
-        statusText?.text = if (lastUserLatLng != null && !hasFreshOrigin(now)) {
-            val fix = app.locationEngine.currentFix()
-            val accText = if (fix?.hasAccuracy == true) "${fix.accuracyM.toInt()} م" else getString(R.string.accuracy_unknown)
-            getString(R.string.gps_stale_fmt, accText)
-        } else if (snap.online) {
-            getString(R.string.map_status_sync_fmt, snap.reports.size, snap.hotspots.size)
-        } else {
-            getString(R.string.map_status_offline_fmt, snap.reports.size, snap.hotspots.size)
-        }
+        renderStatus(snap, now)
         mv.invalidate()
         if (refreshRoute) fetchEvacuationRoute()
     }
 
+    private fun renderStatus(snap: AppRepository.Snapshot, now: Long) {
+        val locationStatus = if (lastUserLatLng == null) null else if (hasFreshOrigin(now)) {
+            freshLocationStatus
+        } else {
+            getString(R.string.gps_stale_fmt, locationAccuracyText ?: getString(R.string.accuracy_unknown))
+        }
+        val syncStatus = if (snap.online) {
+            getString(R.string.map_status_sync_fmt, snap.reports.size, snap.hotspots.size)
+        } else {
+            getString(R.string.map_status_offline_fmt, snap.reports.size, snap.hotspots.size)
+        }
+        statusText?.text = listOfNotNull(locationStatus, syncStatus).joinToString(" — ")
+    }
+
     private fun renderThreats(mv: MapView, snap: AppRepository.Snapshot, now: Long) {
         val ctx = context ?: return
+        val currentKeys = mutableSetOf<String>()
         for (h in snap.hotspots) {
             if (h.confidence < 70 || !ProximityLogic.isFresh(h.scanTimeMs, now)) continue
-            val marker = Marker(mv).apply {
+            val key = "hotspot:" + h.id
+            currentKeys.add(key)
+            val marker = threatMarkers.getOrPut(key) { Marker(mv) }.apply {
                 position = GeoPoint(h.lat, h.lng)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 title = getString(R.string.map_hotspot_title, h.confidence)
@@ -732,7 +742,9 @@ class MapFragment : Fragment() {
             if (r.status == "rejected" || r.status == "resolved") continue
             if (!ProximityLogic.isFresh(r.timestampMs, now)) continue
             val verified = r.status == "verified"
-            val marker = Marker(mv).apply {
+            val key = "report:" + r.id
+            currentKeys.add(key)
+            val marker = threatMarkers.getOrPut(key) { Marker(mv) }.apply {
                 position = GeoPoint(r.lat, r.lng)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 title = if (verified) getString(R.string.map_fire_verified) else getString(R.string.map_fire_pending)
@@ -745,7 +757,9 @@ class MapFragment : Fragment() {
             mv.overlays.add(marker)
         }
         for (s in snap.safezones) {
-            val marker = Marker(mv).apply {
+            val key = "safezone:" + s.id
+            currentKeys.add(key)
+            val marker = threatMarkers.getOrPut(key) { Marker(mv) }.apply {
                 position = GeoPoint(s.lat, s.lng)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 title = getString(R.string.map_safezone_title)
@@ -758,7 +772,9 @@ class MapFragment : Fragment() {
             if (!ProximityLogic.isFresh(m.tsMs, now)) continue
             val lat = m.lat ?: continue
             val lng = m.lng ?: continue
-            val marker = Marker(mv).apply {
+            val key = "mesh:" + "${m.tsMs}:${m.lat}:${m.lng}:${m.text}"
+            currentKeys.add(key)
+            val marker = threatMarkers.getOrPut(key) { Marker(mv) }.apply {
                 position = GeoPoint(lat, lng)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 title = getString(R.string.map_mesh_title)
@@ -766,6 +782,10 @@ class MapFragment : Fragment() {
                 icon = ContextCompat.getDrawable(ctx, R.drawable.ic_mesh_dot) ?: return@apply
             }
             mv.overlays.add(marker)
+        }
+        for (key in threatMarkers.keys.filter { it !in currentKeys }) {
+            val marker = threatMarkers.remove(key) ?: continue
+            if (marker.isInfoWindowShown) marker.closeInfoWindow()
         }
     }
 
@@ -992,6 +1012,10 @@ class MapFragment : Fragment() {
         TeamLocationService.removeStateListener(serviceListener)
         headingEngine?.let { it.removeListener(headingListener); it.stop() }
         headingEngine = null
+        threatMarkers.values.forEach { it.closeInfoWindow() }
+        threatMarkers.clear()
+        freshLocationStatus = null
+        locationAccuracyText = null
         map?.onDetach()
         map = null
         userMarker = null
