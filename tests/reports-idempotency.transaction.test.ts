@@ -172,8 +172,8 @@ describe("durable report idempotency transaction", () => {
     state.queue = Promise.resolve();
     const id = "cg-legacy-one-0001";
     const legacy = report(id, "rep-legacy-one");
-    state.docs.set(`reports/${legacy.id}`, legacy);
     const canonical = (value: any) => `${value.description}|${value.severity}`;
+    state.docs.set(`reports/${legacy.id}`, { ...legacy, idempotencyFingerprint: canonical(legacy) });
 
     const result = await saveReportWithIdempotency(legacy, canonical(legacy), canonical);
 
@@ -188,8 +188,8 @@ describe("durable report idempotency transaction", () => {
     state.queue = Promise.resolve();
     const id = "cg-legacy-mismatch-0001";
     const legacy = report(id, "rep-legacy-mismatch");
-    state.docs.set(`reports/${legacy.id}`, legacy);
     const canonical = (value: any) => `${value.description}|${value.severity}`;
+    state.docs.set(`reports/${legacy.id}`, { ...legacy, idempotencyFingerprint: canonical(legacy) });
 
     const result = await saveReportWithIdempotency(
       { ...legacy, description: "different canonical body" },
@@ -216,12 +216,12 @@ describe("durable report idempotency transaction", () => {
     expect(state.docs.has("reports/rep-legacy-new")).toBe(false);
   });
 
-  it("leaves duplicate legacy keys untouched during privacy migration", async () => {
+  it("privacy-splits duplicate legacy keys without binding the key or losing the integrity guard", async () => {
     state.docs.clear();
     state.queue = Promise.resolve();
     const id = "cg-legacy-migration-duplicate-0001";
-    const first = report(id, "legacy-migration-a");
-    const second = report(id, "legacy-migration-b");
+    const first = { ...report(id, "legacy-migration-a"), reporterName: "First Reporter", reporterPhone: "+213555000001", reporterBadgeCode: "BADGE-A", deviceId: "device-a", image: "data:image/jpeg;base64,Zmlyc3Q=" };
+    const second = { ...report(id, "legacy-migration-b"), reporterName: "Second Reporter", reporterPhone: "+213555000002", reporterBadgeCode: "BADGE-B", deviceId: "device-b", image: "data:image/jpeg;base64,c2Vjb25k" };
     state.docs.set(`reports/${first.id}`, first);
     state.docs.set(`reports/${second.id}`, second);
     const db = createAdminDb() as unknown as import("firebase-admin/firestore").Firestore;
@@ -229,9 +229,28 @@ describe("durable report idempotency transaction", () => {
     await migrateLegacyReportRow(db, first.id, first, canonicalReportFingerprint);
     await migrateLegacyReportRow(db, second.id, second, canonicalReportFingerprint);
 
-    expect(state.docs.get(`reports/${first.id}`)).toHaveProperty("clientGeneratedId", id);
-    expect(state.docs.get(`reports/${second.id}`)).toHaveProperty("clientGeneratedId", id);
+    for (const legacy of [first, second]) {
+      const publicDoc = state.docs.get(`reports/${legacy.id}`)!;
+      expect(publicDoc).toHaveProperty("clientGeneratedId", id);
+      expect(publicDoc).not.toHaveProperty("reporterName");
+      expect(publicDoc).not.toHaveProperty("reporterPhone");
+      expect(publicDoc).not.toHaveProperty("reporterBadgeCode");
+      expect(publicDoc).not.toHaveProperty("deviceId");
+      expect(publicDoc).not.toHaveProperty("image");
+      expect(state.docs.get(`reportPrivate/${legacy.id}`)).toMatchObject({
+        reporterName: legacy.reporterName,
+        reporterPhone: legacy.reporterPhone,
+        reporterBadgeCode: legacy.reporterBadgeCode,
+        deviceId: legacy.deviceId,
+      });
+      expect(state.docs.get(`reportImages/${legacy.id}`)).toMatchObject({ image: legacy.image });
+    }
     expect(state.docs.has(`reportIdempotency/${id}`)).toBe(false);
+
+    const retry = await saveReportWithIdempotency(report(id, "legacy-migration-retry"), "retry-fingerprint", () => "");
+    expect(retry).toEqual({ status: "integrity_failure" });
+    expect(state.docs.has(`reportIdempotency/${id}`)).toBe(false);
+    expect(state.docs.has("reports/legacy-migration-retry")).toBe(false);
   });
 
   it("keeps the migration fingerprint stable across later severity edits", async () => {
@@ -251,13 +270,26 @@ describe("durable report idempotency transaction", () => {
     expect(state.docs.get(`reportIdempotency/${id}`)).toMatchObject({ fingerprint: canonicalReportFingerprint(legacy) });
   });
 
+  it("returns an unavailable result for an existing ledger without a fingerprint", async () => {
+    state.docs.clear();
+    state.queue = Promise.resolve();
+    const id = "cg-legacy-no-fingerprint-0001";
+    const original = report(id, "rep-legacy-no-fingerprint");
+    state.docs.set(`reports/${original.id}`, { ...original, severity: "high" });
+    state.docs.set(`reportIdempotency/${id}`, { reportId: original.id, clientGeneratedId: id });
+
+    const result = await saveReportWithIdempotency(original, canonicalReportFingerprint(original), canonicalReportFingerprint);
+
+    expect(result).toEqual({ status: "error" });
+  });
+
   it("concurrent retries against one legacy report bind one key and create no duplicate", async () => {
     state.docs.clear();
     state.queue = Promise.resolve();
     const id = "cg-legacy-concurrent-0001";
     const legacy = report(id, "rep-legacy-concurrent");
-    state.docs.set(`reports/${legacy.id}`, legacy);
     const canonical = (value: any) => `${value.description}|${value.severity}`;
+    state.docs.set(`reports/${legacy.id}`, { ...legacy, idempotencyFingerprint: canonical(legacy) });
 
     const [first, second] = await Promise.all([
       saveReportWithIdempotency(legacy, canonical(legacy), canonical),
