@@ -77,7 +77,7 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
         const data = await res.json();
         if (seq !== sosFetchSeq.current) return;
         const source = res.headers.get("X-SOS-Source");
-        if (source === "memory_fallback") {
+        if (source === "memory_fallback" || source === "partial") {
           // CodeRabbit on PR #213: a memory_fallback snapshot is known
           // incomplete — when the server's Firestore read failed it may
           // not hold a just-acknowledged dispatch, so a wholesale replace
@@ -102,7 +102,9 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
               }
               return { ...s, dispatchedTeams: teams };
             });
-            const keptLocal = prev.filter((p) => !snapshotIds.has(p.id));
+            // Partial snapshots have a complete active list, but incomplete history.
+            const keptLocal = prev.filter((p) => !snapshotIds.has(p.id) &&
+              (source === "memory_fallback" || p.status === "resolved"));
             return [...merged, ...keptLocal];
           });
         } else {
