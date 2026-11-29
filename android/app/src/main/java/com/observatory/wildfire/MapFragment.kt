@@ -730,11 +730,12 @@ class MapFragment : Fragment() {
             val key = "hotspot:" + h.id
             currentKeys.add(key)
             val marker = threatMarkers.getOrPut(key) { Marker(mv) }.apply {
-                position = GeoPoint(h.lat, h.lng)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 title = getString(R.string.map_hotspot_title, h.confidence)
                 snippet = getString(R.string.map_hotspot_snippet, h.satellite, h.confidence)
-                icon = ContextCompat.getDrawable(ctx, R.drawable.ic_hotspot) ?: return@apply
+                val drawable = ContextCompat.getDrawable(ctx, R.drawable.ic_hotspot)
+                if (drawable != null) icon = drawable
+                position = GeoPoint(h.lat, h.lng)
             }
             mv.overlays.add(marker)
         }
@@ -745,14 +746,15 @@ class MapFragment : Fragment() {
             val key = "report:" + r.id
             currentKeys.add(key)
             val marker = threatMarkers.getOrPut(key) { Marker(mv) }.apply {
-                position = GeoPoint(r.lat, r.lng)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 title = if (verified) getString(R.string.map_fire_verified) else getString(R.string.map_fire_pending)
                 snippet = "${r.locationName} — ${r.description.take(80)}"
-                icon = ContextCompat.getDrawable(
+                val drawable = ContextCompat.getDrawable(
                     ctx,
                     if (verified) R.drawable.ic_fire_verified else R.drawable.ic_fire_pending
-                ) ?: return@apply
+                )
+                if (drawable != null) icon = drawable
+                position = GeoPoint(r.lat, r.lng)
             }
             mv.overlays.add(marker)
         }
@@ -760,11 +762,12 @@ class MapFragment : Fragment() {
             val key = "safezone:" + s.id
             currentKeys.add(key)
             val marker = threatMarkers.getOrPut(key) { Marker(mv) }.apply {
-                position = GeoPoint(s.lat, s.lng)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 title = getString(R.string.map_safezone_title)
                 snippet = s.nameAr
-                icon = ContextCompat.getDrawable(ctx, R.drawable.ic_safezone) ?: return@apply
+                val drawable = ContextCompat.getDrawable(ctx, R.drawable.ic_safezone)
+                if (drawable != null) icon = drawable
+                position = GeoPoint(s.lat, s.lng)
             }
             mv.overlays.add(marker)
         }
@@ -775,11 +778,12 @@ class MapFragment : Fragment() {
             val key = "mesh:" + "${m.tsMs}:${m.lat}:${m.lng}:${m.text}"
             currentKeys.add(key)
             val marker = threatMarkers.getOrPut(key) { Marker(mv) }.apply {
-                position = GeoPoint(lat, lng)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 title = getString(R.string.map_mesh_title)
                 snippet = m.text.take(100)
-                icon = ContextCompat.getDrawable(ctx, R.drawable.ic_mesh_dot) ?: return@apply
+                val drawable = ContextCompat.getDrawable(ctx, R.drawable.ic_mesh_dot)
+                if (drawable != null) icon = drawable
+                position = GeoPoint(lat, lng)
             }
             mv.overlays.add(marker)
         }
