@@ -279,6 +279,20 @@ describe("POST /api/teams/leave", () => {
 });
 
 describe("POST /api/teams/mission/phase", () => {
+  it.each(["teamMembers", "teams"])("CR-07: unreadable %s returns retryable 503", async (failedCollection) => {
+    const app = createApp();
+    fsMock.docGet.mockImplementation(async (collection: string, _id: string, fresh: boolean, opts?: { strict?: boolean }) => {
+      if (collection === failedCollection) {
+        if (opts?.strict && fresh) throw new Error("storage temporarily unavailable");
+        return null;
+      }
+      return memberFixture("tm-storage");
+    });
+    const res = await supertest(app).post("/api/teams/mission/phase").set(memberAuth("tm-storage")).set(nextIp()).send({ phase: "on_scene" });
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe("TEAMS_STORAGE_UNAVAILABLE");
+    expect(atomicMock.setMissionPhaseAtomically).not.toHaveBeenCalled();
+  });
   it("updates the phase via the atomic helper and 409s without an active mission", async () => {
     heartbeatableMocks("tm-phase"); // ARC-R2 gate: live member + active team
     const app = createApp();

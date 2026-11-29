@@ -188,6 +188,16 @@ describe("round2 F006: fallback emergency contacts follow the supported location
     expect(res.body.guidance).toContain("198");
     expect(res.body.guidance).not.toMatch(/1021|1070/);
   });
+  it.each(["ar", "fr"])("CR-05: Algeria country fallback keeps national contacts (%s)", async (lang) => {
+    const app = express(); app.set("trust proxy", 1); app.use(express.json()); app.use("/api/ai/guidance", aiRouter);
+    const res = await supertest(app).post("/api/ai/guidance")
+      .set("X-Forwarded-For", lang === "ar" ? "203.0.113.211" : "203.0.113.212")
+      .send({ lat: 35, lng: 3, lang });
+    expect(res.status).toBe(200);
+    expect(res.body.guidance).toContain("1021");
+    expect(res.body.guidance).toContain("1070");
+    expect(res.body.guidance).not.toContain("Pays non déterminé");
+  });
   it("unknown country does not present another country's contact as local", async () => {
     const app = express(); app.use(express.json()); app.use("/guidance", aiRouter);
     const res = await supertest(app).post("/guidance").send({ lang: "fr" });

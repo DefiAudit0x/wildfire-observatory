@@ -136,6 +136,18 @@ describe("observatory poll — dataset commits and failure isolation", () => {
     expect(result.current.sosCalls).toEqual([]);
     expect(result.current.datasetHealth.sos.lastAttemptOk).toBe(true);
   });
+  it("CR-12: applies validated partial active calls and preserves history without claiming freshness", async () => {
+    installFetch(fullRouter({ sos: [validSos("old-active"), validSos("old-history", { status: "resolved" })] }));
+    const { result } = await mount();
+    const success = result.current.datasetHealth.sos.lastSuccess;
+    const healthy = fullRouter();
+    installFetch((url, init) => url.includes("/api/sos")
+      ? new Response(JSON.stringify([validSos("new-active")]), { headers: { "X-SOS-Source": "partial" } }) : healthy(url, init));
+    const outcome = await act(() => result.current.fetchData());
+    expect(result.current.sosCalls.map((s) => s.id)).toEqual(["old-history", "new-active"]);
+    expect(outcome.allOk).toBe(false);
+    expect(result.current.datasetHealth.sos).toMatchObject({ lastSuccess: success, lastAttemptOk: false });
+  });
   it("commits all five datasets in parallel and reports a full refresh", async () => {
     installFetch(fullRouter());
     const { result } = await mount();

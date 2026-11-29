@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import jwt from "jsonwebtoken";
 import express from "express";
 import cookieParser from "cookie-parser";
 import supertest from "supertest";
@@ -172,6 +176,28 @@ describe("reports database result semantics", () => {
 
 describe("round2 F016: bounded native report pages", () => {
   const report = { id: "page-report", lat: 36.8, lng: 7.5, severity: "medium", status: "pending", timestamp: "2026-11-29T00:00:00Z", consensusCount: 0 };
+  it("CR-06: two native refreshes fit production middleware while retaining the byte cap", async () => {
+    const source = readFileSync("server/server.ts", "utf8");
+    const start = source.indexOf("function generalLimiterKey");
+    const end = source.indexOf("\n// ARC-L02", start);
+    const code = ts.transpileModule(source.slice(start, end) + "\nreturn generalLimiter;", { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    const limiter = new Function("rateLimit", "ipKeyGenerator", "jwt", "config", code)(rateLimit, ipKeyGenerator, jwt, { jwtSecret: "test", generalLimitMax: 100 });
+    const app = express(); app.use(limiter); app.use("/api/reports", reportsRouter);
+    app.get(["/api/sos", "/api/safezones", "/api/wilayas"], (_req, res) => res.json([]));
+    dbState.result = { status: "ok", reports: Array.from({ length: 5000 }, (_, i) => ({ ...report, id: `refresh-${i}`, description: "حريق".repeat(700) })) };
+    for (let refresh = 0; refresh < 2; refresh++) {
+      let next: number | null = 0; let snapshot = ""; const ids: string[] = [];
+      while (next !== null) {
+        const res = await supertest(app).get(`/api/reports?page=${next}${snapshot ? `&snapshot=${snapshot}` : ""}`);
+        expect(res.status).toBe(200);
+        expect(Buffer.byteLength(res.text)).toBeLessThanOrEqual(512 * 1024);
+        ids.push(...res.body.reports.map((r: { id: string }) => r.id));
+        snapshot = res.body.snapshot; next = res.body.nextOffset;
+      }
+      expect(ids).toEqual(dbState.result.reports.map((r: { id: string }) => r.id));
+      for (const path of ["sos", "safezones", "wilayas"]) expect((await supertest(app).get(`/api/${path}`)).status).toBe(200);
+    }
+  });
   it("transfers all 5000 reports in pages below the native response ceiling", async () => {
     dbState.result = { status: "ok", reports: Array.from({ length: 5000 }, (_, i) => ({ ...report, id: `report-${i}`, description: "حريق".repeat(500) })) };
     const ids: string[] = []; let next: number | null = 0; let snapshot = "";

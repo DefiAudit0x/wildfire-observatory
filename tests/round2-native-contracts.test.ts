@@ -8,6 +8,15 @@ const source = (name: string) => readFileSync(resolve(process.env.ROUND2_SOURCE_
   `android/app/src/main/java/com/observatory/wildfire/${name}.kt`), "utf8");
 
 describe("round2 native reliability wiring", () => {
+  it("CR-01: report drain retires permanent refusals while SOS still retries them", () => {
+    const repository = source("AppRepository");
+    const reports = repository.slice(repository.indexOf("for (e in reservedR)"), repository.indexOf("for (e in reservedS)"));
+    expect(reports).toContain("if (isTerminalQueuedReport(result)) deliveredR.add(e.key)");
+    expect(reports).toContain("reportQueueError = reason");
+    const sos = repository.slice(repository.indexOf("for (e in reservedS)"), repository.indexOf("reportQueue.commit(now, deliveredR)"));
+    expect(sos).toContain('api.post("/api/sos", e.payload).is2xx');
+    expect(sos).not.toContain("isTerminalQueuedReport");
+  });
   it("F013: a scoped principal cookie carries the supported same-origin write assertion", () => {
     const api = source("ObservatoryApi");
     expect(api).toMatch(/if \(cookie != null && sendsPrincipalCookie\(target\)\) \{[\s\S]*?setRequestProperty\("Origin", principalOrigin\(target\)\)/);

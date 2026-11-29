@@ -115,6 +115,17 @@ describe("POST /api/volunteer/register", () => {
     });
     expect(res.status).toBe(200);
   });
+  it.each([
+    ["22123456", "+21622123456", "Tunisie - Tunis"],
+    ["0550123456", "+213550123456", "الجزائر - البليدة"],
+    ["0612345678", "+212612345678", "Maroc - Rabat"],
+    ["0912345678", "+218912345678", "Libye - Tripoli"],
+  ])("CR-08: local %s and international %s reserve the same phone", async (local, international, wilaya) => {
+    const register = (phone: string, fullName: string) => supertest(app).post("/api/volunteer/register")
+      .set("x-forwarded-for", nextIp()).send({ fullName, phone, wilaya });
+    expect((await register(local, "First Volunteer")).status).toBe(200);
+    expect((await register(international, "Different Volunteer")).status).toBe(409);
+  });
   it("rejects an invalid phone number format", async () => {
     const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp()).send({
       fullName: "مختبر حماية",

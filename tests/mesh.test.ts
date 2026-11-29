@@ -238,4 +238,28 @@ describe("mesh hub", () => {
       ws.terminate();
     }
   });
+  it("CR-04: pre-hello frames leave authenticated relay capacity available", async () => {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Server not listening");
+    for (let i = 0; i < 10; i++) {
+      const ws = new WebSocket(`ws://127.0.0.1:${address.port}${MESH_PATH}`, { localAddress: "127.0.0.2" });
+      clients.push(ws);
+      await new Promise<void>((resolve, reject) => { ws.once("open", resolve); ws.once("error", reject); });
+      const received = new Promise<void>((resolve, reject) => {
+        let count = 0;
+        ws.on("message", () => { if (++count === 120) resolve(); });
+        ws.once("close", () => reject(new Error("Pre-hello connection closed before its peer allowance")));
+      });
+      for (let n = 0; n < 120; n++) ws.send(JSON.stringify({ type: "ping" }));
+      await received;
+      const closed = new Promise<void>((resolve) => ws.once("close", () => resolve()));
+      ws.close();
+      await closed;
+    }
+    const ws = clients[1];
+    const pong = waitForMessage(ws, "pong");
+    ws.send(JSON.stringify({ type: "ping" }));
+    expect(await pong).toMatchObject({ type: "pong" });
+  });
+
 });

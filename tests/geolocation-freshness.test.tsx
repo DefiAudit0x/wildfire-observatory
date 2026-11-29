@@ -27,6 +27,20 @@ describe("round2 F017: only measured fresh fixes are shared", () => {
     await act(async () => { vi.advanceTimersByTime(30_000); });
     expect(fetchWithRetry).toHaveBeenCalledTimes(2);
   });
+  it("CR-13a: future device time cannot extend heartbeat freshness", async () => {
+    renderHook(() => useGeolocation(false));
+    act(() => success({ ...fix(), timestamp: Date.now() + 59_000 }));
+    await act(async () => { vi.advanceTimersByTime(60_000); });
+    const sent = vi.mocked(fetchWithRetry).mock.calls.length;
+    await act(async () => { vi.advanceTimersByTime(30_000); });
+    expect(fetchWithRetry).toHaveBeenCalledTimes(sent);
+  });
+  it("CR-13b: each heartbeat uses a single transport attempt", async () => {
+    renderHook(() => useGeolocation(false));
+    act(() => success(fix()));
+    await act(async () => { vi.advanceTimersByTime(30_000); });
+    expect(fetchWithRetry).toHaveBeenCalledWith("/api/location/heartbeat", expect.objectContaining({ method: "POST" }), 1);
+  });
   it("expires a retained fix even when the provider emits no error", async () => {
     renderHook(() => useGeolocation(false));
     act(() => success(fix()));

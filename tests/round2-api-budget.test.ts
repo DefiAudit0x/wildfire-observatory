@@ -17,7 +17,7 @@ function configureProxy(app: express.Express, configured?: string) {
 }
 function generalSkip() {
   const source = serverSource();
-  const helper = source.match(/function isReportImageRequest[\s\S]*?\n\}/)?.[0] || '';
+  const helper = source.slice(source.indexOf('function isReportImageRequest'), source.indexOf('const generalLimiter'));
   const expression = source.match(/const generalLimiter = rateLimit\([^\n]*skip: \(req\) => (.*?) \}\);/)?.[1];
   if (!expression) throw new Error('General limiter skip expression not found');
   const code = `${helper}\nreturn (req) => ${expression};`;
@@ -49,7 +49,7 @@ describe('round2 emergency API identity and image budget', () => {
   });
   it('F026: only actual image GET paths use the separate budget', () => {
     const skip = generalSkip();
-    const request = (path: string, method = 'GET') => ({ path, method }) as express.Request;
+    const request = (path: string, method = 'GET') => ({ path, method, query: {} }) as express.Request;
     expect(skip(request('/api/reports/r1/image'))).toBe(true);
     for (const path of ['/api/reports', '/api/sos', '/api/reports/r1/image/other']) expect(skip(request(path))).toBe(false);
     expect(skip(request('/api/reports/r1/image', 'POST'))).toBe(false);
