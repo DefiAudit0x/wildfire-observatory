@@ -38,6 +38,8 @@ export interface RegisteredTeam {
   active: boolean;
   /** B2: principals (devices) blocked from re-joining this team. */
   blockedPrincipals: string[];
+  /** Principals whose post-removal block step still needs a retry. */
+  pendingPrincipalBlocks?: string[];
   members: TeamMemberLive[];
   activeMission: ActiveMission | null;
 }
