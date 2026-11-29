@@ -697,7 +697,7 @@ class AppRepository(
                         for (e in reservedR) {
                             val result = io { api.post("/api/reports", e.payload) }
                             if (isTerminalQueuedReport(result)) deliveredR.add(e.key)
-                            if (result is ObservatoryApi.Result.HttpError && SendPolicy.isPermanentRejection(result.status)) {
+                            if (result is ObservatoryApi.Result.HttpError && result.status != 408 && SendPolicy.isPermanentRejection(result.status)) {
                                 val reason = extractServerError(result.body) ?: "تم رفض البلاغ (خطأ ${result.status})"
                                 _state.update { it.copy(reportQueueError = reason) }
                             }
@@ -973,7 +973,7 @@ class AppRepository(
 
     companion object {
         internal fun isTerminalQueuedReport(result: ObservatoryApi.Result): Boolean =
-            result.is2xx || (result is ObservatoryApi.Result.HttpError && SendPolicy.isPermanentRejection(result.status))
+            result.is2xx || (result is ObservatoryApi.Result.HttpError && result.status != 408 && SendPolicy.isPermanentRejection(result.status))
 
         private const val TAG = "AppRepository"
         private const val PREFS = "observatory_repo"
