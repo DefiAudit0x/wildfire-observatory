@@ -1,4 +1,3 @@
-import { volunteerCountry } from "./volunteer-phone.js";
 import { getDb, isAdminDb } from "./firebase.js";
 import logger from "./logger.js";
 import { stripUndefinedDeep } from "./clean.js";
@@ -339,7 +338,14 @@ export type VolunteerRegistrationResult = "created" | "duplicate-phone" | "dupli
 
 export async function createVolunteerRegistrationAtomically(
   registration: Record<string, any>,
-  keys: { phoneHash: string; rawPhoneHash?: string; nationalPhoneHash?: string; emailHash?: string; fullNameHash: string },
+  keys: {
+    phoneHash: string;
+    rawPhoneHash?: string;
+    nationalPhoneHash?: string;
+    emailHash?: string;
+    fullNameHash: string;
+    sameCanonicalPhone?: (existingData: Record<string, unknown>) => boolean;
+  },
 ): Promise<VolunteerRegistrationResult> {
   const db = getDb();
   if (!db) return "unavailable";
@@ -368,7 +374,7 @@ export async function createVolunteerRegistrationAtomically(
           const existing = await tx.get(db.collection("volunteerRegistrations").doc(data.registrationId));
           const existingData = existing.exists ? existing.data() : null;
           // National keys are shared across countries; preserve their original owner.
-          if (refs[i].legacyPhone && existingData && volunteerCountry(existingData.wilaya || "") !== volunteerCountry(registration.wilaya || "")) {
+          if (refs[i].legacyPhone && existingData && keys.sameCanonicalPhone?.(existingData as Record<string, unknown>) === false) {
             skipWrites.add(i);
             continue;
           }
@@ -412,7 +418,7 @@ export async function createVolunteerRegistrationAtomically(
         const existing = await tx.get(doc(db, "volunteerRegistrations", data.registrationId));
         const existingData = existing.exists() ? existing.data() : null;
         // National keys are shared across countries; preserve their original owner.
-        if (refs[i].legacyPhone && existingData && volunteerCountry(existingData.wilaya || "") !== volunteerCountry(registration.wilaya || "")) {
+        if (refs[i].legacyPhone && existingData && keys.sameCanonicalPhone?.(existingData as Record<string, unknown>) === false) {
           skipWrites.add(i);
           continue;
         }
