@@ -108,6 +108,35 @@ describe("POST /api/reports — idempotency entry release on disconnect", () => 
     mockState.aiGate = null;
   });
 
+  it("returns 503 when a found durable ledger has no fingerprint, even after severity changes", async () => {
+    const id = "cg-no-fingerprint-0001";
+    const reportId = "rep-no-fingerprint-1";
+    const original = {
+      lat: 36.8,
+      lng: 7.6,
+      locationName: "غابة سيريدي",
+      wilaya: "الجزائر - عنابة (Algérie - Annaba)",
+      description: "حريق غابة اختبار لبصمة مفقودة",
+      severity: "medium",
+      reporterType: "citizen",
+      clientGeneratedId: id,
+    };
+    mockState.docs.set(`reports/${reportId}`, {
+      id: reportId,
+      ...original,
+      severity: "high",
+      status: "pending",
+      timestamp: new Date().toISOString(),
+      consensusCount: 0,
+    });
+    mockState.docs.set(`reportIdempotency/${id}`, { reportId, clientGeneratedId: id });
+
+    const res = await supertest(createApp()).post("/api/reports").send(original);
+
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe("DURABLE_IDEMPOTENCY_UNAVAILABLE");
+  });
+
   it("releases the pending entry when the client disconnects during the lookup and the image is then rejected", async () => {
     const app = createApp();
     const server = app.listen(0);
