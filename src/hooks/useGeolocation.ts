@@ -83,6 +83,7 @@ export function useGeolocation(isArabic: boolean) {
   // refetches): positions carry a device timestamp, and only the newest one
   // wins — an old watch fix can never clobber a fresh refetch and vice versa.
   const lastFixTsRef = useRef(0);
+  const heartbeatFixTsRef = useRef(0);
   const locationStaleRef = useRef(false);
   // Tolerated skew between the device clock and our arrival clock: a device
   // clock far ahead of ours would stamp every fix with a future timestamp and
@@ -128,6 +129,7 @@ export function useGeolocation(isArabic: boolean) {
         : arrivedAt;
     if (ts < lastFixTsRef.current) return; // stale fix — newer one already owns the position
     lastFixTsRef.current = ts;
+    heartbeatFixTsRef.current = Math.min(ts, arrivedAt);
     locationStaleRef.current = false;
     locationRef.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     setUserLocation(locationRef.current);
@@ -239,13 +241,13 @@ export function useGeolocation(isArabic: boolean) {
       if (controller.signal.aborted) return;
       if (document.hidden) return; // W-M14: pause while the tab is hidden
       const loc = locationRef.current;
-      if (!loc || locationStaleRef.current || Date.now() - lastFixTsRef.current > MAX_HEARTBEAT_FIX_AGE_MS) return;
+      if (!loc || locationStaleRef.current || Date.now() - heartbeatFixTsRef.current > MAX_HEARTBEAT_FIX_AGE_MS) return;
       fetchWithRetry("/api/location/heartbeat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(buildHeartbeatPayload(deviceId, loc)),
         signal: controller.signal,
-      }).catch(() => {});
+      }, 1).catch(() => {});
     };
     const onVisibility = () => {
       if (!document.hidden) sendHeartbeat();
