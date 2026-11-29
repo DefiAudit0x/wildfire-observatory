@@ -15,7 +15,8 @@ function hasStrongProductionJwtSecret(value: string | undefined): value is strin
   if (!value || value.trim() !== value || value.length < 32 || insecureJwtSecretSamples.has(value.toLowerCase())) {
     return false;
   }
-  return new Set(value).size >= 16;
+  const diversityFloor = /^[0-9a-f]{64}$/i.test(value) ? 15 : 16;
+  return new Set(value).size >= diversityFloor;
 }
 const cookieSecure =
   process.env.COOKIE_SECURE !== undefined
