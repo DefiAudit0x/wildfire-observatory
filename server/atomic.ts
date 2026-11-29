@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getDb, isAdminDb } from "./firebase.js";
 import logger from "./logger.js";
 import { stripUndefinedDeep } from "./clean.js";
@@ -903,12 +904,57 @@ export async function clearTeamMissionAtomically(
 
 export type PrincipalBlockResult = "blocked" | "unblocked" | "missing" | "unavailable";
 
+export async function recordPendingPrincipalBlock(
+  teamId: string,
+  principal: string,
+): Promise<"recorded" | "missing" | "unavailable"> {
+  const db = getDb();
+  if (!db) return "unavailable";
+  try {
+    const result = isAdminDb(db)
+      ? await db.runTransaction(async (tx: any): Promise<"recorded" | "missing"> => {
+          const teamRef = db.collection("teams").doc(teamId);
+          const teamSnap = await tx.get(teamRef);
+          if (!teamSnap.exists) return "missing";
+          const data = teamSnap.data() || {};
+          const pending = Array.isArray(data.pendingPrincipalBlocks)
+            ? data.pendingPrincipalBlocks.filter((p: unknown) => typeof p === "string")
+            : [];
+          if (!pending.includes(principal)) tx.update(teamRef, { pendingPrincipalBlocks: [...pending, principal] });
+          return "recorded";
+        })
+      : await (async () => {
+          const { doc, runTransaction } = await import("firebase/firestore");
+          return runTransaction(db, async (tx: any): Promise<"recorded" | "missing"> => {
+            const teamRef = doc(db, "teams", teamId);
+            const teamSnap = await tx.get(teamRef);
+            if (!teamSnap.exists()) return "missing";
+            const data = teamSnap.data() || {};
+            const pending = Array.isArray(data.pendingPrincipalBlocks)
+              ? data.pendingPrincipalBlocks.filter((p: unknown) => typeof p === "string")
+              : [];
+            if (!pending.includes(principal)) tx.update(teamRef, { pendingPrincipalBlocks: [...pending, principal] });
+            return "recorded";
+          });
+        })();
+    if (result === "recorded") {
+      invalidateDocCache("teams", teamId);
+      invalidateCollectionCache("teams");
+    }
+    return result;
+  } catch (err) {
+    logger.error({ err, teamId, principal: "[principal]" }, "Pending principal block could not be recorded");
+    return "unavailable";
+  }
+}
+
 /**
  * B2 device blocking: add/remove a principal on the team's blocklist. A
  * REMOVED member's device keeps its public principal (cookie) forever —
  * tokenGen revocation kills its token, but with a live join code it could
  * still mint a fresh one. A blocked principal is rejected INSIDE the join
- * transaction (joinTeamAtomically), so no route race can re-enroll it.
+ * transaction (joinTeamAtomically), and blocking advances its member token
+ * generation so credentials minted before a delayed retry are revoked too.
  * Read-modify-write inside one transaction keeps the list collision-free
  * against concurrent block/unblock calls.
  */
@@ -919,6 +965,7 @@ export async function setPrincipalBlocked(
 ): Promise<PrincipalBlockResult> {
   const db = getDb();
   if (!db) return "unavailable";
+  const memberId = `tm-${createHash("sha256").update(`${principal}:${teamId}`).digest("hex").slice(0, 16)}`;
   try {
     if (isAdminDb(db)) {
       const result = await db.runTransaction(async (tx: any): Promise<PrincipalBlockResult | "already-blocked" | "already-unblocked"> => {
@@ -929,15 +976,38 @@ export async function setPrincipalBlocked(
         const current: string[] = Array.isArray(data.blockedPrincipals)
           ? data.blockedPrincipals.filter((p: unknown) => typeof p === "string")
           : [];
-        if (blocked && current.includes(principal)) return "already-blocked"; // idempotent
+        const pending: string[] = Array.isArray(data.pendingPrincipalBlocks)
+          ? data.pendingPrincipalBlocks.filter((p: unknown) => typeof p === "string")
+          : [];
+        if (blocked && current.includes(principal)) {
+          if (pending.includes(principal)) {
+            tx.update(teamRef, { pendingPrincipalBlocks: pending.filter((p) => p !== principal) });
+            return "blocked";
+          }
+          return "already-blocked"; // idempotent
+        }
         if (!blocked && !current.includes(principal)) return "already-unblocked"; // idempotent
         const next = blocked ? [...current, principal] : current.filter((p) => p !== principal);
-        tx.update(teamRef, { blockedPrincipals: next });
+        const update: Record<string, unknown> = { blockedPrincipals: next };
+        if (blocked) update.pendingPrincipalBlocks = pending.filter((p) => p !== principal);
+        if (blocked) {
+          const memberRef = db.collection("teamMembers").doc(memberId);
+          const memberSnap = await tx.get(memberRef);
+          const member = memberSnap.data() || {};
+          if (memberSnap.exists && member.teamId === teamId && member.principal === principal) {
+            tx.update(memberRef, { tokenGen: (Number(member.tokenGen) || 0) + 1 });
+          }
+        }
+        tx.update(teamRef, update);
         return blocked ? "blocked" : "unblocked";
       });
       if (result === "blocked" || result === "unblocked") {
         invalidateDocCache("teams", teamId);
         invalidateCollectionCache("teams");
+        if (blocked) {
+          invalidateDocCache("teamMembers", memberId);
+          invalidateCollectionCache("teamMembers");
+        }
       }
       if (result === "already-blocked") return "blocked";
       if (result === "already-unblocked") return "unblocked";
@@ -952,15 +1022,38 @@ export async function setPrincipalBlocked(
       const current: string[] = Array.isArray(data.blockedPrincipals)
         ? data.blockedPrincipals.filter((p: unknown) => typeof p === "string")
         : [];
-      if (blocked && current.includes(principal)) return "already-blocked";
+      const pending: string[] = Array.isArray(data.pendingPrincipalBlocks)
+        ? data.pendingPrincipalBlocks.filter((p: unknown) => typeof p === "string")
+        : [];
+      if (blocked && current.includes(principal)) {
+        if (pending.includes(principal)) {
+          tx.update(teamRef, { pendingPrincipalBlocks: pending.filter((p) => p !== principal) });
+          return "blocked";
+        }
+        return "already-blocked";
+      }
       if (!blocked && !current.includes(principal)) return "already-unblocked";
       const next = blocked ? [...current, principal] : current.filter((p) => p !== principal);
-      tx.update(teamRef, { blockedPrincipals: next });
+      const update: Record<string, unknown> = { blockedPrincipals: next };
+      if (blocked) update.pendingPrincipalBlocks = pending.filter((p) => p !== principal);
+      if (blocked) {
+        const memberRef = doc(db, "teamMembers", memberId);
+        const memberSnap = await tx.get(memberRef);
+        const member = memberSnap.data() || {};
+        if (memberSnap.exists() && member.teamId === teamId && member.principal === principal) {
+          tx.update(memberRef, { tokenGen: (Number(member.tokenGen) || 0) + 1 });
+        }
+      }
+      tx.update(teamRef, update);
       return blocked ? "blocked" : "unblocked";
     });
     if (result === "blocked" || result === "unblocked") {
       invalidateDocCache("teams", teamId);
       invalidateCollectionCache("teams");
+      if (blocked) {
+        invalidateDocCache("teamMembers", memberId);
+        invalidateCollectionCache("teamMembers");
+      }
     }
     if (result === "already-blocked") return "blocked";
     if (result === "already-unblocked") return "unblocked";
