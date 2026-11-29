@@ -47,6 +47,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
   const [selectedTeam, setSelectedTeam] = useState('');
   const [dispatchNotes, setDispatchNotes] = useState('');
   const [dispatchError, setDispatchError] = useState<string | null>(null);
+  const dispatchGenerationRef = useRef(0);
   // ARC-L22: SOS ages froze between polls — a 2-min-old emergency could
   // still read "2 min" many minutes later. Shared tick re-renders ages.
   const now = useNowTick(30_000);
@@ -57,8 +58,10 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
   const handleDispatchSubmit = async (sosId: string) => {
     if (!selectedTeam) return;
     setDispatchError(null);
+    const generation = ++dispatchGenerationRef.current;
     try {
       const ok = await onDispatch(sosId, selectedTeam, dispatchNotes);
+      if (generation !== dispatchGenerationRef.current) return;
       if (ok) {
         setDispatchingSosId(null);
         setSelectedTeam('');
@@ -67,6 +70,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
         setDispatchError(isArabic ? "لم يُقبل التوجيه. اختر فريقاً متاحاً وأعد المحاولة." : "Affectation non acceptée. Choisissez une équipe disponible et réessayez.");
       }
     } catch {
+      if (generation !== dispatchGenerationRef.current) return;
       setDispatchError(isArabic ? "تعذر تأكيد التوجيه. تحقق من الاتصال وأعد المحاولة." : "Affectation non acceptée. Vérifiez la connexion et réessayez.");
     }
   };
@@ -255,7 +259,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                         <span className="text-[9px] font-bold text-red-400">{isArabic ? "توجيه سريع" : "Dispatch"}</span>
                         <button
                           type="button"
-                          onClick={() => setDispatchingSosId(null)}
+                          onClick={() => { dispatchGenerationRef.current += 1; setDispatchError(null); setDispatchingSosId(null); }}
                           className="text-gray-500 hover:text-slate-300 text-[9px] cursor-pointer"
                         >
                           {isArabic ? "إلغاء" : "Annuler"}
@@ -323,6 +327,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                     <button
                       type="button"
                       onClick={() => {
+                        dispatchGenerationRef.current += 1;
                         setDispatchError(null);
                         setDispatchingSosId(sos.id);
                         setDispatchType('protection_civile');
