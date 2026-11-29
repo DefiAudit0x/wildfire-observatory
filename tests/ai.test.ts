@@ -35,6 +35,7 @@ describe("sanitizeForPrompt", () => {
     sanitizeForPrompt(`system ${phone}`, 200);
     expect(warn).toHaveBeenCalled();
     expect(JSON.stringify(warn.mock.calls)).not.toContain(phone);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(phone.replace(/\D/g, ""));
     warn.mockRestore();
   });
 
@@ -45,6 +46,7 @@ describe("sanitizeForPrompt", () => {
     sanitizeForPrompt(`${phone} ${"A".repeat(24)}`, 200);
     expect(warn).toHaveBeenCalled();
     expect(JSON.stringify(warn.mock.calls)).not.toContain(phone);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(phone.replace(/\D/g, ""));
     warn.mockRestore();
   });
 
