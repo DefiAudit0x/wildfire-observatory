@@ -3,7 +3,7 @@
 // through silently. The panel rides a raw fetch (not apiFetch); real timers
 // throughout (useNowTick(30_000) — no fake timers).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import SosPanel from "../../src/components/command/SosPanel";
 import type { TrappedSOS } from "../../src/types";
 
@@ -181,5 +181,25 @@ describe("round2 SOS dispatch information and feedback", () => {
     fireEvent.click(screen.getByText("Envoyer"));
     await waitFor(() => expect(onDispatch).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+});
+
+describe("CR-09: dispatch result ownership", () => {
+  it.each(["false", "throw", "success"])("late %s from cancelled A cannot modify B", async (outcome) => {
+    let finish!: (ok: boolean) => void; let fail!: (error: Error) => void;
+    const pending = new Promise<boolean>((resolve, reject) => { finish = resolve; fail = reject; });
+    render(<SosPanel isArabic={false} sosCalls={[sos(), { ...sos(), id: "SOS-2" }]}
+      dispatchLoading={false} teamsLoaded={true} registeredTeams={[{
+        teamId: "t1", name: "Team One", nameAr: "فريق", type: "protection_civile", active: true,
+        baseLat: null, baseLng: null, blockedPrincipals: [], members: [], activeMission: null,
+      }]} onDispatch={() => pending} onResolve={() => {}} onFocusSos={() => {}} />);
+    fireEvent.click(screen.getAllByText("Dépêcher secours")[0]);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "t1" } });
+    fireEvent.click(screen.getByText("Envoyer"));
+    fireEvent.click(screen.getByText("Annuler"));
+    fireEvent.click(screen.getAllByText("Dépêcher secours")[1]);
+    await act(async () => { if (outcome === "throw") fail(new Error("offline")); else finish(outcome === "success"); });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Annuler")).toBeTruthy();
   });
 });

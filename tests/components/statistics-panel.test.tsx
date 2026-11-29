@@ -33,6 +33,16 @@ describe("StatisticsPanel verification label (Fix 35 — STA-1)", () => {
     vi.unstubAllGlobals();
   });
 
+  it.each(["ar", "fr"])("CR-11: unknown severities display neutral uncertainty (%s)", (lang) => {
+    render(<StatisticsPanel reports={[]} satellites={[]} lang={lang as "ar" | "fr"} wilayas={[{
+      nameAr: "الجزائر", nameFr: "Alger", severity: "unknown", activeFires: 0,
+      satelliteHotspots: 0, evacuationRecommended: false, emergencyPhone: "1021",
+    }]} />);
+    const text = screen.getByText(lang === "ar" ? "مستوى التهديد غير معروف" : "Niveau de menace inconnu");
+    expect(text.closest("[id=stat-4]")?.className ?? text.closest(".border")?.className).not.toContain("bg-emerald");
+    expect(screen.queryByText("Aucune wilaya menacée")).toBeNull();
+    expect(screen.queryByText("لا توجد ولايات مهددة")).toBeNull();
+  });
   it("Arabic title names report verification, not AI, and the value is the verified share", () => {
     render(
       <StatisticsPanel reports={[report("R-1", "verified"), report("R-2", "pending")]} satellites={[]} wilayas={[]} lang="ar" />
