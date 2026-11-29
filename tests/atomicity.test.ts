@@ -721,8 +721,9 @@ describe("B2 — setPrincipalBlocked: the device blocklist lever", () => {
       memberId, teamId, principal, name: "device", active: true, tokenGen: 0,
     });
 
-    const removed = await removeTeamMemberAtomically(memberId);
+    const removed = await removeTeamMemberAtomically(memberId, { teamId, principal });
     expect(removed).toMatchObject({ status: "removed", tokenGen: 1 });
+    expect(state.docs.get(`teams/${teamId}`)?.pendingPrincipalBlocks).toEqual([principal]);
     state.failNextTransaction = true;
     expect(await setPrincipalBlocked(teamId, principal, true)).toBe("unavailable");
 
@@ -733,6 +734,7 @@ describe("B2 — setPrincipalBlocked: the device blocklist lever", () => {
 
     expect(await setPrincipalBlocked(teamId, principal, true)).toBe("blocked");
     expect(state.docs.get(`teamMembers/${memberId}`)?.tokenGen).toBe(2);
+    expect(state.docs.get(`teams/${teamId}`)?.pendingPrincipalBlocks).toEqual([]);
     const token = verifyTeamMemberToken(gapCredential);
     expect(token).not.toBeNull();
     expect(isTokenGenerationStale(token!, state.docs.get(`teamMembers/${memberId}`)!)).toBe(true);
