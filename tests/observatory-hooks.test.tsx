@@ -119,6 +119,19 @@ async function mount() {
 }
 
 describe("observatory poll — dataset commits and failure isolation", () => {
+  it("CR2-08: partial data moves newly resolved calls into retained history, incoming wins", async () => {
+    installFetch(fullRouter({ sos: [validSos("R"), validSos("history", { status: "resolved" }), validSos("gone")] }));
+    const { result } = await mount();
+    const success = result.current.datasetHealth.sos.lastSuccess;
+    const healthy = fullRouter();
+    installFetch((url, init) => url.includes("/api/sos")
+      ? new Response(JSON.stringify([validSos("R", { status: "resolved" }), validSos("new-active")]), { headers: { "X-SOS-Source": "partial" } }) : healthy(url, init));
+    const outcome = await act(() => result.current.fetchData());
+    expect(result.current.sosCalls.find((s) => s.id === "R")?.status).toBe("resolved");
+    expect(result.current.sosCalls.map((s) => s.id).sort()).toEqual(["R", "history", "new-active"]);
+    expect(outcome.allOk).toBe(false);
+    expect(result.current.datasetHealth.sos).toMatchObject({ lastSuccess: success, lastAttemptOk: false });
+  });
   it("round2 F010: incomplete SOS fallback preserves calls and freshness until recovery", async () => {
     installFetch(fullRouter());
     const { result } = await mount();
