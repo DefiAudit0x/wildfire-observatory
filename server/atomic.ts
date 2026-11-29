@@ -338,13 +338,14 @@ export type VolunteerRegistrationResult = "created" | "duplicate-phone" | "dupli
 
 export async function createVolunteerRegistrationAtomically(
   registration: Record<string, any>,
-  keys: { phoneHash: string; emailHash?: string; fullNameHash: string },
+  keys: { phoneHash: string; rawPhoneHash?: string; emailHash?: string; fullNameHash: string },
 ): Promise<VolunteerRegistrationResult> {
   const db = getDb();
   if (!db) return "unavailable";
   const reservationCollection = "volunteerRegistrationUniqueness";
   const reservationIds = [
     { kind: "phone" as const, key: keys.phoneHash },
+    ...(keys.rawPhoneHash && keys.rawPhoneHash !== keys.phoneHash ? [{ kind: "phone" as const, key: keys.rawPhoneHash }] : []),
     ...(keys.emailHash ? [{ kind: "email" as const, key: keys.emailHash }] : []),
     { kind: "name" as const, key: `${keys.fullNameHash}:${registration.wilaya}` },
   ];
