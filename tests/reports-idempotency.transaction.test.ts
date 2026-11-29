@@ -227,17 +227,21 @@ describe("durable report idempotency transaction", () => {
     const db = createAdminDb() as unknown as import("firebase-admin/firestore").Firestore;
 
     await migrateLegacyReportRow(db, first.id, first, canonicalReportFingerprint);
+    // A retry must also see duplicates while only one key has moved private.
+    await expect(saveReportWithIdempotency(report(id, "legacy-migration-retry"), "retry-fingerprint", () => ""))
+      .resolves.toEqual({ status: "integrity_failure" });
     await migrateLegacyReportRow(db, second.id, second, canonicalReportFingerprint);
 
     for (const legacy of [first, second]) {
       const publicDoc = state.docs.get(`reports/${legacy.id}`)!;
-      expect(publicDoc).toHaveProperty("clientGeneratedId", id);
+      expect(publicDoc).not.toHaveProperty("clientGeneratedId");
       expect(publicDoc).not.toHaveProperty("reporterName");
       expect(publicDoc).not.toHaveProperty("reporterPhone");
       expect(publicDoc).not.toHaveProperty("reporterBadgeCode");
       expect(publicDoc).not.toHaveProperty("deviceId");
       expect(publicDoc).not.toHaveProperty("image");
       expect(state.docs.get(`reportPrivate/${legacy.id}`)).toMatchObject({
+        clientGeneratedId: id,
         reporterName: legacy.reporterName,
         reporterPhone: legacy.reporterPhone,
         reporterBadgeCode: legacy.reporterBadgeCode,
@@ -253,7 +257,41 @@ describe("durable report idempotency transaction", () => {
     expect(state.docs.has("reports/legacy-migration-retry")).toBe(false);
   });
 
-  it("keeps the migration fingerprint stable across later severity edits", async () => {
+  it("keeps duplicate keys private even without reporter contact fields", async () => {
+    state.docs.clear();
+    state.queue = Promise.resolve();
+    const id = "cg-legacy-no-contact-0001";
+    const rows = [report(id, "legacy-no-contact-a"), report(id, "legacy-no-contact-b")];
+    for (const row of rows) state.docs.set(`reports/${row.id}`, row);
+    const db = createAdminDb() as unknown as import("firebase-admin/firestore").Firestore;
+
+    for (const row of rows) {
+      await migrateLegacyReportRow(db, row.id, row);
+      expect(state.docs.get(`reports/${row.id}`)).not.toHaveProperty("clientGeneratedId");
+      expect(state.docs.get(`reportPrivate/${row.id}`)).toEqual({ reportId: row.id, clientGeneratedId: id });
+    }
+    expect(state.docs.has(`reportIdempotency/${id}`)).toBe(false);
+    await expect(saveReportWithIdempotency(report(id, "no-contact-retry"), "retry", () => ""))
+      .resolves.toEqual({ status: "integrity_failure" });
+    expect([...state.docs.keys()].filter((path) => path.startsWith("reports/"))).toHaveLength(2);
+  });
+
+  it("backfills a single legacy key found only in its private shard", async () => {
+    state.docs.clear();
+    state.queue = Promise.resolve();
+    const id = "cg-legacy-private-only-0001";
+    const legacy = report(id, "legacy-private-only");
+    const { clientGeneratedId: _key, ...publicDoc } = legacy;
+    state.docs.set(`reports/${legacy.id}`, { ...publicDoc, idempotencyFingerprint: canonicalReportFingerprint(legacy) });
+    state.docs.set(`reportPrivate/${legacy.id}`, { reportId: legacy.id, clientGeneratedId: id });
+
+    await expect(saveReportWithIdempotency(report(id, "private-only-retry"), canonicalReportFingerprint(legacy), canonicalReportFingerprint))
+      .resolves.toMatchObject({ status: "existing", report: { id: legacy.id } });
+    expect(state.docs.get(`reportIdempotency/${id}`)).toMatchObject({ reportId: legacy.id });
+    expect(state.docs.has("reports/private-only-retry")).toBe(false);
+  });
+
+  it("keeps a fingerprint-less migration unavailable across later severity edits", async () => {
     state.docs.clear();
     state.queue = Promise.resolve();
     const id = "cg-legacy-migration-fingerprint-0001";
@@ -266,8 +304,28 @@ describe("durable report idempotency transaction", () => {
 
     const result = await saveReportWithIdempotency(legacy, canonicalReportFingerprint(legacy), canonicalReportFingerprint);
 
-    expect(result).toMatchObject({ status: "existing", report: { id: legacy.id, severity: "high" } });
-    expect(state.docs.get(`reportIdempotency/${id}`)).toMatchObject({ fingerprint: canonicalReportFingerprint(legacy) });
+    expect(result).toEqual({ status: "error" });
+    expect(state.docs.get(`reportIdempotency/${id}`)).toMatchObject({ reportId: legacy.id });
+    expect(state.docs.get(`reportIdempotency/${id}`)).not.toHaveProperty("fingerprint");
+    expect(state.docs.get(`reports/${legacy.id}`)).not.toHaveProperty("clientGeneratedId");
+  });
+
+  it("preserves a stored original fingerprint through migration and severity edits", async () => {
+    state.docs.clear();
+    state.queue = Promise.resolve();
+    const id = "cg-legacy-stored-fingerprint-0001";
+    const original = report(id, "legacy-stored-fingerprint");
+    const fingerprint = canonicalReportFingerprint(original);
+    const moderated = { ...original, severity: "high", idempotencyFingerprint: fingerprint };
+    state.docs.set(`reports/${original.id}`, moderated);
+    const db = createAdminDb() as unknown as import("firebase-admin/firestore").Firestore;
+
+    await migrateLegacyReportRow(db, original.id, moderated);
+    await expect(saveReportWithIdempotency(report(id, "stored-fingerprint-retry"), fingerprint, canonicalReportFingerprint))
+      .resolves.toMatchObject({ status: "existing", report: { id: original.id, severity: "high" } });
+    expect(state.docs.get(`reportIdempotency/${id}`)).toMatchObject({ reportId: original.id, fingerprint });
+    expect(state.docs.get(`reports/${original.id}`)).not.toHaveProperty("clientGeneratedId");
+    expect([...state.docs.keys()].filter((path) => path.startsWith("reports/"))).toHaveLength(1);
   });
 
   it("returns an unavailable result for an existing ledger without a fingerprint", async () => {
