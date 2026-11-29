@@ -4,6 +4,7 @@ import supertest from "supertest";
 import volunteersRouter from "../server/routes/volunteers.js";
 import { generateAdminToken } from "../server/middleware.js";
 import * as fs from "../server/fs.js";
+import { createHash } from "node:crypto";
 
 type Doc = Record<string, any>;
 type State = { docs: Map<string, Doc>; queue: Promise<void>; available: boolean };
@@ -100,6 +101,32 @@ const nextIp = () => `198.51.100.${++ipCounter}`;
 
 describe("POST /api/volunteer/register", () => {
   const app = createVolunteersApp();
+
+  it.each([
+    ["0912345678", "+218912345678", "Maroc - Rabat-Salé-Kénitra"],
+    ["0812345678", "+218812345678", "Blida"],
+  ])("CR2-06: phone pattern determines the country for %s in %s", async (phone, canonical, wilaya) => {
+    const first = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "First Pattern Volunteer", phone, wilaya });
+    expect(first.status).toBe(200);
+    const stored = state.docs.get(`volunteerRegistrations/${first.body.id}`);
+    expect(stored?.phoneHash).toBe(createHash("sha256").update(canonical).digest("hex"));
+    const duplicate = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "Different Pattern Volunteer", phone: canonical, wilaya });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error).toContain("phone");
+  });
+
+  it("CR2-07: honors a legacy raw-phone reservation with a different name", async () => {
+    const phone = "0550123456";
+    const phoneHash = createHash("sha256").update(phone).digest("hex");
+    state.docs.set("volunteerRegistrations/legacy", { id: "legacy", status: "pending", phoneHash });
+    state.docs.set(`volunteerRegistrationUniqueness/phone-${phoneHash}`, { kind: "phone", registrationId: "legacy" });
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "Different Legacy Name", phone, wilaya: "Blida" });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain("phone");
+  });
 
   beforeEach(() => {
     vi.restoreAllMocks();
