@@ -61,7 +61,7 @@ export function computeFireRisk(
     w.severity === "critical" ? 4 : w.severity === "high" ? 3 : w.severity === "medium" ? 2 : 1;
 
   const threatened = [...wilayas]
-    .filter((w) => w.severity !== "safe")
+    .filter((w) => w.severity !== "safe" && w.severity !== "unknown")
     .sort((a, b) => {
       const diff = severityRank(b) - severityRank(a);
       if (diff !== 0) return diff;

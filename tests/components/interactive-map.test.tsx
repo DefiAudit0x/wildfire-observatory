@@ -76,6 +76,16 @@ describe("InteractiveMap heat, layers control and satellite popups (Fix 35 — M
     setWidth(1024);
   });
 
+  it("round2 F019: reports without analysis do not promise pending AI validation", async () => {
+    render(<InteractiveMap reports={[report()]} satellites={[]} onMapClick={() => {}}
+      onConfirmReport={async () => true} selectedReportId={null} lang="fr" />);
+    await waitFor(() => expect(document.querySelector(".leaflet-marker-icon")).toBeTruthy(), { timeout: 5000 });
+    fireEvent.click(document.querySelector(".leaflet-marker-icon") as Element);
+    await waitFor(() => expect(document.querySelector(".leaflet-popup-content")).toBeTruthy(), { timeout: 5000 });
+    expect(document.querySelector(".leaflet-popup-content")?.textContent).toContain("Analyse IA indisponible ou non effectuée");
+    expect(document.querySelector(".leaflet-popup-content")?.textContent).not.toContain("En attente de validation");
+  });
+
   it("MAP-2: the heat toggle adds then removes the heat circles", async () => {
     render(
       <InteractiveMap

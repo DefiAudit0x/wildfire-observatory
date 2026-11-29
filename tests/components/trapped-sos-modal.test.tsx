@@ -379,3 +379,12 @@ describe("Fix 37 SOSM-4 — late profile load must not overwrite typed identity"
     expect(phoneInput().value).toBe("0550111222");
   });
 });
+
+
+it("round2 F006: no-location emergency links identify each country explicitly", () => {
+  renderModal({ userLocation: null, nearestThreat: null });
+  expect(screen.getByRole("link", { name: /تونس.*198/ })).toHaveAttribute("href", "tel:198");
+  expect(screen.getByRole("link", { name: /المغرب.*150/ })).toHaveAttribute("href", "tel:150");
+  expect(screen.getByRole("link", { name: /الجزائر.*1021/ })).toHaveAttribute("href", "tel:1021");
+  expect(screen.queryByRole("link", { name: "النجدة والحريق 14" })).toBeNull();
+});

@@ -7,7 +7,7 @@ interface WilayaListProps {
   lang: "ar" | "fr";
 }
 
-const SEVERITY_ORDER: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1, safe: 0 };
+const SEVERITY_ORDER: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1, safe: 0, unknown: 0 };
 
 export default function WilayaList({ wilayas, lang }: WilayaListProps) {
   const isArabic = lang === "ar";
@@ -59,9 +59,9 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
         };
       default:
         return {
-          bg: "bg-emerald-500/10 border-emerald-500/30 text-emerald-500",
-          textAr: "مستقر آمن",
-          textFr: "Stable / Sûr",
+          bg: "bg-slate-500/10 border-slate-500/30 text-slate-300",
+          textAr: "غير معروف — لا رصد حديث مؤكد",
+          textFr: "Inconnu — aucune observation récente confirmée",
         };
     }
   };
@@ -115,6 +115,9 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
                   </span>
                 </div>
                 
+                {w.observationCoverage === "unavailable" && (
+                  <p className="text-[11px] text-amber-300">{isArabic ? "تغطية الرصد غير متاحة لهذه المنطقة" : "Couverture d'observation indisponible pour cette région"}</p>
+                )}
                 {/* Metric detail */}
                 <div className="flex items-center gap-4 text-[11px] text-gray-400 font-medium">
                   <span className="flex items-center gap-1">
@@ -162,8 +165,8 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
         <Info className="h-4 w-4 text-gray-400 shrink-0 mt-0.5" />
         <p className="text-[10px] text-gray-500 leading-relaxed italic">
           {isArabic
-            ? "⚠️ تنبيه: يتم تجميع بيانات ومؤشرات الأزمة بالتنسيق مع خلايا الرصد والحماية المدنية في دول شمال إفريقيا. في الحالات الطارئة اتصل فوراً بأرقام الإغاثة المحلية أو أرقام الطوارئ المعتمدة."
-            : "⚠️ Info: Les données d'analyse sont consolidées en collaboration avec les centres de veille et la protection civile en Afrique du Nord. En cas d'urgence, contactez immédiatement les secours locaux."}
+            ? "⚠️ الرصد محدود بالمناطق المدعومة ومصادر البيانات المتاحة؛ غياب البلاغات لا يؤكد الأمان. في الطوارئ اتصل بالإغاثة المحلية."
+            : "⚠️ La couverture dépend des régions prises en charge et des sources disponibles ; l'absence de signalements ne confirme pas la sécurité. En urgence, contactez les secours locaux."}
         </p>
       </div>
     </div>

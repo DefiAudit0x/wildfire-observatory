@@ -249,8 +249,8 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
               <li>
                 <strong>{isArabic ? "حماية الجهاز التنفسي:" : "Voies respiratoires :"}</strong>{" "}
                 {isArabic
-                  ? "ضع قطعة قماش أو كمامة مبللة بالماء على فمك وأنفك لحمايتك من الغازات السامة."
-                  : "Appliquez un linge mouillé sur le nez et la bouche pour filtrer les fumées toxiques."}
+                  ? "ابتعد عن الدخان وقلل التعرض له، واتبع تعليمات الإخلاء المحلية. قطعة القماش المبللة أو الجافة لا تحمي من الغازات السامة ولا ترشح جسيمات الدخان بفعالية."
+                  : "Éloignez-vous de la fumée, réduisez votre exposition et suivez les consignes locales d'évacuation. Un linge mouillé ou sec ne protège pas des gaz toxiques et ne filtre pas efficacement les particules de fumée."}
               </li>
               <li>
                 <strong>{isArabic ? "البقاء في الداخل أو الإخلاء الآمن:" : "Rester confiné ou évacuer :"}</strong>{" "}

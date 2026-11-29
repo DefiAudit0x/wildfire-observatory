@@ -103,7 +103,9 @@ router.post("/", requireAdmin, async (req: Request, res: Response) => {
 });
 
 router.put("/:id", requireAdmin, async (req: Request, res: Response) => {
-  const parsed = zoneSchema.safeParse(req.body);
+  // The activity control owns only this field; it must not resend an old
+  // centre destination or reset the other fields through schema defaults.
+  const parsed = zoneSchema.or(z.object({ isActive: z.boolean() }).strict()).safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
     return;

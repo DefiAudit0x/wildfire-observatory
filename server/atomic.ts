@@ -338,13 +338,23 @@ export type VolunteerRegistrationResult = "created" | "duplicate-phone" | "dupli
 
 export async function createVolunteerRegistrationAtomically(
   registration: Record<string, any>,
-  keys: { phoneHash: string; emailHash?: string; fullNameHash: string },
+  keys: {
+    phoneHash: string;
+    rawPhoneHash?: string;
+    nationalPhoneHash?: string;
+    emailHash?: string;
+    fullNameHash: string;
+    sameCanonicalPhone?: (existingData: Record<string, unknown>) => boolean;
+  },
 ): Promise<VolunteerRegistrationResult> {
   const db = getDb();
   if (!db) return "unavailable";
   const reservationCollection = "volunteerRegistrationUniqueness";
   const reservationIds = [
     { kind: "phone" as const, key: keys.phoneHash },
+    ...([...new Set([keys.rawPhoneHash, keys.nationalPhoneHash])]
+      .filter((key): key is string => Boolean(key) && key !== keys.phoneHash)
+      .map((key) => ({ kind: "phone" as const, key }))),
     ...(keys.emailHash ? [{ kind: "email" as const, key: keys.emailHash }] : []),
     { kind: "name" as const, key: `${keys.fullNameHash}:${registration.wilaya}` },
   ];
@@ -354,21 +364,28 @@ export async function createVolunteerRegistrationAtomically(
   try {
     if (isAdminDb(db)) {
       const result = await db.runTransaction(async (tx: any): Promise<VolunteerRegistrationResult> => {
-        const refs = reservationIds.map(({ kind, key }) => ({ kind, ref: db.collection(reservationCollection).doc(`${kind}-${key}`) }));
+        const refs = reservationIds.map(({ kind, key }) => ({ kind, legacyPhone: kind === "phone" && key !== keys.phoneHash, ref: db.collection(reservationCollection).doc(`${kind}-${key}`) }));
         const snapshots = await Promise.all(refs.map(({ ref }) => tx.get(ref)));
+        const skipWrites = new Set<number>();
         for (let i = 0; i < snapshots.length; i++) {
           if (!snapshots[i].exists) continue;
           const data = snapshots[i].data() as VolunteerReservationData;
           if (!data.registrationId) return "unavailable";
           const existing = await tx.get(db.collection("volunteerRegistrations").doc(data.registrationId));
           const existingData = existing.exists ? existing.data() : null;
+          // National keys are shared across countries; preserve their original owner.
+          if (refs[i].legacyPhone && existingData && keys.sameCanonicalPhone?.(existingData as Record<string, unknown>) === false) {
+            skipWrites.add(i);
+            continue;
+          }
           const rejected = existing.exists && existingData?.status === "rejected";
           const nameExpired = refs[i].kind === "name" && typeof data.expiresAt === "number" && data.expiresAt <= Date.now();
           if (existing.exists && !rejected && !nameExpired) {
             return refs[i].kind === "phone" ? "duplicate-phone" : refs[i].kind === "email" ? "duplicate-email" : "duplicate-name";
           }
         }
-        for (const { kind, ref } of refs) {
+        for (const [i, { kind, ref }] of refs.entries()) {
+          if (skipWrites.has(i)) continue;
           tx.set(ref, stripUndefinedDeep({
             registrationId: registration.id,
             kind,
@@ -391,21 +408,28 @@ export async function createVolunteerRegistrationAtomically(
     }
     const { doc, runTransaction } = await import("firebase/firestore");
     const result = await runTransaction(db, async (tx: any): Promise<VolunteerRegistrationResult> => {
-      const refs = reservationIds.map(({ kind, key }) => ({ kind, ref: doc(db, reservationCollection, `${kind}-${key}`) }));
+      const refs = reservationIds.map(({ kind, key }) => ({ kind, legacyPhone: kind === "phone" && key !== keys.phoneHash, ref: doc(db, reservationCollection, `${kind}-${key}`) }));
       const snapshots = await Promise.all(refs.map(({ ref }) => tx.get(ref)));
+      const skipWrites = new Set<number>();
       for (let i = 0; i < snapshots.length; i++) {
         if (!snapshots[i].exists()) continue;
         const data = snapshots[i].data() as VolunteerReservationData;
         if (!data.registrationId) return "unavailable";
         const existing = await tx.get(doc(db, "volunteerRegistrations", data.registrationId));
         const existingData = existing.exists() ? existing.data() : null;
+        // National keys are shared across countries; preserve their original owner.
+        if (refs[i].legacyPhone && existingData && keys.sameCanonicalPhone?.(existingData as Record<string, unknown>) === false) {
+          skipWrites.add(i);
+          continue;
+        }
         const rejected = existing.exists() && existingData?.status === "rejected";
         const nameExpired = refs[i].kind === "name" && typeof data.expiresAt === "number" && data.expiresAt <= Date.now();
         if (existing.exists() && !rejected && !nameExpired) {
           return refs[i].kind === "phone" ? "duplicate-phone" : refs[i].kind === "email" ? "duplicate-email" : "duplicate-name";
         }
       }
-      for (const { kind, ref } of refs) {
+      for (const [i, { kind, ref }] of refs.entries()) {
+        if (skipWrites.has(i)) continue;
         tx.set(ref, stripUndefinedDeep({
           registrationId: registration.id,
           kind,
@@ -734,6 +758,7 @@ export type MissionPhaseResult =
   | { status: "updated"; mission: Record<string, any> }
   | { status: "no-active-mission" }
   | { status: "stale-mission" }
+  | { status: "unauthorized" }
   | { status: "unavailable" };
 
 export interface ExpectedMissionIdentity {
@@ -751,13 +776,22 @@ export async function setMissionPhaseAtomically(
   teamId: string,
   phase: "on_scene",
   expectedMission?: ExpectedMissionIdentity | null,
-  now = Date.now()
+  now = Date.now(),
+  memberSession?: { memberId: string; tokenGen: number },
 ): Promise<MissionPhaseResult> {
   const db = getDb();
   if (!db) return { status: "unavailable" };
   try {
     if (isAdminDb(db)) {
       const result = await db.runTransaction(async (tx: AdminTransaction): Promise<MissionPhaseResult> => {
+        if (memberSession) {
+          const memberSnap = await tx.get(db.collection("teamMembers").doc(memberSession.memberId));
+          const teamSnap = await tx.get(db.collection("teams").doc(teamId));
+          const member = memberSnap.exists ? memberSnap.data() : null;
+          if (!member || member.teamId !== teamId || member.active === false ||
+              (Number(member.tokenGen) || 0) !== memberSession.tokenGen ||
+              !teamSnap.exists || teamSnap.data()?.active === false) return { status: "unauthorized" };
+        }
         const missionRef = db.collection("teamMissions").doc(teamId);
         const missionSnap = await tx.get(missionRef);
         const current = missionSnap.exists ? missionSnap.data() || {} : null;
@@ -778,6 +812,14 @@ export async function setMissionPhaseAtomically(
     }
     const { doc, runTransaction } = await import("firebase/firestore");
     const result = await runTransaction(db, async (tx: ClientTransaction): Promise<MissionPhaseResult> => {
+      if (memberSession) {
+        const memberSnap = await tx.get(doc(db, "teamMembers", memberSession.memberId));
+        const teamSnap = await tx.get(doc(db, "teams", teamId));
+        const member = memberSnap.exists() ? memberSnap.data() : null;
+        if (!member || member.teamId !== teamId || member.active === false ||
+            (Number(member.tokenGen) || 0) !== memberSession.tokenGen ||
+            !teamSnap.exists() || teamSnap.data()?.active === false) return { status: "unauthorized" };
+      }
       const missionRef = doc(db, "teamMissions", teamId);
       const missionSnap = await tx.get(missionRef);
       const current = missionSnap.exists() ? missionSnap.data() : null;
@@ -986,7 +1028,7 @@ export async function deactivateTeamMemberIfGeneration(
     return await updateCurrentDocument<"left" | "missing" | "revoked">("teamMembers", memberId, (current) => {
       if (!current || current.teamId !== teamId) return { result: "missing" };
       if ((Number(current.tokenGen) || 0) !== tokenGen) return { result: "revoked" };
-      return { result: "left", update: { active: false, leftAt: Date.now() } };
+      return { result: "left", update: { active: false, leftAt: Date.now(), tokenGen: tokenGen + 1 } };
     });
   } catch (err) {
     logger.warn({ err, memberId }, "Team leave unavailable");

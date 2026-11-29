@@ -276,8 +276,16 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
       // the new one's roster.
       if (identityAtSaveStart !== sessionIdentityRef.current) return;
       if (res.ok) {
+        // An older GET may still be returning this day's pre-save snapshot.
+        // Invalidate its ownership as well as aborting the transport.
+        rosterReqRef.current?.abort();
+        rosterReqRef.current = null;
+        setLoading(false);
         const hasUnsavedChanges = rosterEditSeqRef.current !== editSeqAtSaveStart;
         if (!hasUnsavedChanges) setRoster(data);
+        else if (!rosterRef.current || rosterRef.current.date !== dateRef.current) {
+          void fetchRoster();
+        }
         setMsg(hasUnsavedChanges
           ? (isArabic ? "✓ تم الحفظ، لكن توجد تغييرات غير محفوظة." : "✓ Enregistré, mais des modifications restent à enregistrer.")
           : (isArabic ? "✓ تم حفظ جدول المناوبة." : "✓ Tableau de garde enregistré."));

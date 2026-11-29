@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
   docGet: vi.fn(),
   docUpdate: vi.fn(async () => true),
   docDelete: vi.fn(async () => true),
-  createUserIfUnitExists: vi.fn(async () => "created"),
+  createUserIfUnitExists: vi.fn(async (..._args: unknown[]) => "created"),
   logAdminAction: vi.fn(async () => undefined),
   updateUserAtomic: vi.fn(),
   deleteUserAtomically: vi.fn(async () => "deleted"),
@@ -55,7 +55,7 @@ vi.mock("../server/logger.js", () => ({ default: loggerState }));
 
 import usersRouter from "../server/routes/users.js";
 import * as fsMockModule from "../server/fs.js";
-import { generateStaffToken, generateAdminToken } from "../server/middleware.js";
+import { generateStaffToken, generateAdminToken, isCurrentStaffSession } from "../server/middleware.js";
 
 function createApp() {
   const app = express();
@@ -127,6 +127,17 @@ describe("S-M2: password-admin now has a UNIFORM staff-management surface", () =
     expect(res.body.users).toHaveLength(1);
   });
 
+  it("round2 F004: recreated staff accounts get distinct session incarnations", async () => {
+    const app = createApp();
+    const payload = { agentId: "recreated-agent", name: "Field Agent", role: "agent", unitId: "unit-dz16", password: "Str0ngPassw0rd" };
+    for (let i = 0; i < 2; i++) expect((await supertest(app).post("/api/users")
+      .set("Authorization", `Bearer ${generateAdminToken("admin")}`).send(payload)).status).toBe(201);
+    const first = state.createUserIfUnitExists.mock.calls[0][2] as Record<string, unknown>;
+    const second = state.createUserIfUnitExists.mock.calls[1][2] as Record<string, unknown>;
+    expect(first.sessionVersion).toEqual(expect.any(String));
+    expect(second.sessionVersion).not.toBe(first.sessionVersion);
+    expect(isCurrentStaffSession({ role: "agent", agentId: payload.agentId, unitId: payload.unitId, sessionVersion: first.sessionVersion as string }, second)).toBe(false);
+  });
   it("admin CAN create a staff account in any unit", async () => {
     const res = await supertest(createApp())
       .post("/api/users")

@@ -4,6 +4,7 @@ import supertest from "supertest";
 import volunteersRouter from "../server/routes/volunteers.js";
 import { generateAdminToken } from "../server/middleware.js";
 import * as fs from "../server/fs.js";
+import { createHash } from "node:crypto";
 
 type Doc = Record<string, any>;
 type State = { docs: Map<string, Doc>; queue: Promise<void>; available: boolean };
@@ -101,6 +102,103 @@ const nextIp = () => `198.51.100.${++ipCounter}`;
 describe("POST /api/volunteer/register", () => {
   const app = createVolunteersApp();
 
+  it.each([
+    ["0912345678", "+218912345678", "Maroc - Rabat-Salé-Kénitra"],
+    ["0812345678", "+218812345678", "Blida"],
+  ])("CR2-06: phone pattern determines the country for %s in %s", async (phone, canonical, wilaya) => {
+    const first = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "First Pattern Volunteer", phone, wilaya });
+    expect(first.status).toBe(200);
+    const stored = state.docs.get(`volunteerRegistrations/${first.body.id}`);
+    expect(stored?.phoneHash).toBe(createHash("sha256").update(canonical).digest("hex"));
+    const duplicate = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "Different Pattern Volunteer", phone: canonical, wilaya });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error).toContain("phone");
+  });
+
+  it("CR2-07: honors a legacy raw-phone reservation with a different name", async () => {
+    const phone = "0550123456";
+    const phoneHash = createHash("sha256").update(phone).digest("hex");
+    state.docs.set("volunteerRegistrations/legacy", { id: "legacy", status: "pending", phoneHash, wilaya: "Blida" });
+    state.docs.set(`volunteerRegistrationUniqueness/phone-${phoneHash}`, { kind: "phone", registrationId: "legacy" });
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "Different Legacy Name", phone, wilaya: "Blida" });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain("phone");
+  });
+
+  it.each([
+    ["0550123456", "+213550123456", "Blida"],
+    ["0612345678", "+212612345678", "Maroc - Rabat"],
+    ["22123456", "+21622123456", "Tunisie - Tunis"],
+    ["0912345678", "+218912345678", "Libye - Tripoli"],
+  ])("CR3-02: international %s honors the legacy national reservation", async (national, international, wilaya) => {
+    const phoneHash = createHash("sha256").update(national).digest("hex");
+    state.docs.set("volunteerRegistrations/legacy", { id: "legacy", status: "pending", phoneHash, wilaya });
+    state.docs.set(`volunteerRegistrationUniqueness/phone-${phoneHash}`, { kind: "phone", registrationId: "legacy" });
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "International Legacy Volunteer", phone: international, wilaya });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain("phone");
+  });
+
+  it("CR4-02: a legacy Libyan phone remains reserved when the submitted wilaya is Algerian", async () => {
+    const phone = "0912345678";
+    const phoneHash = createHash("sha256").update(phone).digest("hex");
+    state.docs.set("volunteerRegistrations/legacy", { id: "legacy", status: "pending", phoneHash, wilaya: "Libye - Tripoli" });
+    state.docs.set(`volunteerRegistrationUniqueness/phone-${phoneHash}`, { kind: "phone", registrationId: "legacy" });
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "Different Legacy Name", phone, wilaya: "Blida" });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain("phone");
+  });
+
+  it("CR4-01: an explicit Algerian phone remains reserved with a Tunisian wilaya", async () => {
+    const phone = "0550123456";
+    const phoneHash = createHash("sha256").update(phone).digest("hex");
+    state.docs.set("volunteerRegistrations/legacy", { id: "legacy", status: "pending", phoneHash, wilaya: "Blida" });
+    state.docs.set(`volunteerRegistrationUniqueness/phone-${phoneHash}`, { kind: "phone", registrationId: "legacy" });
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp())
+      .send({ fullName: "Different Legacy Name", phone: "+213550123456", wilaya: "Tunisie - Tunis" });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain("phone");
+  });
+
+  it("CR3-03: national digits can register in different countries without replacing the first reservation", async () => {
+    const register = (phone: string, wilaya: string, fullName: string) => supertest(app).post("/api/volunteer/register")
+      .set("x-forwarded-for", nextIp()).send({ fullName, phone, wilaya });
+    const ma = await register("0550123456", "Maroc - Rabat", "Moroccan Volunteer");
+    expect(ma.status).toBe(200);
+    const rawKey = `volunteerRegistrationUniqueness/phone-${createHash("sha256").update("0550123456").digest("hex")}`;
+    const dz = await register("0550123456", "Blida", "Algerian Volunteer");
+    expect(dz.status).toBe(200);
+    expect(state.docs.get(rawKey)?.registrationId).toBe(ma.body.id);
+    for (const [phone, wilaya] of [
+      ["0550123456", "Blida"],
+      ["+213550123456", "Blida"],
+      ["0550123456", "Maroc - Rabat"],
+      ["+212550123456", "Maroc - Rabat"],
+    ]) {
+      const repeat = await register(phone, wilaya, "Different Repeat Name");
+      expect(repeat.status).toBe(409);
+      expect(repeat.body.error).toContain("phone");
+    }
+  });
+
+  it.each([
+    ["0550123456", "+213550123456"],
+    ["+213550123456", "0550123456"],
+    ["0550123456", "0550123456"],
+  ])("CR3-02/03: same-country forms %s then %s remain duplicates", async (first, second) => {
+    const register = (phone: string, fullName: string) => supertest(app).post("/api/volunteer/register")
+      .set("x-forwarded-for", nextIp()).send({ fullName, phone, wilaya: "Blida" });
+    expect((await register(first, "First Canonical Volunteer")).status).toBe(200);
+    const repeat = await register(second, "Second Canonical Volunteer");
+    expect(repeat.status).toBe(409);
+    expect(repeat.body.error).toContain("phone");
+  });
+
   beforeEach(() => {
     vi.restoreAllMocks();
     state.docs.clear();
@@ -109,6 +207,23 @@ describe("POST /api/volunteer/register", () => {
     vi.spyOn(fs, "docSet").mockResolvedValue(true);
   });
 
+  it.each(["22123456", "+21622123456"])("round2 F005: accepts Tunisian format %s", async (phone) => {
+    const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp()).send({
+      fullName: "Tunis Volunteer", phone, wilaya: "Tunis",
+    });
+    expect(res.status).toBe(200);
+  });
+  it.each([
+    ["22123456", "+21622123456", "Tunisie - Tunis"],
+    ["0550123456", "+213550123456", "الجزائر - البليدة"],
+    ["0612345678", "+212612345678", "Maroc - Rabat"],
+    ["0912345678", "+218912345678", "Libye - Tripoli"],
+  ])("CR-08: local %s and international %s reserve the same phone", async (local, international, wilaya) => {
+    const register = (phone: string, fullName: string) => supertest(app).post("/api/volunteer/register")
+      .set("x-forwarded-for", nextIp()).send({ fullName, phone, wilaya });
+    expect((await register(local, "First Volunteer")).status).toBe(200);
+    expect((await register(international, "Different Volunteer")).status).toBe(409);
+  });
   it("rejects an invalid phone number format", async () => {
     const res = await supertest(app).post("/api/volunteer/register").set("x-forwarded-for", nextIp()).send({
       fullName: "مختبر حماية",

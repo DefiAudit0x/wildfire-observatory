@@ -24,6 +24,10 @@ const HEARTBEAT_MS = 30_000;
 const STALE_NODE_MS = 90_000;
 const MAX_MESSAGE_BYTES = 64 * 1024;
 const MAX_NODES = 250;
+const MESSAGE_WINDOW_MS = 60_000;
+const MAX_MESSAGES_PER_PEER = 120;
+const MAX_MESSAGES_TOTAL = 1200;
+const MAX_BUFFERED_BYTES = 256 * 1024;
 
 // L6 fix: shape/bounds gates for relayed report traffic. Authenticated nodes
 // could previously relay arbitrary report:new / report:confirm payloads to
@@ -82,6 +86,7 @@ class MeshHub {
   private wss: WebSocketServer | null = null;
   private nodes = new Map<string, MeshNode>();
   private connCount = new Map<string, { count: number; expiresAt: number }>();
+  private messageWindow = { count: 0, expiresAt: 0 };
   private cleanupTimer: NodeJS.Timeout | null = null;
 
   attach(server: Server): void {
@@ -135,7 +140,15 @@ class MeshHub {
       }, AUTH_TIMEOUT_MS);
       authTimer.unref();
 
+      let messageWindow = { count: 0, expiresAt: 0 };
       ws.on("message", (raw) => {
+        if (ws.readyState !== WebSocket.OPEN) return;
+        const now = Date.now();
+        if (now >= messageWindow.expiresAt) messageWindow = { count: 0, expiresAt: now + MESSAGE_WINDOW_MS };
+        if (++messageWindow.count > MAX_MESSAGES_PER_PEER) {
+          ws.terminate();
+          return;
+        }
         let parsed: unknown;
         try {
           parsed = JSON.parse(raw.toString());
@@ -208,12 +221,23 @@ class MeshHub {
               nodeCount: this.nodes.size,
               nodes: this.getNodeInfos(),
             });
-            this.broadcast({ type: "node:joined", node: { id: subject, label }, nodeCount: this.nodes.size }, subject);
+            this.broadcast({ type: "node:joined", node: { id: subject, label, lastSeen: this.nodes.get(subject)!.lastSeen }, nodeCount: this.nodes.size }, subject);
             return;
           }
 
           if (!nodeId) {
             this.send(ws, { type: "error", message: "Send hello first" });
+            return;
+          }
+
+          if (now >= this.messageWindow.expiresAt) this.messageWindow = { count: 0, expiresAt: now + MESSAGE_WINDOW_MS };
+          if (++this.messageWindow.count > MAX_MESSAGES_TOTAL) {
+            // Shared relay capacity must not disconnect a peer within its own allowance.
+            if (message.type === "ping") {
+              const node = this.nodes.get(nodeId);
+              if (node) node.lastSeen = now;
+              this.send(ws, { type: "pong", at: now });
+            }
             return;
           }
 
@@ -304,12 +328,21 @@ class MeshHub {
     const payload = JSON.stringify({ ts: Date.now(), ...message });
     for (const [id, node] of this.nodes) {
       if (excludeNodeId && id === excludeNodeId) continue;
-      if (node.ws.readyState === WebSocket.OPEN) node.ws.send(payload);
+      this.sendPayload(node.ws, payload);
     }
   }
 
   private send(ws: WebSocket, message: MeshMessage): void {
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ts: Date.now(), ...message }));
+    this.sendPayload(ws, JSON.stringify({ ts: Date.now(), ...message }));
+  }
+
+  private sendPayload(ws: WebSocket, payload: string): void {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    if (ws.bufferedAmount + Buffer.byteLength(payload) > MAX_BUFFERED_BYTES) {
+      ws.terminate();
+      return;
+    }
+    try { ws.send(payload); } catch { ws.terminate(); }
   }
 }
 

@@ -112,6 +112,10 @@ export function wilayaContainsCoords(wilaya: string, lat: number, lng: number): 
  * identifiers, otherwise the alert filter's exact-equality match can never
  * fire and the subscriber silently receives nothing for that region.
  */
+export function hasWilayaObservationCoverage(value: string): boolean {
+  return WILAYA_BOUNDS.some((b) => b.name === canonicalizeWilaya(value));
+}
+
 export const WILAYA_NAMES: readonly string[] = WILAYA_BOUNDS.map((b) => b.name);
 
 /**

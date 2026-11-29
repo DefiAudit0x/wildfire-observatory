@@ -156,12 +156,6 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
     setBusyZoneIds((prev) => new Set(prev).add(zone.id));
     try {
       const res = await apiFetch(`/api/safezones/${zone.id}`, "PUT", {
-        nameAr: zone.nameAr,
-        nameFr: zone.nameFr,
-        lat: zone.lat,
-        lng: zone.lng,
-        capacity: zone.capacity,
-        hasMedical: zone.hasMedical,
         isActive: !zone.isActive,
       });
       if (res.ok) fetchZones();

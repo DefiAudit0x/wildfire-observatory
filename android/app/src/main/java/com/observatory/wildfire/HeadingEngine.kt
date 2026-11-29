@@ -67,9 +67,12 @@ class HeadingEngine(private val context: Context) {
             val remapped = FloatArray(9)
             val (xAxis, yAxis) = remapAxes()
             if (!SensorManager.remapCoordinateSystem(rotation, xAxis, yAxis, remapped)) return
-            val orientation = FloatArray(3)
-            SensorManager.getOrientation(remapped, orientation)
-            val raw = HeadingLogic.normalizeDeg(Math.toDegrees(orientation[0].toDouble()))
+            val raw = HeadingLogic.screenHeading(remapped)
+            if (raw == null) {
+                smoothed = null
+                publish(force = true)
+                return
+            }
 
             val prev = smoothed
             smoothed = if (prev == null) raw else HeadingLogic.smoothAngleDeg(prev, raw, SMOOTH_ALPHA)
@@ -92,7 +95,7 @@ class HeadingEngine(private val context: Context) {
             Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
             Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
             Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
-            else -> SensorManager.AXIS_X to SensorManager.AXIS_Z
+            else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
         }
     }
 

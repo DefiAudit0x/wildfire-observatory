@@ -17,10 +17,8 @@ function makeFakeAdminDb(existing: Record<string, DocData>) {
   const deleted: string[] = [];
   const written: Record<string, DocData> = {};
   // CodeRabbit (PR #215, R3-#1): lets a test fail the Nth confirmations
-  // read — the straggler pass re-reads the subcollection after commit, so
-  // failing the 2nd read reproduces a post-commit straggler failure while
-  // the pre-commit cleanup still succeeds.
-  const hooks = { failConfirmationsGetOnCall: 0, confirmationsGetCalls: 0 };
+  // read after the parent commit, to exercise safe cleanup retries.
+  const hooks = { failConfirmationsGetOnCall: 0, confirmationsGetCalls: 0, failParentCommit: false };
 
   const docRef = (col: string, id: string) => {
     const path = `${col}/${id}`;
@@ -75,6 +73,7 @@ function makeFakeAdminDb(existing: Record<string, DocData>) {
       return {
         delete: (ref: any) => ops.push(ref.__path),
         commit: async () => {
+          if (hooks.failParentCommit && ops.some((path) => /^reports\/[^/]+$/.test(path))) throw new Error("parent commit unavailable");
           for (const path of ops) {
             deleted.push(path);
             delete existing[path];
@@ -151,6 +150,7 @@ vi.mock("firebase/firestore", () => ({
     return {
       delete: (ref: { __path: string }) => ops.push(ref.__path),
       commit: async () => {
+        if (state.fake.hooks.failParentCommit && ops.some((path) => /^reports\/[^/]+$/.test(path))) throw new Error("parent commit unavailable");
         for (const path of ops) {
           state.fake.deleted.push(path);
           delete state.fake.docs[path];
@@ -275,6 +275,19 @@ describe("saveReportWithIdempotency — one transaction writes all shards", () =
 });
 
 describe("purgeReportWithIdempotency — shards die WITH the report", () => {
+  for (const clientMode of [false, true]) it(`round2 F003: failed parent deletion retains live vote history (client=${clientMode})`, async () => {
+    const fake = makeFakeAdminDb({
+      "reports/live": { consensusCount: 1 },
+      "reports/live/confirmations/principal-a": { subject: "principal-a" },
+    });
+    state.fake = fake; state.clientMode = clientMode; fake.hooks.failParentCommit = true;
+    expect(await purgeReportWithIdempotency("live")).toBe("error");
+    expect(fake.docs["reports/live"]).toEqual({ consensusCount: 1 });
+    expect(fake.docs["reports/live/confirmations/principal-a"]).toBeDefined();
+    fake.hooks.failParentCommit = false;
+    expect(await purgeReportWithIdempotency("live")).toBe("deleted");
+    expect(fake.docs["reports/live/confirmations/principal-a"]).toBeUndefined();
+  });
   it("deletes reports, reportPrivate, reportImages and the idempotency key", async () => {
     const fake = makeFakeAdminDb({
       "reports/rep-privacy-1": { lat: 36.75, lng: 7.6, clientGeneratedId: "cg-privacy-1" },
@@ -386,9 +399,8 @@ describe("purgeReportWithIdempotency — shards die WITH the report", () => {
     const before = await getReportsDbResult();
     expect(before.status).toBe("ok");
     expect((before as any).reports.map((r: any) => r.id)).toContain("rep-privacy-1");
-    // Fail the 2nd confirmations read — the straggler pass, after commit
-    // (the 1st read is the pre-commit cleanup, which must still succeed).
-    fake.hooks.failConfirmationsGetOnCall = 2;
+    // Fail cleanup after the parent deletion has committed.
+    fake.hooks.failConfirmationsGetOnCall = 1;
 
     const outcome = await purgeReportWithIdempotency("rep-privacy-1");
     // The parent IS deleted (the straggler failure is reported honestly),
@@ -422,7 +434,7 @@ describe("purgeReportWithIdempotency — shards die WITH the report", () => {
     const before = await getReportsDbResult();
     expect(before.status).toBe("ok");
     expect((before as any).reports.map((r: any) => r.id)).toContain("rep-privacy-1");
-    fake.hooks.failConfirmationsGetOnCall = 2;
+    fake.hooks.failConfirmationsGetOnCall = 1;
 
     const outcome = await purgeReportWithIdempotency("rep-privacy-1");
     expect(outcome).toBe("error");

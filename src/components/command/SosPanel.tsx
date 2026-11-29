@@ -46,6 +46,8 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
   const [dispatchType, setDispatchType] = useState<'protection_civile' | 'volunteers'>('protection_civile');
   const [selectedTeam, setSelectedTeam] = useState('');
   const [dispatchNotes, setDispatchNotes] = useState('');
+  const [dispatchError, setDispatchError] = useState<string | null>(null);
+  const dispatchGenerationRef = useRef(0);
   // ARC-L22: SOS ages froze between polls — a 2-min-old emergency could
   // still read "2 min" many minutes later. Shared tick re-renders ages.
   const now = useNowTick(30_000);
@@ -55,11 +57,21 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
 
   const handleDispatchSubmit = async (sosId: string) => {
     if (!selectedTeam) return;
-    const ok = await onDispatch(sosId, selectedTeam, dispatchNotes);
-    if (ok) {
-      setDispatchingSosId(null);
-      setSelectedTeam('');
-      setDispatchNotes('');
+    setDispatchError(null);
+    const generation = ++dispatchGenerationRef.current;
+    try {
+      const ok = await onDispatch(sosId, selectedTeam, dispatchNotes);
+      if (generation !== dispatchGenerationRef.current) return;
+      if (ok) {
+        setDispatchingSosId(null);
+        setSelectedTeam('');
+        setDispatchNotes('');
+      } else {
+        setDispatchError(isArabic ? "لم يُقبل التوجيه. اختر فريقاً متاحاً وأعد المحاولة." : "Affectation non acceptée. Choisissez une équipe disponible et réessayez.");
+      }
+    } catch {
+      if (generation !== dispatchGenerationRef.current) return;
+      setDispatchError(isArabic ? "تعذر تأكيد التوجيه. تحقق من الاتصال وأعد المحاولة." : "Affectation non acceptée. Vérifiez la connexion et réessayez.");
     }
   };
 
@@ -182,6 +194,12 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                   </div>
                 )}
 
+                {sos.textMessage && (
+                  <p className="whitespace-pre-wrap break-words text-xs text-amber-200" dir="auto">
+                    {sos.textMessage}
+                  </p>
+                )}
+
                 {/* SOS Audio Recording Player */}
                 {sos.audioUrl || audioUrls[sos.id] ? (
                   <div className="bg-red-950/60 border border-red-500/30 rounded-lg p-2 space-y-1">
@@ -241,7 +259,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                         <span className="text-[9px] font-bold text-red-400">{isArabic ? "توجيه سريع" : "Dispatch"}</span>
                         <button
                           type="button"
-                          onClick={() => setDispatchingSosId(null)}
+                          onClick={() => { dispatchGenerationRef.current += 1; setDispatchError(null); setDispatchingSosId(null); }}
                           className="text-gray-500 hover:text-slate-300 text-[9px] cursor-pointer"
                         >
                           {isArabic ? "إلغاء" : "Annuler"}
@@ -295,6 +313,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                         className="w-full bg-zinc-950 border border-white/10 rounded p-1 text-[10px] text-slate-300 placeholder:text-gray-600 focus:outline-none"
                       />
 
+                      {dispatchError && <p role="alert" className="text-[10px] text-red-300">{dispatchError}</p>}
                       <button
                         type="button"
                         disabled={dispatchLoading || !selectedTeam}
@@ -308,6 +327,8 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                     <button
                       type="button"
                       onClick={() => {
+                        dispatchGenerationRef.current += 1;
+                        setDispatchError(null);
                         setDispatchingSosId(sos.id);
                         setDispatchType('protection_civile');
                         setSelectedTeam('');

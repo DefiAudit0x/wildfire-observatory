@@ -1,3 +1,4 @@
+import { EMERGENCY_CONTACTS } from "../utils/emergency";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { AlertTriangle, MapPin, Mic, RadioReceiver, ShieldAlert, X, Volume2, Activity, ShieldCheck, RefreshCw } from "lucide-react";
 import { getDeviceId } from "../utils/device";
@@ -732,24 +733,12 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                   {isArabic ? "إذا كنت في خطر مباشر، اتصل الآن:" : "En danger immédiat, appelez maintenant :"}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <a
-                    href="tel:14"
-                    className="py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-black text-center transition-colors"
-                  >
-                    {isArabic ? "النجدة والحريق 14" : "Urgence incendie 14"}
-                  </a>
-                  <a
-                    href="tel:1021"
-                    className="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black text-center transition-colors"
-                  >
-                    {isArabic ? "الحماية المدنية 1021" : "Protection civile 1021"}
-                  </a>
-                  <a
-                    href="tel:1070"
-                    className="py-2.5 rounded-xl bg-red-950 border border-red-500/50 hover:bg-red-900 text-red-100 text-xs font-black text-center transition-colors"
-                  >
-                    {isArabic ? "الغابات 1070" : "Forêts 1070"}
-                  </a>
+                  {EMERGENCY_CONTACTS.map((c) => (
+                    <a key={c.phone} href={`tel:${c.phone}`}
+                      className="py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-black text-center transition-colors">
+                      {isArabic ? `${c.countryAr} — ${c.labelAr}` : `${c.countryFr} — ${c.labelFr}`} {c.phone}
+                    </a>
+                  ))}
                 </div>
                 <button
                   onClick={onClose}

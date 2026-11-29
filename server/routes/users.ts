@@ -85,7 +85,7 @@ router.post("/", requireRole(...MANAGE_USERS_ROLES), async (req: Request, res: R
   try {
     const passwordHash = await bcrypt.hash(parsed.data.password, 10);
     const now = new Date().toISOString();
-    const user = { agentId: parsed.data.agentId, name: parsed.data.name, role: parsed.data.role, unitId: parsed.data.unitId, passwordHash, isActive: true, createdAt: now, createdBy: admin?.agentId || "admin" };
+    const user = { agentId: parsed.data.agentId, name: parsed.data.name, role: parsed.data.role, unitId: parsed.data.unitId, passwordHash, sessionVersion: randomBytes(16).toString("hex"), isActive: true, createdAt: now, createdBy: admin?.agentId || "admin" };
     const result = await createUserIfUnitExists(user.agentId, toUnitId(user.unitId), user);
     if (result === "exists") { res.status(409).json({ error: "agentId already exists" }); return; }
     if (result === "unit-missing") { res.status(404).json({ error: "Unit not found" }); return; }

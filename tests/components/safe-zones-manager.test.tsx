@@ -124,7 +124,7 @@ describe("SafeZonesManager admin endpoint (Fix 26 — SZM-1)", () => {
     ) as unknown[] | undefined;
     expect(put).toBeTruthy();
     const putInit = (put as unknown[])[1] as { body?: string };
-    expect(JSON.parse(String(putInit.body))).toMatchObject({
+    expect(JSON.parse(String(putInit.body))).toEqual({
       isActive: true,
     });
     expect(adminCalls()).toBe(2);

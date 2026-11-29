@@ -61,4 +61,22 @@ class HeadingLogicTest {
         assertTrue(HeadingLogic.shouldPublishHeading(359.0, 0.5, 1.0))
         assertTrue(!HeadingLogic.shouldPublishHeading(359.0, 359.5, 1.0))
     }
+
+    @Test
+    fun `screen top projection follows cardinal headings and rejects undefined heading`() {
+        for ((east, north, degrees) in listOf(
+            Triple(0f, 1f, 0.0), Triple(1f, 0f, 90.0),
+            Triple(0f, -1f, 180.0), Triple(-1f, 0f, 270.0)
+        )) {
+            val matrix = FloatArray(9)
+            matrix[1] = east
+            matrix[4] = north
+            assertEquals(degrees, HeadingLogic.screenHeading(matrix)!!, 1e-6)
+        }
+        assertEquals(null, HeadingLogic.screenHeading(FloatArray(9)))
+        assertEquals(null, HeadingLogic.screenHeading(floatArrayOf(1f)))
+        val invalid = FloatArray(9)
+        invalid[1] = Float.NaN
+        assertEquals(null, HeadingLogic.screenHeading(invalid))
+    }
 }

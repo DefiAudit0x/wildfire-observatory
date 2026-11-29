@@ -49,4 +49,13 @@ class ObservatoryApiCookieTest {
     fun `cookie name match is exact, not a prefix`() {
         assertNull(api.extractPrincipalCookie(listOf("public_principal_v2=abc; Path=/")))
     }
+
+    @Test
+    fun `native principal origin matches only the configured API origin`() {
+        assertEquals("https://example.org", api.principalOrigin("https://example.org/api/teams/join"))
+        assertEquals("https://example.org", api.principalOrigin("/api/teams/join"))
+        assertNull(api.principalOrigin("https://api.open-meteo.com/v1/forecast"))
+        assertNull(api.principalOrigin("http://example.org/api/teams/join"))
+        assertNull(api.principalOrigin("https://example.org:8443/api/teams/join"))
+    }
 }

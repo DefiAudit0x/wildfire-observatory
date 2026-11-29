@@ -26,6 +26,9 @@ import { confirmReportWithPrincipal } from "../confirmation-ledger.js";
 import { requireAdmin } from "../middleware.js";
 
 const router = Router();
+// Public wire arrays are immutable for their cache generation. Reuse the version
+// digest across pages instead of serializing the entire 5000-report list per page.
+const reportSnapshotIds = new WeakMap<object, string>();
 
 function badgeLogId(code: string): string {
   return createHash("sha256").update(code).digest("hex").slice(0, 12);
@@ -213,17 +216,57 @@ function canonicalReportFingerprint(input: {
 // are gone. An empty collection answers an empty list; a database outage is a
 // 503 — never a page of fabricated fires.
 
-router.get("/", async (_req: Request, res: Response) => {
+// Native snapshots span many byte-bounded pages. Keep their read allowance
+// separate so two refreshes do not consume the operational API budget.
+const reportPageLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false,
+  skip: (req) => req.query.page === undefined,
+});
+router.get("/", reportPageLimiter, async (_req: Request, res: Response) => {
   // S-H2 fix: the route serves the pre-clustered, pre-sanitized wire cache —
   // the O(n²) clustering runs at most once per TTL window and the payload
   // never carries base64 image bodies (those moved to GET /:id/image) or PII
-  // (S-H1 split shards). "empty" and "no-db" both mean zero reports, honestly.
+  // (S-H1 split shards). Only a successful empty read means zero reports.
   const result = await getPublicReportsWire();
-  if (result.status === "error") {
+  if (result.status === "error" || result.status === "no-db") {
     res.status(503).json({ error: "Report data is currently unavailable" });
     return;
   }
-  res.json(result.status === "ok" ? result.reports : []);
+  const reports = result.status === "ok" ? result.reports : [];
+  // Native clients request bounded pages; the browser's array contract stays compatible.
+  if (_req.query.page !== undefined) {
+    const rawPage = _req.query.page;
+    if (typeof rawPage !== "string" || !/^(0|[1-9]\d*)$/.test(rawPage) || Number(rawPage) > 5000) {
+      res.status(400).json({ error: "Invalid report page" });
+      return;
+    }
+    const offset = Number(rawPage);
+    let snapshot = reportSnapshotIds.get(reports);
+    if (!snapshot) {
+      snapshot = createHash("sha256").update(JSON.stringify(reports)).digest("hex");
+      reportSnapshotIds.set(reports, snapshot);
+    }
+    if (_req.query.snapshot !== undefined && _req.query.snapshot !== snapshot) {
+      res.status(409).json({ error: "Report snapshot changed; restart pagination" });
+      return;
+    }
+    const page: typeof reports = [];
+    let bytes = 512; // reserve space for the envelope and cursor
+    for (const report of reports.slice(offset, offset + 100)) {
+      const size = Buffer.byteLength(JSON.stringify(report), "utf8") + 1;
+      if (bytes + size > 512 * 1024) break;
+      page.push(report);
+      bytes += size;
+    }
+    if (page.length === 0 && offset < reports.length) {
+      res.status(503).json({ error: "Report exceeds the bounded page size" });
+      return;
+    }
+    const nextOffset = offset + page.length < reports.length ? offset + page.length : null;
+    res.json({ reports: page, snapshot, nextOffset });
+    return;
+  }
+  res.json(reports);
 });
 
 // Reporter contact details are kept out of the shared public wire and are

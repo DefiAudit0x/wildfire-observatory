@@ -229,7 +229,7 @@ class NativeMainActivity : AppCompatActivity() {
                 .setMessage(R.string.perm_location_rationale)
                 .setPositiveButton(R.string.perm_grant) { _, _ ->
                     ActivityCompat.requestPermissions(
-                        this, missingLocation.toTypedArray(), PERMISSION_REQUEST_CODE
+                        this, LOCATION_PERMISSIONS.toTypedArray(), PERMISSION_REQUEST_CODE
                     )
                 }
                 // "لاحقًا" must NOT kill the ladder: mesh permissions and the

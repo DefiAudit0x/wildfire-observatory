@@ -102,7 +102,7 @@ export default {
       Math.abs(minLng) > 180 || Math.abs(maxLng) > 180 ||
       Math.abs(minLat) > 90 || Math.abs(maxLat) > 90 ||
       minLng >= maxLng || minLat >= maxLat ||
-      maxLng - minLng > 40 || maxLat - minLat > 40
+      maxLng - minLng > 42 || maxLat - minLat > 40
     ) {
       return json({ ok: false, error: "bbox out of range" }, 400);
     }

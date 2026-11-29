@@ -315,6 +315,8 @@ docker build -t wildfire-observatory .
 docker run -p 3000:3000 --env-file .env.production -e NODE_ENV=production wildfire-observatory
 ```
 
+Direct exposure uses the socket address for rate limits. Behind a reverse proxy, set `TRUSTED_PROXIES` to its explicit IP addresses or CIDRs and restrict direct access to the application port. Leave it empty for the Docker command above.
+
 Multi-stage build:
 1. **Builder stage**: `node:22-alpine`, pnpm `11.21.0`, installs dependencies and runs `vite build` + `esbuild`
 2. **Production stage**: `node:22-alpine`, non-root `nodejs` user, production dependencies only, lifecycle scripts disabled

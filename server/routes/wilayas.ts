@@ -5,9 +5,11 @@ import { getLiveSatelliteData, SatelliteUnavailableError } from "./satellite.js"
 import logger from "../logger.js";
 import type { SatelliteHotspot } from "../../src/types.js";
 
+import { hasWilayaObservationCoverage } from "../geo.js";
+
 const router = Router();
 
-const SEVERITY_PRIORITY: Record<string, number> = { safe: 0, low: 1, medium: 2, high: 3, critical: 4 };
+const SEVERITY_PRIORITY: Record<string, number> = { unknown: 0, safe: 0, low: 1, medium: 2, high: 3, critical: 4 };
 
 // W-M8 unified freshness: ONE window governs every "live incident" surface
 // (radar, proximity banner, SOS corroboration, wilaya severity, risk index).
@@ -48,12 +50,13 @@ export function deriveWilayaStatuses<
   reports: WilayaSeverityInput[],
   hotspots: WilayaSeverityInput[],
   now: number = Date.now()
-): Array<W & { activeFires: number; satelliteHotspots: number; severity: string; evacuationRecommended: boolean }> {
+): Array<W & { activeFires: number; satelliteHotspots: number; severity: string; evacuationRecommended: boolean; observationCoverage: "supported" | "unavailable" }> {
   const dynamicWilayas = base.map((w) => ({
     ...w,
     activeFires: 0,
     satelliteHotspots: 0,
-    severity: "safe" as "safe" | "low" | "medium" | "high" | "critical" | string,
+    severity: "unknown" as string,
+    observationCoverage: hasWilayaObservationCoverage(w.nameAr) ? "supported" as const : "unavailable" as const,
     evacuationRecommended: false,
   }));
 

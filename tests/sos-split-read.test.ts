@@ -111,14 +111,14 @@ describe("GET /api/sos — split active/resolved reads (CodeRabbit on PR #213)",
     expect(list.headers["x-sos-source"]).toBe("memory_fallback");
   });
 
-  it("falls back to the memory list when the resolved read fails", async () => {
+  it("CR-12: labels a successful active read with unavailable history as partial", async () => {
     const app = createApp();
     fsMock.collectionGet
       .mockResolvedValueOnce([sosRow("sos-active-1", "active", 1)])
       .mockResolvedValueOnce(null as any);
     const list = await supertest(app).get("/api/sos");
     expect(list.status).toBe(200);
-    expect(list.headers["x-sos-source"]).toBe("memory_fallback");
+    expect(list.headers["x-sos-source"]).toBe("partial");
     // CodeRabbit on PR #213: only the history read failed — the active SOS
     // the first read returned must survive instead of being discarded.
     expect(list.body.map((s: any) => s.id)).toContain("sos-active-1");

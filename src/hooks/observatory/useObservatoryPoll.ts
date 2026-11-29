@@ -152,6 +152,12 @@ export function useObservatoryPoll(deviceId: string): UseObservatoryPollResult {
         return { ok: false, reason: "http" };
       }
 
+      // An incomplete process-local SOS list cannot replace known rescue calls
+      // or advance the authoritative dataset's freshness.
+      if (key === "sos" && res.headers.get("X-SOS-Source") === "memory_fallback") {
+        return { ok: false, reason: "http" };
+      }
+
       let data: unknown;
       try {
         data = await res.json();
@@ -165,6 +171,14 @@ export function useObservatoryPoll(deviceId: string): UseObservatoryPollResult {
         // state — it can never blank reports/SOS from the UI.
         const validated = validateDataset(key, data);
         if (cycle === cycleRef.current && mountedRef.current) {
+          if (key === "sos" && res.headers.get("X-SOS-Source") === "partial") {
+            const active = (validated as TrappedSOS[]).filter((s) => s.status === "active");
+            const incoming = validated as TrappedSOS[];
+            const incomingIds = new Set(incoming.map((s) => s.id));
+            const history = sosRef.current.filter((s) => s.status === "resolved" && !incomingIds.has(s.id));
+            applyDataset(key, [...history, ...incoming.filter((s) => s.status === "resolved"), ...active]);
+            return { ok: false, reason: "http" };
+          }
           applyDataset(key, validated);
           if (key === "satellites") setSatellitesPartial(false);
         }

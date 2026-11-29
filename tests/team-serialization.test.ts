@@ -171,6 +171,28 @@ for (const admin of [true, false]) describe(`Fix 14 real routes and registry —
     expect((await request("post", `${team}/join-code`, true).send({})).status).toBe(201);
     expect(liveCodes()).toHaveLength(1);
   });
+  it("round2 F001: leaving permanently revokes the membership generation", async () => {
+    const { deactivateTeamMemberIfGeneration } = await import("../server/atomic.js");
+    expect(await deactivateTeamMemberIfGeneration(member, team, 0)).toBe("left");
+    const stored = state.docs.get(`teamMembers/${member}`)!;
+    expect(stored.tokenGen).toBe(1);
+    // A legitimate rejoin preserves this generation, never the departed one.
+    stored.active = true;
+    expect((await request("post", "heartbeat").send({ lat: 36.75, lng: 5.07 })).status).toBe(403);
+  });
+  for (const removal of ["inactive", "generation", "team"]) it(`round2 F002: arrival reauthorizes at commit (${removal})`, async () => {
+    const path = `teamMissions/${team}`;
+    state.docs.set(path, { sosId: "sos-A", phase: "en_route", since: 100 });
+    const readStarted = deferred(); const resume = deferred();
+    state.missionGate = async () => { readStarted.resolve(); await resume.promise; };
+    const pending = request("post", "mission/phase").send({ phase: "on_scene" }).then((r) => r);
+    await readStarted.promise;
+    if (removal === "team") state.docs.get(`teams/${team}`)!.active = false;
+    else Object.assign(state.docs.get(`teamMembers/${member}`)!, removal === "inactive" ? { active: false } : { tokenGen: 1 });
+    resume.resolve();
+    expect((await pending).status).toBe(403);
+    expect(state.docs.get(path)?.phase).toBe("en_route");
+  });
   it("failed leave retains the registry and valid membership; retry succeeds", async () => {
     ping(); state.failPath = `teamMembers/${member}`;
     expect((await request("post", "leave").send({})).status).toBe(503);

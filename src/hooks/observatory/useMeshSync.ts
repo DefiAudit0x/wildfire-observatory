@@ -38,7 +38,17 @@ export function useMeshSync(
         // The identity is the report's OWN id when the message carries one
         // (the stable, relay-unchanged key) — never a random UUID that would
         // re-admit the same report on every hop.
-        const report = message.report as unknown;
+        const wire = message.report;
+        if (!wire || typeof wire !== "object" || Array.isArray(wire)) return;
+        const report = {
+          ...(wire as Record<string, unknown>),
+          status: "pending",
+          consensusCount: 0,
+          verified: false,
+          communityConfirmed: false,
+          aiVerification: undefined,
+          origin: "mesh",
+        };
         // Audit B10: validate report BEFORE recording gossip hash to prevent
         // cache poisoning from malformed reports with colliding IDs.
         if (!isValidReport(report)) return;

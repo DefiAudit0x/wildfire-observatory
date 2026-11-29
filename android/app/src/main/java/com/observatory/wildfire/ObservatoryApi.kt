@@ -149,6 +149,12 @@ class ObservatoryApi(private val baseUrl: String) {
         return true
     }
 
+    internal fun principalOrigin(target: String): String? {
+        if (!sendsPrincipalCookie(target)) return null
+        val uri = java.net.URI(baseUrl)
+        return "${uri.scheme}://${uri.rawAuthority}"
+    }
+
     /**
      * The port an origin actually listens on: the explicit port when the
      * URL carries one, else the scheme default (443 https, 80 http), so
@@ -189,6 +195,8 @@ class ObservatoryApi(private val baseUrl: String) {
             http.setRequestProperty("Accept", "application/json")
             if (cookie != null && sendsPrincipalCookie(target)) {
                 http.setRequestProperty("Cookie", cookie)
+                // Native requests assert the API origin under the same contract as browser writes.
+                http.setRequestProperty("Origin", principalOrigin(target))
             }
             if (bodyJson != null) {
                 http.doOutput = true

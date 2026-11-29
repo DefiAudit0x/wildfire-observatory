@@ -685,22 +685,28 @@ router.post("/mission/phase", phaseLimiter, async (req: Request, res: Response) 
     res.status(400).json({ error: "Invalid mission phase" });
     return;
   }
-  const member = await docGet("teamMembers", token.memberId);
-  if (!member || member.teamId !== token.teamId) {
-    res.status(403).json({ code: "MEMBER_INVALID", error: "Team membership not found" });
-    return;
-  }
-  if (member.active === false) {
-    res.status(403).json({ code: "MEMBER_INACTIVE", error: "Membership is deactivated" });
-    return;
-  }
-  if (isMemberTokenRevoked(token, member)) {
-    res.status(403).json({ code: "MEMBER_REVOKED", error: "Membership token has been revoked" });
-    return;
-  }
-  const team = await docGet("teams", token.teamId);
-  if (!team || team.active === false) {
-    res.status(403).json({ code: "TEAM_INACTIVE", error: "Team is deactivated" });
+  try {
+    const member = await docGet("teamMembers", token.memberId, true, { strict: true });
+    if (!member || member.teamId !== token.teamId) {
+      res.status(403).json({ code: "MEMBER_INVALID", error: "Team membership not found" });
+      return;
+    }
+    if (member.active === false) {
+      res.status(403).json({ code: "MEMBER_INACTIVE", error: "Membership is deactivated" });
+      return;
+    }
+    if (isMemberTokenRevoked(token, member)) {
+      res.status(403).json({ code: "MEMBER_REVOKED", error: "Membership token has been revoked" });
+      return;
+    }
+    const team = await docGet("teams", token.teamId, true, { strict: true });
+    if (!team || team.active === false) {
+      res.status(403).json({ code: "TEAM_INACTIVE", error: "Team is deactivated" });
+      return;
+    }
+  } catch (err) {
+    logger.warn({ err }, "Mission phase storage unavailable");
+    res.status(503).json({ code: "TEAMS_STORAGE_UNAVAILABLE", error: "Team storage unavailable" });
     return;
   }
   const expectedMission = activeMissionOf(await docGet("teamMissions", token.teamId));
@@ -758,7 +764,11 @@ router.post("/mission/phase", phaseLimiter, async (req: Request, res: Response) 
 
   const result = await setMissionPhaseAtomically(token.teamId, parsed.data.phase, expectedMission
     ? { sosId: expectedMission.sosId, since: expectedMission.since }
-    : null);
+    : null, Date.now(), { memberId: token.memberId, tokenGen: token.gen ?? 0 });
+  if (result.status === "unauthorized") {
+    res.status(403).json({ code: "MEMBER_SESSION_INVALID", error: "Membership or team changed before arrival was recorded" });
+    return;
+  }
   if (result.status === "no-active-mission") {
     res.status(409).json({ code: "NO_ACTIVE_MISSION", error: "No active mission for this team" });
     return;

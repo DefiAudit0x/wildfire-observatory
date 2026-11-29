@@ -11,17 +11,13 @@ import { str } from "../params.js";
 import { logAdminAction, actorFromRequest } from "./audit.js";
 import logger from "../logger.js";
 import config from "../config.js";
+import { PHONE_RULES, internationalPhone, nationalPhone, phoneCountry, volunteerCountry } from "../volunteer-phone.js";
 import { secretFingerprint } from "../crypto.js";
 
 const router = Router();
-const PHONE_DZ = /^(?:\+213|0)(5|6|7)\d{8}$/;
-const PHONE_TN = /^(?:\+216)?[2-9]\d{7}$/;
-const PHONE_MA = /^(?:\+212|0)(?:5|6|7)\d{8}$/;
-const PHONE_LY = /^(?:\+218|0)[2-9]\d{8}$/;
-const PHONE_RULES = new RegExp(`^(?:${PHONE_DZ.source}|${PHONE_TN.source}|${PHONE_MA.source}|${PHONE_LY.source})$`);
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
-  phone: z.string().min(10).max(20).regex(PHONE_RULES, "Invalid phone number — expected a Maghreb number (DZ/TN/MA/LY)"),
+  phone: z.string().min(8).max(20).regex(PHONE_RULES, "Invalid phone number — expected a Maghreb number (DZ/TN/MA/LY)"),
   email: z.string().email().max(120).optional(),
   wilaya: z.string().min(2).max(120),
   type: z.enum(["volunteer", "official"]).optional(),
@@ -69,19 +65,28 @@ router.post("/register", registerLimiter, async (req: Request, res: Response) =>
     return;
   }
   const requestedType = type || "volunteer";
-  const phoneHash = createHash("sha256").update(phone).digest("hex");
+  const normalizedPhone = internationalPhone(phone, wilaya);
+  const phoneHash = createHash("sha256").update(normalizedPhone).digest("hex");
+  const submittedPhoneCountry = phoneCountry(normalizedPhone);
+  const sameCanonicalPhone = (existingData: Record<string, unknown>): boolean => {
+    if (existingData.phoneHash === phoneHash) return true;
+    const existingWilaya = typeof existingData.wilaya === "string" ? existingData.wilaya : "";
+    const existingPhone = typeof existingData.phone === "string" ? decryptPII(existingData.phone) : "";
+    if (existingPhone) return internationalPhone(existingPhone, existingWilaya) === normalizedPhone;
+    return volunteerCountry(existingWilaya) === submittedPhoneCountry;
+  };
   const emailHash = email ? hashOf(email.trim().toLowerCase()) : undefined;
   const fullNameHash = hashOf(fullName.trim().toLowerCase());
   const registration = {
     id: `reg-${crypto.randomBytes(6).toString("hex")}`,
-    fullName: encryptPII(fullName), phone: encryptPII(phone), phoneHash, emailHash, fullNameHash,
+    fullName: encryptPII(fullName), phone: encryptPII(normalizedPhone), phoneHash, emailHash, fullNameHash,
     email: email ? encryptPII(email) : undefined, wilaya, type: requestedType, requestedType,
     idNumber: idNumber ? encryptPII(idNumber) : undefined, status: "pending", createdAt: new Date().toISOString(),
     registrationIp: req.ip || (req.headers["x-forwarded-for"] as string) || "unknown",
     userAgent: (req.headers["user-agent"] as string) || "unknown",
   };
 
-  const result = await createVolunteerRegistrationAtomically(registration, { phoneHash, emailHash, fullNameHash });
+  const result = await createVolunteerRegistrationAtomically(registration, { phoneHash, rawPhoneHash: hashOf(phone), nationalPhoneHash: hashOf(nationalPhone(normalizedPhone)), emailHash, fullNameHash, sameCanonicalPhone });
   if (result === "duplicate-phone") { res.status(409).json({ error: "This phone number is already registered" }); return; }
   if (result === "duplicate-email") { res.status(409).json({ error: "This email is already registered" }); return; }
   if (result === "duplicate-name") { res.status(409).json({ error: "A similar registration already exists in the last 30 days" }); return; }

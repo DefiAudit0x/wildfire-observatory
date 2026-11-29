@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import RosterBoard from "../src/components/RosterBoard.js";
 
 const staffSession = vi.hoisted(() => ({ authenticated: true, role: "commander", unitId: "DZ16", name: "Test", agentId: "t-commander" }));
@@ -1134,5 +1134,81 @@ describe("RosterBoard logout timeout (CodeRabbit PR #215, R2-#4)", () => {
     for (const [, init] of logoutCalls) {
       expect((init as any)?.signal).toBeInstanceOf(AbortSignal);
     }
+  });
+});
+
+describe("round2 F029: acknowledged saves supersede older roster loads", () => {
+  it("ignores a returning day-A GET after its save is acknowledged", async () => {
+    const dayA = todayISO();
+    const response = (label: string, date = dayA) => new Response(JSON.stringify({ unitId: "unit-dz16", date,
+      posts: [{ id: "p1", labelAr: label, status: "active", personnel: [] }], saved: true }), { status: 200 });
+    let releaseSave!: (r: Response) => void;
+    let releaseLoad!: (r: Response) => void;
+    let loadsA = 0;
+    const save = new Promise<Response>((resolve) => { releaseSave = resolve; });
+    const load = new Promise<Response>((resolve) => { releaseLoad = resolve; });
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      const url = String(input);
+      if (!url.includes("/api/roster/")) return new Response(JSON.stringify({ users: [] }), { status: 200 });
+      if (init?.method === "PUT") return save;
+      if (url.includes(dayA)) { if (++loadsA > 1) return load; return response("منصب قديم"); }
+      const date = url.split("/api/roster/")[1].split("?")[0];
+      return response("اليوم التالي", date);
+    }));
+    render(<RosterBoard lang="ar" />);
+    await waitFor(() => expect(screen.getByText("منصب قديم")).toBeTruthy());
+    fireEvent.click(screen.getByText("حفظ جدول اليوم"));
+    fireEvent.click(screen.getByTitle("اليوم التالي"));
+    await waitFor(() => expect(screen.getByText("اليوم التالي")).toBeTruthy());
+    fireEvent.click(screen.getByTitle("اليوم السابق"));
+    await waitFor(() => expect(loadsA).toBe(2));
+    releaseSave(response("منصب محفوظ"));
+    await waitFor(() => expect(screen.getByText("منصب محفوظ")).toBeTruthy());
+    releaseLoad(response("منصب قديم"));
+    await waitFor(() => expect(screen.getByText("حفظ جدول اليوم").closest("button")).toBeEnabled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText("منصب قديم")).toBeNull();
+    expect(screen.getByText("منصب محفوظ")).toBeTruthy();
+  });
+});
+
+describe("CR-10: save completion while the selected day is loading", () => {
+  it("refetches A when edits and navigation prevent installing the save response", async () => {
+    const dayA = todayISO();
+    const dayB = shiftISO(dayA, 1);
+    const roster = (date: string, labelAr: string) => ({ unitId: "unit-dz16", date, saved: true,
+      posts: [{ id: "p1", labelAr, status: "active", personnel: [] }] });
+    const a = roster(dayA, "منصب أ"); const b = roster(dayB, "منصب الغد");
+    let releasePut!: (value: Response) => void;
+    let releaseOldGet!: (value: Response) => void;
+    const put = new Promise<Response>((resolve) => { releasePut = resolve; });
+    const oldGet = new Promise<Response>((resolve) => { releaseOldGet = resolve; });
+    const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });
+    let aReads = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes("/api/roster/")) {
+        if (init?.method === "PUT") return put;
+        if (String(url).includes(dayB)) return json(b);
+        if (++aReads === 2) return oldGet;
+        return json(a);
+      }
+      return json({ users: [] });
+    }));
+    render(<RosterBoard lang="ar" />);
+    await waitFor(() => expect(screen.getByText("منصب أ")).toBeTruthy());
+    fireEvent.click(screen.getByText("حفظ جدول اليوم"));
+    // Editing a post after the PUT starts must prevent installing its old body.
+    fireEvent.change(screen.getByDisplayValue("نشط"), { target: { value: "standby" } });
+    fireEvent.click(screen.getByTitle("اليوم التالي"));
+    await waitFor(() => expect(screen.getByText("منصب الغد")).toBeTruthy());
+    fireEvent.click(screen.getByTitle("اليوم السابق"));
+    await waitFor(() => expect(aReads).toBe(2));
+    await act(async () => { releasePut(json(a)); });
+    await waitFor(() => expect(aReads).toBe(3));
+    await waitFor(() => expect(screen.getByText("منصب أ")).toBeTruthy());
+    expect(screen.queryByText("منصب الغد")).toBeNull();
+    await act(async () => { releaseOldGet(json(b)); });
+    expect(screen.getByText("منصب أ")).toBeTruthy();
+    expect(screen.getByText("حفظ جدول اليوم").closest("button")).toBeEnabled();
   });
 });

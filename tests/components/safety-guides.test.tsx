@@ -174,3 +174,11 @@ describe("SafetyGuides read-aloud lifecycle (Fix 31 — GDE-2)", () => {
     expect(cancelMock).toHaveBeenCalledTimes(2);
   });
 });
+
+
+it.each(["ar", "fr"] as const)("round2 F028: explains cloth limitations and prioritizes reducing smoke exposure (%s)", (lang) => {
+  render(<SafetyGuides lang={lang} />);
+  fireEvent.click(screen.getAllByRole("tab")[1]);
+  expect(screen.getByText(lang === "ar" ? /لا تحمي من الغازات السامة/ : /ne protège pas des gaz toxiques/)).toBeTruthy();
+  expect(screen.getByText(lang === "ar" ? /ابتعد عن الدخان/ : /Éloignez-vous de la fumée/)).toBeTruthy();
+});
