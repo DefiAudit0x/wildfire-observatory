@@ -16,6 +16,7 @@ import {
   lookupReportIdempotency,
   sanitizePublicReport,
 } from "../db.js";
+import { canonicalReportFingerprint } from "../reportFingerprint.js";
 import logger from "../logger.js";
 import { sendFireAlert } from "../email.js";
 import { meshHub } from "../mesh.js";
@@ -186,31 +187,6 @@ const createReportSchema = z.object({
     .nullable()
     .optional(),
 });
-
-function canonicalReportFingerprint(input: {
-  lat: number;
-  lng: number;
-  locationName: string;
-  wilaya: string;
-  description: string;
-  severity: "low" | "medium" | "high" | "critical";
-  reporterType: "citizen" | "volunteer" | "official";
-}): string {
-  // Only fields that survive the Mesh transport define the idempotency body.
-  // The representation is normalized before hashing; raw HTTP serialization is
-  // deliberately not part of the contract.
-  const canonical = {
-    version: 1,
-    lat: input.lat,
-    lng: input.lng,
-    locationName: input.locationName.trim(),
-    wilaya: input.wilaya.trim(),
-    description: input.description.trim(),
-    severity: input.severity,
-    reporterType: input.reporterType,
-  };
-  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
-}
 
 // v2.3.0 (simulation purge): the auto-seeder and the citizenReports fallback
 // are gone. An empty collection answers an empty list; a database outage is a
