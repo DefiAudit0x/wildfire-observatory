@@ -358,7 +358,14 @@ router.post("/", reportLimiter, upload.single("image"), async (req: Request, res
       return;
     }
     if (lookup.status === "found") {
-      const storedFingerprint = lookup.fingerprint || canonicalReportFingerprint(lookup.report);
+      if (!lookup.fingerprint) {
+        res.status(503).json({
+          code: "DURABLE_IDEMPOTENCY_UNAVAILABLE",
+          error: "Admin Firestore durable idempotency is required for report submission",
+        });
+        return;
+      }
+      const storedFingerprint = lookup.fingerprint;
       if (storedFingerprint !== requestFingerprint) {
         res.status(409).json({
           code: "IDEMPOTENCY_KEY_REUSE",
@@ -381,7 +388,7 @@ router.post("/", reportLimiter, upload.single("image"), async (req: Request, res
       }
       await current.promise;
       const completed = await lookupReportIdempotency(clientGeneratedId);
-      if (completed.status === "found" && (completed.fingerprint || canonicalReportFingerprint(completed.report)) === requestFingerprint) {
+      if (completed.status === "found" && completed.fingerprint && completed.fingerprint === requestFingerprint) {
         res.json(sanitizePublicReport(completed.report));
       } else {
         res.status(503).json({
