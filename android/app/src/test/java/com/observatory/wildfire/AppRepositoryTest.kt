@@ -31,7 +31,7 @@ class AppRepositoryTest {
         for (status in listOf(400, 403, 409, 422)) {
             assertTrue(AppRepository.isTerminalQueuedReport(ObservatoryApi.Result.HttpError(status, "{}")))
         }
-        for (status in listOf(429, 500, 503)) {
+        for (status in listOf(408, 429, 500, 503)) {
             assertFalse(AppRepository.isTerminalQueuedReport(ObservatoryApi.Result.HttpError(status, "{}")))
         }
         assertFalse(AppRepository.isTerminalQueuedReport(ObservatoryApi.Result.TransportFailure))
