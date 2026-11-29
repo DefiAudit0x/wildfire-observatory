@@ -11,31 +11,10 @@ import { str } from "../params.js";
 import { logAdminAction, actorFromRequest } from "./audit.js";
 import logger from "../logger.js";
 import config from "../config.js";
-import { wilayasStatus } from "../data.js";
-import { wilayaMatches } from "./wilayas.js";
+import { PHONE_RULES, internationalPhone, nationalPhone } from "../volunteer-phone.js";
 import { secretFingerprint } from "../crypto.js";
 
 const router = Router();
-const PHONE_DZ = /^(?:\+213|0)(5|6|7)\d{8}$/;
-const PHONE_TN = /^(?:\+216)?[2-9]\d{7}$/;
-const PHONE_MA = /^(?:\+212|0)(?:5|6|7)\d{8}$/;
-const PHONE_LY = /^(?:\+218|0)[2-9]\d{8}$/;
-const PHONE_RULES = new RegExp(`^(?:${PHONE_DZ.source}|${PHONE_TN.source}|${PHONE_MA.source}|${PHONE_LY.source})$`);
-function internationalPhone(phone: string, wilaya: string): string {
-  if (phone.startsWith("+")) return phone;
-  const candidates = [
-    { rule: PHONE_DZ, prefix: "+213", region: /^(Algérie|الجزائر) -/i },
-    { rule: PHONE_TN, prefix: "+216", region: /^(Tunisie|تونس) -/i },
-    { rule: PHONE_MA, prefix: "+212", region: /^(Maroc|المغرب) -/i },
-    { rule: PHONE_LY, prefix: "+218", region: /^(Libye|ليبيا) -/i },
-  ].filter((candidate) => candidate.rule.test(phone));
-  const region = wilayasStatus.find((w) => wilayaMatches(wilaya, w.nameAr, w.nameFr));
-  const country = region?.nameFr || wilaya;
-  const candidate = candidates.find((c) => c.region.test(country)) ?? candidates[0];
-  // registerSchema guarantees a matching rule; only overlapping patterns need a region.
-  if (!candidate) return phone;
-  return candidate.prefix + (phone.startsWith("0") ? phone.slice(1) : phone);
-}
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
   phone: z.string().min(8).max(20).regex(PHONE_RULES, "Invalid phone number — expected a Maghreb number (DZ/TN/MA/LY)"),
@@ -99,7 +78,7 @@ router.post("/register", registerLimiter, async (req: Request, res: Response) =>
     userAgent: (req.headers["user-agent"] as string) || "unknown",
   };
 
-  const result = await createVolunteerRegistrationAtomically(registration, { phoneHash, rawPhoneHash: hashOf(phone), emailHash, fullNameHash });
+  const result = await createVolunteerRegistrationAtomically(registration, { phoneHash, rawPhoneHash: hashOf(phone), nationalPhoneHash: hashOf(nationalPhone(normalizedPhone)), emailHash, fullNameHash });
   if (result === "duplicate-phone") { res.status(409).json({ error: "This phone number is already registered" }); return; }
   if (result === "duplicate-email") { res.status(409).json({ error: "This email is already registered" }); return; }
   if (result === "duplicate-name") { res.status(409).json({ error: "A similar registration already exists in the last 30 days" }); return; }
