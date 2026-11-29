@@ -14,6 +14,18 @@ import org.junit.Test
 class OfflineQueueTest {
 
     @Test
+    fun `report timeout stays reserved for a later retry`() {
+        val q = OfflineQueue<String>(retryForever = true)
+        q.enqueue("timeout-key", "report")
+        val reserved = q.reserveDue(1, nowMs = 0)
+        val result = ObservatoryApi.Result.HttpError(408, "timeout")
+        val retired = reserved.filter { AppRepository.isTerminalQueuedReport(result) }.map { it.key }.toSet()
+        q.commit(nowMs = 0, deliveredKeys = retired)
+        assertEquals(1, q.size())
+        assertEquals("timeout-key", q.reserveDue(1, nowMs = OfflineQueue.BACKOFF_MAX_MS).single().key)
+    }
+
+    @Test
     fun `permanent report rejection releases its retry forever reservation`() {
         val q = OfflineQueue<String>(retryForever = true)
         q.enqueue("report-key", "report")
