@@ -25,6 +25,18 @@ import org.junit.Test
  */
 class AppRepositoryTest {
 
+    @Test
+    fun `queued reports retire permanent refusals but retain temporary failures`() {
+        assertTrue(AppRepository.isTerminalQueuedReport(ObservatoryApi.Result.Ok(201, "{}")))
+        for (status in listOf(400, 403, 409, 422)) {
+            assertTrue(AppRepository.isTerminalQueuedReport(ObservatoryApi.Result.HttpError(status, "{}")))
+        }
+        for (status in listOf(429, 500, 503)) {
+            assertFalse(AppRepository.isTerminalQueuedReport(ObservatoryApi.Result.HttpError(status, "{}")))
+        }
+        assertFalse(AppRepository.isTerminalQueuedReport(ObservatoryApi.Result.TransportFailure))
+    }
+
     private fun tempDir(): File =
         java.nio.file.Files.createTempDirectory("durable-write-test").toFile()
 

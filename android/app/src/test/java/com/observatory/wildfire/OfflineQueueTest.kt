@@ -14,6 +14,18 @@ import org.junit.Test
 class OfflineQueueTest {
 
     @Test
+    fun `permanent report rejection releases its retry forever reservation`() {
+        val q = OfflineQueue<String>(retryForever = true)
+        q.enqueue("report-key", "report")
+        val reserved = q.reserveDue(1, nowMs = 0)
+        val result = ObservatoryApi.Result.HttpError(409, "conflicting report")
+        val retired = reserved.filter { AppRepository.isTerminalQueuedReport(result) }.map { it.key }.toSet()
+        q.commit(nowMs = 0, deliveredKeys = retired)
+        assertEquals(0, q.size())
+        assertTrue(q.reserveDue(1, nowMs = 1_000_000).isEmpty())
+    }
+
+    @Test
     fun `fifo order preserved across reserve and commit`() {
         val q = OfflineQueue<String>(capacity = 5)
         q.enqueue("k1", "a")
