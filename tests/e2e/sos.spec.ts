@@ -68,9 +68,19 @@ test.describe("SOS emergency flow", () => {
   test("no-location SOS exposes all verified direct emergency fallbacks", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "أنا محاصر — نداء استغاثة", exact: true }).click();
-    await expect(page.locator('a[href="tel:14"]')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('a[href="tel:1021"]').last()).toBeVisible();
-    await expect(page.locator('a[href="tel:1070"]').last()).toBeVisible();
+    const modal = page.getByRole("dialog");
+    await expect(modal.getByText("تعذّر تحديد موقعك", { exact: true })).toBeVisible({ timeout: 5000 });
+    const contacts = [
+      ["1021", "الجزائر"], ["1070", "الجزائر"], ["150", "المغرب"],
+      ["198", "تونس"], ["1415", "ليبيا"], ["101", "موريتانيا"],
+    ];
+    // No location means a labelled country choice, never an inferred local line.
+    await expect(modal.locator('a[href^="tel:"]')).toHaveCount(contacts.length);
+    for (const [phone, country] of contacts) {
+      const link = modal.locator(`a[href="tel:${phone}"]`);
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAccessibleName(new RegExp(`${country}.*${phone}`));
+    }
   });
 
   test("national emergency numbers are reachable from the report tab", async ({ page }) => {
