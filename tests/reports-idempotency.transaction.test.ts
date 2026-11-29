@@ -257,7 +257,32 @@ describe("durable report idempotency transaction", () => {
     expect(state.docs.has("reports/legacy-migration-retry")).toBe(false);
   });
 
-  it("keeps duplicate keys private even without reporter contact fields", async () => {
+  it("preserves an existing reporter identity when re-migrating a duplicate key", async () => {
+    state.docs.clear();
+    state.queue = Promise.resolve();
+    const id = "cg-legacy-existing-private-0001";
+    const legacy = report(id, "legacy-existing-private");
+    const identity = {
+      reportId: legacy.id,
+      reporterName: "Existing Reporter",
+      reporterPhone: "+213555000003",
+      reporterBadgeCode: "EXISTING-BADGE",
+      deviceId: "existing-device",
+    };
+    state.docs.set(`reports/${legacy.id}`, legacy);
+    state.docs.set(`reportPrivate/${legacy.id}`, identity);
+    state.docs.set("reports/legacy-existing-private-second", report(id, "legacy-existing-private-second"));
+    const db = createAdminDb() as unknown as import("firebase-admin/firestore").Firestore;
+
+    await migrateLegacyReportRow(db, legacy.id, legacy);
+
+    expect(state.docs.get(`reportPrivate/${legacy.id}`)).toEqual({ ...identity, clientGeneratedId: id });
+    const { clientGeneratedId: _key, ...publicDoc } = legacy;
+    expect(state.docs.get(`reports/${legacy.id}`)).toEqual(publicDoc);
+    expect(state.docs.has(`reportIdempotency/${id}`)).toBe(false);
+  });
+
+  it("keeps duplicate keys private with no pre-existing private document or reporter contact fields", async () => {
     state.docs.clear();
     state.queue = Promise.resolve();
     const id = "cg-legacy-no-contact-0001";
@@ -266,6 +291,7 @@ describe("durable report idempotency transaction", () => {
     const db = createAdminDb() as unknown as import("firebase-admin/firestore").Firestore;
 
     for (const row of rows) {
+      expect(state.docs.has(`reportPrivate/${row.id}`)).toBe(false);
       await migrateLegacyReportRow(db, row.id, row);
       expect(state.docs.get(`reports/${row.id}`)).not.toHaveProperty("clientGeneratedId");
       expect(state.docs.get(`reportPrivate/${row.id}`)).toEqual({ reportId: row.id, clientGeneratedId: id });
@@ -274,6 +300,35 @@ describe("durable report idempotency transaction", () => {
     await expect(saveReportWithIdempotency(report(id, "no-contact-retry"), "retry", () => ""))
       .resolves.toEqual({ status: "integrity_failure" });
     expect([...state.docs.keys()].filter((path) => path.startsWith("reports/"))).toHaveLength(2);
+  });
+
+  it.each([false, true])("preserves existing private fields during legacy backfill (public identity: %s)", async (hasPublicIdentity) => {
+    state.docs.clear();
+    state.queue = Promise.resolve();
+    const id = "cg-legacy-backfill-existing-private-0001";
+    const legacy = report(id, "legacy-backfill-existing-private");
+    const fingerprint = canonicalReportFingerprint(legacy);
+    const identity = {
+      reportId: legacy.id,
+      reporterPhone: "+213555000004",
+      reporterBadgeCode: "BACKFILL-BADGE",
+      deviceId: "backfill-device",
+    };
+    state.docs.set(`reports/${legacy.id}`, {
+      ...legacy, idempotencyFingerprint: fingerprint,
+      ...(hasPublicIdentity ? { reporterName: "Legacy Reporter" } : {}),
+    });
+    state.docs.set(`reportPrivate/${legacy.id}`, identity);
+
+    await expect(saveReportWithIdempotency(report(id, "backfill-existing-private-retry"), fingerprint, canonicalReportFingerprint))
+      .resolves.toMatchObject({ status: "existing", report: { id: legacy.id } });
+
+    expect(state.docs.get(`reportPrivate/${legacy.id}`)).toEqual({
+      ...identity, ...(hasPublicIdentity ? { reporterName: "Legacy Reporter" } : {}),
+    });
+    const { clientGeneratedId: _key, ...publicDoc } = legacy;
+    expect(state.docs.get(`reports/${legacy.id}`)).toEqual({ ...publicDoc, idempotencyFingerprint: fingerprint });
+    expect(state.docs.get(`reportIdempotency/${id}`)).toMatchObject({ reportId: legacy.id, fingerprint });
   });
 
   it("backfills a single legacy key found only in its private shard", async () => {
