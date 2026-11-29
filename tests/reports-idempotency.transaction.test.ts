@@ -55,7 +55,7 @@ function createAdminDb() {
       state.queue = new Promise<void>((resolve) => { release = resolve; });
       await previous;
       try {
-        const writes: Array<{ kind: "create" | "update"; path: string; data: StoredDoc }> = [];
+        const writes: Array<{ kind: "create" | "update" | "set"; path: string; data: StoredDoc }> = [];
         if (state.failNextTransaction) {
           state.failNextTransaction = false;
           throw new Error("simulated transaction failure before commit");
@@ -66,12 +66,13 @@ function createAdminDb() {
               const matches = [...state.docs.entries()]
                 .filter(([path, data]) => path.startsWith(`${ref.collectionName}/`) && data[ref.field!] === ref.value)
                 .slice(0, ref.count ?? 2)
-                .map(([path, data]) => ({ id: path.split("/").at(-1), data: () => data }));
+                .map(([path, data]) => ({ id: path.split("/").at(-1), ref: { path }, data: () => data }));
               return { size: matches.length, empty: matches.length === 0, docs: matches };
             }
             return snapshotFor(ref.path!);
           },
           create: (ref: { path: string }, data: StoredDoc) => writes.push({ kind: "create", path: ref.path, data }),
+          set: (ref: { path: string }, data: StoredDoc) => writes.push({ kind: "set", path: ref.path, data }),
           update: (ref: { path: string }, data: StoredDoc) => writes.push({ kind: "update", path: ref.path, data }),
         };
         const result = await callback(tx);
@@ -165,6 +166,7 @@ describe("durable report idempotency transaction", () => {
     const result = await saveReportWithIdempotency(legacy, canonical(legacy), canonical);
 
     expect(result).toMatchObject({ status: "existing", report: { id: legacy.id } });
+    expect(state.docs.get(`reports/${legacy.id}`)).not.toHaveProperty("clientGeneratedId");
     expect(state.docs.get(`reportIdempotency/${id}`)).toMatchObject({ reportId: legacy.id });
     expect([...state.docs.keys()].filter((path) => path.startsWith("reports/"))).toEqual([`reports/${legacy.id}`]);
   });
@@ -217,6 +219,7 @@ describe("durable report idempotency transaction", () => {
 
     expect(first.status).toBe("existing");
     expect(second.status).toBe("existing");
+    expect(state.docs.get(`reports/${legacy.id}`)).not.toHaveProperty("clientGeneratedId");
     expect(state.docs.get(`reportIdempotency/${id}`)).toMatchObject({ reportId: legacy.id });
     expect([...state.docs.keys()].filter((path) => path.startsWith("reports/"))).toEqual([`reports/${legacy.id}`]);
   });
@@ -266,7 +269,8 @@ describe("durable report idempotency transaction", () => {
     await expect(saveReportWithIdempotency(report(id, "rep-atomic-replacement"), "sha256-different", () => ""))
       .resolves.toMatchObject({ status: "same_id_different_body", report: { id: initial.report.id } });
 
-    expect(state.docs.get(`reports/${original.id}`)).toEqual(original);
+    const { clientGeneratedId: _key, ...publicOriginal } = original;
+    expect(state.docs.get(`reports/${original.id}`)).toEqual(publicOriginal);
     expect(state.docs.has(`reports/rep-atomic-replacement`)).toBe(false);
   });
 

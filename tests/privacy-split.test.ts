@@ -219,6 +219,23 @@ describe("splitReportForPrivacy — S-H1 shard split", () => {
     expect(imageDataUrl).toBe("data:image/jpeg;base64,AAAAJPGDATA");
   });
 
+  it("keeps an identifying idempotency value only in the server-side record", async () => {
+    const clientGeneratedId = "person@example.test";
+    const report = { ...PII_REPORT, clientGeneratedId };
+    const { publicDoc } = splitReportForPrivacy(report);
+    const wire = sanitizePublicReport(report);
+    expect(publicDoc.clientGeneratedId).toBeUndefined();
+    expect(wire.clientGeneratedId).toBeUndefined();
+    expect(wire.reporterPhone).toBeUndefined();
+
+    const fake = makeFakeAdminDb({});
+    state.fake = fake;
+    const saved = await saveReportWithIdempotency(report, "fp-privacy-key", () => "fp-privacy-key");
+    expect(saved.status).toBe("saved");
+    expect(fake.written["reports/rep-privacy-1"].clientGeneratedId).toBeUndefined();
+    expect(fake.written[`reportIdempotency/${clientGeneratedId}`].clientGeneratedId).toBe(clientGeneratedId);
+  });
+
   it("returns no private shard when the reporter submitted zero identity", () => {
     const anonymous = {
       id: "rep-anon", lat: 36.7, lng: 7.5, locationName: "x", wilaya: "y",
@@ -464,6 +481,7 @@ describe("legacy rows — scrub on read + fire-and-forget migration", () => {
     expect(result.status).toBe("ok");
     const row: any = (result as any).reports?.[0];
     expect(row.id).toBe("rep-legacy");
+    expect(row.clientGeneratedId).toBeUndefined();
     expect(row.reporterPhone).toBeUndefined();
     expect(row.reporterName).toBeUndefined();
     expect(row.deviceId).toBeUndefined();
@@ -489,7 +507,11 @@ describe("legacy rows — scrub on read + fire-and-forget migration", () => {
     expect(migrated.data().reporterBadgeCode).toBeUndefined();
     expect(migrated.data().deviceId).toBeUndefined();
     expect(migrated.data().image).toBeUndefined();
+    expect(migrated.data().clientGeneratedId).toBeUndefined();
     expect(migrated.data().hasImage).toBe(true);
+    const idempotency = await db2.collection("reportIdempotency").doc("cg-legacy").get();
+    expect(idempotency.exists).toBe(true);
+    expect(idempotency.data().reportId).toBe("rep-legacy");
   });
 });
 

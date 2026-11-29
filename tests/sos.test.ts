@@ -406,6 +406,17 @@ describe("SOS durable lifecycle mutations", () => {
     expect(dispatch.body.code).toBe("TEAM_ALREADY_DISPATCHED");
   });
 
+  it("refuses a team deactivated after the route lookup", async () => {
+    fsMock.docGet.mockResolvedValueOnce({ teamId: "team-1", active: true, type: "fire", name: "Team", nameAr: "فريق" });
+    fsMock.appendSosDispatch.mockResolvedValueOnce("team_unavailable");
+    const res = await supertest(createApp())
+      .post("/api/sos/sos-deactivation/dispatch")
+      .set("Cookie", `admin_token=${generateAdminToken()}`)
+      .send({ teamId: "team-1" });
+    expect(res.status).toBe(404);
+    expect(res.body.success).toBeUndefined();
+  });
+
   it("404s phantom teams — legacy free-text dispatch was purged (v2.3.0)", async () => {
     const app = createApp();
     const created = await postSos(app).send(validBody());

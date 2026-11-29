@@ -40,7 +40,7 @@ vi.mock("../server/db.js", () => ({
     if (!dbState.result.reports.every(clusterable)) return { status: "error" as const };
     const sanitize = (report: any) => {
       if (!report) return report;
-      const { reporterPhone: _rp, reporterName: _rn, reporterBadgeCode: _rbc, deviceId: _did, image: _img, ...safe } = report;
+      const { reporterPhone: _rp, reporterName: _rn, reporterBadgeCode: _rbc, deviceId: _did, image: _img, clientGeneratedId: _cgid, ...safe } = report;
       if (safe.hasImage === undefined && typeof report.image === "string" && report.image.length > 0) safe.hasImage = true;
       return safe;
     };
@@ -52,7 +52,7 @@ vi.mock("../server/db.js", () => ({
   getReportPrivate: vi.fn(async () => null),
   sanitizePublicReport: (report: any) => {
     if (!report) return report;
-    const { reporterPhone: _rp, reporterName: _rn, reporterBadgeCode: _rbc, deviceId: _did, image: _img, ...safe } = report;
+    const { reporterPhone: _rp, reporterName: _rn, reporterBadgeCode: _rbc, deviceId: _did, image: _img, clientGeneratedId: _cgid, ...safe } = report;
     if (safe.hasImage === undefined && typeof report.image === "string" && report.image.length > 0) safe.hasImage = true;
     return safe;
   },
@@ -127,7 +127,7 @@ describe("reports database result semantics", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(durable.id);
-    expect(res.body.clientGeneratedId).toBe(durable.clientGeneratedId);
+    expect(res.body.clientGeneratedId).toBeUndefined();
   });
 
   it("returns 503 without RAM mutation or broadcast when durable confirmation fails", async () => {

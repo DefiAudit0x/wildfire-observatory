@@ -495,6 +495,18 @@ describe("DELETE /api/teams/:id/members/:memberId — dispatcher removes a membe
     expect(blocked.body.blockedPrincipal).toBe(true);
     expect(atomicMock.setPrincipalBlocked).toHaveBeenCalledWith("team-a1", "principal-abc123", true);
 
+    atomicMock.setPrincipalBlocked.mockResolvedValueOnce("unavailable" as any);
+    const partial = await supertest(app).delete(`/api/teams/team-a1/members/${memberId}`).set(adminAuth()).set(nextIp()).send({ blockPrincipal: true });
+    expect(partial.status).toBe(503);
+    expect(partial.body).toMatchObject({
+      code: "PRINCIPAL_BLOCK_INCOMPLETE",
+      ok: false,
+      tokenRevoked: true,
+      gpsPurged: true,
+      blockedPrincipal: false,
+      principal: "principal-abc123",
+    });
+
     // foreign member (different team) → 404, nothing written
     fsMock.docGet.mockImplementation(async (collection: string) => {
       if (collection === "teamMembers") return { ...memberFixture(memberId), teamId: "team-OTHER" };

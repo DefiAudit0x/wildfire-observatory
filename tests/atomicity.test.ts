@@ -372,6 +372,7 @@ describe("ARC-R4 — dispatch idempotency under same-team/same-SOS re-entry", ()
   function seed(kind: "en_route" | "on_scene" | "cleared" | "other-sos") {
     state.docs.clear();
     state.queue = Promise.resolve();
+    state.docs.set("teams/team-r4", { teamId: "team-r4", active: true });
     state.docs.set("trappedSos/sos-r4", { id: "sos-r4", status: "active", dispatchedTeams: [sosRow("first")] });
     state.docs.set("teamMissions/team-r4", {
       teamId: "team-r4",
@@ -604,6 +605,7 @@ describe("B4 — resolveSosAtomically: resolve + mission clear in ONE transactio
     // dispatch committing in between. Both are transactions on the same queue
     // now — dispatch first, resolve second reads the fresh mission and clears it.
     seedResolve();
+    state.docs.set("teams/team-b4c", { teamId: "team-b4c", active: true });
     const dispatch = appendSosDispatch("sos-b4", { teamId: "team-b4c", teamNameAr: "ج", teamNameFr: "C", type: "volunteers", dispatchedAt: new Date().toISOString(), status: "en_route", notes: "" }, "team-b4c");
     const resolve = resolveSosAtomically("sos-b4");
     const [dispatchResult] = await Promise.all([dispatch, resolve]);
@@ -758,6 +760,7 @@ describe("Phase 3 — appendSosDispatch writes arrival-target coordinates", () =
   function seedFresh(sos: Record<string, any>) {
     state.docs.clear();
     state.queue = Promise.resolve();
+    state.docs.set("teams/team-p3", { teamId: "team-p3", active: true });
     state.docs.set("trappedSos/sos-p3", { id: "sos-p3", status: "active", ...sos });
     // no mission doc yet — a genuine first dispatch
   }

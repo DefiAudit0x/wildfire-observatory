@@ -16,12 +16,7 @@ vi.mock("../server/db.js", async (importOriginal) => ({
   getPublicReportsWire: vi.fn(async () => ({ status: "ok", reports: mockReports.list })),
   getReportImageDataUrl: vi.fn(async () => null),
   getReportPrivate: vi.fn(async () => null),
-  sanitizePublicReport: (report: any) => {
-    if (!report) return report;
-    const { reporterPhone: _rp, reporterName: _rn, reporterBadgeCode: _rbc, deviceId: _did, image: _img, ...safe } = report;
-    if (safe.hasImage === undefined && typeof report.image === "string" && report.image.length > 0) safe.hasImage = true;
-    return safe;
-  },
+  sanitizePublicReport: (await importOriginal<typeof import("../server/db.js")>()).sanitizePublicReport,
   seedReportsToFirestore: vi.fn(async () => true),
   lookupReportIdempotency: vi.fn(async (id: string) => {
     const entry = mockReports.idempotency.get(id);
@@ -63,6 +58,10 @@ vi.mock("../server/email.js", () => ({
   sendFireAlert: emailSpy.sendFireAlert,
 }));
 
+const broadcasts = vi.hoisted(() => ({ mesh: vi.fn(), live: vi.fn() }));
+vi.mock("../server/mesh.js", () => ({ meshHub: { broadcast: broadcasts.mesh } }));
+vi.mock("../server/live.js", () => ({ liveHub: { broadcast: broadcasts.live } }));
+
 const { default: reportsRouter } = await import("../server/routes/reports.js");
 
 function createApp() {
@@ -100,6 +99,8 @@ function baseReport() {
 describe("POST /api/reports — badge trust hardening", () => {
   beforeEach(() => {
     mockDocs.clear();
+    broadcasts.mesh.mockClear();
+    broadcasts.live.mockClear();
     mockReports.list.length = 0;
     mockReports.idempotency.clear();
   });
@@ -255,6 +256,19 @@ describe("POST /api/reports — badge trust hardening", () => {
     expect(res.body.reporterName).toBeUndefined();
     expect(res.body.reporterBadgeCode).toBeUndefined();
     expect(res.body.deviceId).toBeUndefined();
+    expect(res.status).toBe(200);
+    expect(res.body.clientGeneratedId).toBeUndefined();
+    expect(mockDocs.get(`reports/${res.body.id}`)?.clientGeneratedId).toBeUndefined();
+    expect(broadcasts.mesh).toHaveBeenCalledWith({ type: "report:new", report: res.body });
+    expect(broadcasts.live).toHaveBeenCalledWith("report:new", { report: res.body });
+  });
+
+  it("accepts only opaque client idempotency values, not phone numbers or email addresses", async () => {
+    const app = createApp();
+    const email = await supertest(app).post("/api/reports").send({ ...baseReport(), clientGeneratedId: "person@example.test" });
+    const phone = await supertest(app).post("/api/reports").send({ ...baseReport(), clientGeneratedId: "213661234567" });
+    expect(email.status).toBe(400);
+    expect(phone.status).toBe(400);
   });
 
   it("rejects coordinates outside the North Africa geofence", async () => {
