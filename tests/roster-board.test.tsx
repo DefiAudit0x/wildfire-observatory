@@ -1136,3 +1136,38 @@ describe("RosterBoard logout timeout (CodeRabbit PR #215, R2-#4)", () => {
     }
   });
 });
+
+describe("round2 F029: acknowledged saves supersede older roster loads", () => {
+  it("ignores a returning day-A GET after its save is acknowledged", async () => {
+    const dayA = todayISO();
+    const response = (label: string, date = dayA) => new Response(JSON.stringify({ unitId: "unit-dz16", date,
+      posts: [{ id: "p1", labelAr: label, status: "active", personnel: [] }], saved: true }), { status: 200 });
+    let releaseSave!: (r: Response) => void;
+    let releaseLoad!: (r: Response) => void;
+    let loadsA = 0;
+    const save = new Promise<Response>((resolve) => { releaseSave = resolve; });
+    const load = new Promise<Response>((resolve) => { releaseLoad = resolve; });
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      const url = String(input);
+      if (!url.includes("/api/roster/")) return new Response(JSON.stringify({ users: [] }), { status: 200 });
+      if (init?.method === "PUT") return save;
+      if (url.includes(dayA)) { if (++loadsA > 1) return load; return response("منصب قديم"); }
+      const date = url.split("/api/roster/")[1].split("?")[0];
+      return response("اليوم التالي", date);
+    }));
+    render(<RosterBoard lang="ar" />);
+    await waitFor(() => expect(screen.getByText("منصب قديم")).toBeTruthy());
+    fireEvent.click(screen.getByText("حفظ جدول اليوم"));
+    fireEvent.click(screen.getByTitle("اليوم التالي"));
+    await waitFor(() => expect(screen.getByText("اليوم التالي")).toBeTruthy());
+    fireEvent.click(screen.getByTitle("اليوم السابق"));
+    await waitFor(() => expect(loadsA).toBe(2));
+    releaseSave(response("منصب محفوظ"));
+    await waitFor(() => expect(screen.getByText("منصب محفوظ")).toBeTruthy());
+    releaseLoad(response("منصب قديم"));
+    await waitFor(() => expect(screen.getByText("حفظ جدول اليوم").closest("button")).toBeEnabled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText("منصب قديم")).toBeNull();
+    expect(screen.getByText("منصب محفوظ")).toBeTruthy();
+  });
+});

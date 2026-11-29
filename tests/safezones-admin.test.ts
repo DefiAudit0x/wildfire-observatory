@@ -107,3 +107,14 @@ describe("safe-zones admin endpoint (Fix 26 — SZM-1)", () => {
     expect(admin.body.find((z: { id: string }) => z.id === "zone-b").isActive).toBe(false);
   });
 });
+
+  it("round2 F022: activity-only update preserves a concurrently moved destination", async () => {
+    const moved = { ...zoneA, lat: 37.2, lng: 8.1, nameFr: "Moved centre", capacity: 900 };
+    const stored = { ...moved };
+    fsMock.docUpdate.mockImplementation(async (_c, _id, update) => { Object.assign(stored, update); return true; });
+    const response = await supertest(createApp()).put("/api/safezones/zone-a")
+      .set("Authorization", `Bearer ${generateAdminToken()}`).send({ isActive: false });
+    expect(response.status).toBe(200);
+    expect(stored).toEqual({ ...moved, isActive: false, updatedAt: expect.any(String) });
+    expect(fsMock.docUpdate).toHaveBeenLastCalledWith("safeZones", "zone-a", { isActive: false, updatedAt: expect.any(String) });
+  });

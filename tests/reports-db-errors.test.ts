@@ -4,9 +4,12 @@ import supertest from "supertest";
 import { describe, expect, it, vi } from "vitest";
 
 const dbState = vi.hoisted(() => ({
-  result: { status: "empty" as "empty" | "ok" | "error", reports: [] as any[] },
+  result: { status: "empty" as "empty" | "ok" | "error" | "no-db", reports: [] as any[] },
   confirmation: { status: "no_db" as "no_db" | "error" },
 }));
+// Mirror getPublicReportsWire's documented generation cache: repeated page
+// reads return the same sanitized array until the database result changes.
+const wireCache = vi.hoisted(() => new WeakMap<object, { status: "ok"; reports: Record<string, unknown>[] }>());
 const meshBroadcast = vi.hoisted(() => vi.fn());
 
 vi.mock("../server/mesh.js", () => ({
@@ -20,6 +23,8 @@ vi.mock("../server/db.js", () => ({
   // still exercises the route's honest-failure semantics.
   getPublicReportsWire: vi.fn(async () => {
     if (dbState.result.status !== "ok") return dbState.result;
+    const cached = wireCache.get(dbState.result);
+    if (cached) return cached;
     const clusterable = (r: any) =>
       Boolean(r) && typeof r.id === "string" && r.id.length > 0 &&
       Number.isFinite(r.lat) && r.lat >= -90 && r.lat <= 90 &&
@@ -35,7 +40,9 @@ vi.mock("../server/db.js", () => ({
       if (safe.hasImage === undefined && typeof report.image === "string" && report.image.length > 0) safe.hasImage = true;
       return safe;
     };
-    return { status: "ok" as const, reports: dbState.result.reports.map(sanitize) };
+    const wire = { status: "ok" as const, reports: dbState.result.reports.map(sanitize) };
+    wireCache.set(dbState.result, wire);
+    return wire;
   }),
   getReportImageDataUrl: vi.fn(async () => null),
   getReportPrivate: vi.fn(async () => null),
@@ -68,6 +75,14 @@ function createApp() {
 }
 
 describe("reports database result semantics", () => {
+  it("round2 F011: no database is unavailable, distinct from an empty collection", async () => {
+    dbState.result = { status: "no-db", reports: [] };
+    expect((await supertest(createApp()).get("/api/reports")).status).toBe(503);
+    dbState.result = { status: "empty", reports: [] };
+    const healthy = await supertest(createApp()).get("/api/reports");
+    expect(healthy.status).toBe(200);
+    expect(healthy.body).toEqual([]);
+  });
   it("returns 503 instead of silently serving memory data when Firestore fails", async () => {
     dbState.result = { status: "error", reports: [] };
     const res = await supertest(createApp()).get("/api/reports");
@@ -151,5 +166,38 @@ describe("reports database result semantics", () => {
     expect(res.body.error).toContain("not found");
     expect(meshBroadcast).not.toHaveBeenCalled();
     dbState.confirmation = { status: "no_db" };
+  });
+});
+
+
+describe("round2 F016: bounded native report pages", () => {
+  const report = { id: "page-report", lat: 36.8, lng: 7.5, severity: "medium", status: "pending", timestamp: "2026-11-29T00:00:00Z", consensusCount: 0 };
+  it("transfers all 5000 reports in pages below the native response ceiling", async () => {
+    dbState.result = { status: "ok", reports: Array.from({ length: 5000 }, (_, i) => ({ ...report, id: `report-${i}`, description: "حريق".repeat(500) })) };
+    const ids: string[] = []; let next: number | null = 0; let snapshot = "";
+    while (next !== null) {
+      const res = await supertest(createApp()).get(`/api/reports?page=${next}${snapshot ? `&snapshot=${snapshot}` : ""}`);
+      expect(res.status).toBe(200);
+      expect(Buffer.byteLength(res.text)).toBeLessThan(1024 * 1024);
+      expect(res.body.reports.length).toBeGreaterThan(0);
+      ids.push(...res.body.reports.map((r: { id: string }) => r.id));
+      snapshot = res.body.snapshot;
+      next = res.body.nextOffset;
+    }
+    expect(ids).toEqual(dbState.result.reports.map((r: { id: string }) => r.id));
+  });
+  it("keeps the browser array contract and refuses mixed snapshot pages", async () => {
+    dbState.result = { status: "ok", reports: [report] };
+    expect((await supertest(createApp()).get('/api/reports')).body).toHaveLength(1);
+    const first = await supertest(createApp()).get('/api/reports?page=0');
+    expect(first.body.nextOffset).toBeNull();
+    dbState.result = { status: "ok", reports: [{ ...report, id: "replacement" }] };
+    expect((await supertest(createApp()).get(`/api/reports?page=1&snapshot=${first.body.snapshot}`)).status).toBe(409);
+  });
+  it("returns an honest empty page and rejects invalid offsets", async () => {
+    dbState.result = { status: "empty", reports: [] };
+    const empty = await supertest(createApp()).get('/api/reports?page=0');
+    expect(empty.body).toMatchObject({ reports: [], nextOffset: null });
+    for (const page of ['-1', 'NaN', '5001']) expect((await supertest(createApp()).get(`/api/reports?page=${page}`)).status).toBe(400);
   });
 });

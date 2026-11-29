@@ -15,6 +15,7 @@ const fetchMock = vi.fn(async (url: string) => {
   return {
     ok: true,
     status: 200,
+    headers: new Headers(),
     json: async () => (isList ? [] : {}),
     text: async () => "",
   };

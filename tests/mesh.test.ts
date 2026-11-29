@@ -83,7 +83,7 @@ describe("mesh hub", () => {
     clients.push(nodeC);
 
     const [joinedMessage] = await Promise.all([joinedA, joinedB]);
-    expect(joinedMessage.node).toEqual(expect.objectContaining({ id: "node-C" }));
+    expect(joinedMessage.node).toEqual(expect.objectContaining({ id: "node-C", label: "node-node-C", lastSeen: expect.any(Number) }));
     expect(joinedMessage.nodeCount).toBe(3);
 
     // Leave exactly the beforeAll pair behind for the later cases.

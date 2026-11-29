@@ -119,6 +119,23 @@ async function mount() {
 }
 
 describe("observatory poll — dataset commits and failure isolation", () => {
+  it("round2 F010: incomplete SOS fallback preserves calls and freshness until recovery", async () => {
+    installFetch(fullRouter());
+    const { result } = await mount();
+    await waitFor(() => expect(result.current.sosCalls).toHaveLength(1));
+    const success = result.current.datasetHealth.sos.lastSuccess;
+    const healthy = fullRouter();
+    installFetch((url, init) => url.includes("/api/sos")
+      ? new Response("[]", { status: 200, headers: { "X-SOS-Source": "memory_fallback" } }) : healthy(url, init));
+    const outcome = await act(() => result.current.fetchData());
+    expect(outcome.allOk).toBe(false);
+    expect(result.current.sosCalls.map((s) => s.id)).toEqual(["sos-1"]);
+    expect(result.current.datasetHealth.sos).toMatchObject({ lastSuccess: success, lastAttemptOk: false, lastFailureReason: "http" });
+    installFetch(fullRouter({ sos: [] }));
+    await act(() => result.current.fetchData());
+    expect(result.current.sosCalls).toEqual([]);
+    expect(result.current.datasetHealth.sos.lastAttemptOk).toBe(true);
+  });
   it("commits all five datasets in parallel and reports a full refresh", async () => {
     installFetch(fullRouter());
     const { result } = await mount();
@@ -352,6 +369,13 @@ describe("observatory poll — StrictMode replay (Fix 29 POLL-1)", () => {
 });
 
 describe("mesh sync — gossip admission and consensus protocol", () => {
+  it("round2 F008: admits hub-stripped wire reports with no authoritative trust fields", async () => {
+    installFetch(fullRouter());
+    const { result } = await mount();
+    const { status: _status, consensusCount: _count, ...wire } = validReport("hub-stripped");
+    emitMessage({ type: "report:new", report: wire, ts: 55 });
+    expect(result.current.reports.find((r) => r.id === "hub-stripped")).toMatchObject({ status: "pending", consensusCount: 0, origin: "mesh" });
+  });
   it("admits a valid gossip report and dedupes by report id — forced honest pending + mesh origin (v2.15.0)", async () => {
     installFetch(fullRouter());
     const { result } = await mount();
