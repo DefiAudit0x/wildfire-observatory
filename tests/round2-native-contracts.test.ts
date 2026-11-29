@@ -8,6 +8,36 @@ const source = (name: string) => readFileSync(resolve(process.env.ROUND2_SOURCE_
   `android/app/src/main/java/com/observatory/wildfire/${name}.kt`), "utf8");
 
 describe("round2 native reliability wiring", () => {
+  it("CR2-01: timeouts stay queued without being presented as permanent refusals", () => {
+    const repository = source("AppRepository");
+    const predicate = repository.match(/internal fun isTerminalQueuedReport[^\n]*\n([^\n]+)/)?.[1] ?? "";
+    expect(predicate).toContain("result.status != 408");
+    const drain = repository.slice(repository.indexOf("for (e in reservedR)"), repository.indexOf("for (e in reservedS)"));
+    expect(drain).toMatch(/if \(result is ObservatoryApi.Result.HttpError && result.status != 408 && SendPolicy.isPermanentRejection\(result.status\)\)/);
+  });
+  it("CR2-02a/CR2-03: fixes and timer renders compose location and connectivity text", () => {
+    const map = source("MapFragment");
+    const onFix = map.slice(map.indexOf("private fun onFix"), map.indexOf("private fun updateUserMarkerRotation"));
+    expect(onFix).toContain("freshLocationStatus = getString(R.string.map_status_wilaya_fmt, accText, wilayaAr)");
+    expect(onFix).toContain("renderStatus(app.repository.state.value");
+    const render = map.slice(map.indexOf("private fun render(snap:"), map.indexOf("private fun renderThreats"));
+    expect(render).toContain("renderStatus(snap, now)");
+    expect(render).toContain("hasFreshOrigin(now)");
+    expect(render).toContain("getString(R.string.gps_stale_fmt");
+    expect(render).toContain("getString(R.string.map_status_offline_fmt");
+    expect(render).toContain('listOfNotNull(locationStatus, syncStatus).joinToString(" — ")');
+  });
+  it("CR2-02b: current markers keep identity and removed markers close their windows", () => {
+    const map = source("MapFragment");
+    const threats = map.slice(map.indexOf("private fun renderThreats"), map.indexOf("// ---------- Route alternatives"));
+    expect(threats.match(/threatMarkers.getOrPut\(key\)/g)).toHaveLength(4);
+    expect(threats).toContain("ProximityLogic.isFresh(h.scanTimeMs, now)");
+    expect(threats).toContain("ProximityLogic.isFresh(r.timestampMs, now)");
+    expect(threats).toContain("ProximityLogic.isFresh(m.tsMs, now)");
+    expect(threats).toContain("for (key in threatMarkers.keys.filter { it !in currentKeys })");
+    expect(threats).toContain("val marker = threatMarkers.remove(key) ?: continue");
+    expect(threats).toContain("if (marker.isInfoWindowShown) marker.closeInfoWindow()");
+  });
   it("CR-01: report drain retires permanent refusals while SOS still retries them", () => {
     const repository = source("AppRepository");
     const reports = repository.slice(repository.indexOf("for (e in reservedR)"), repository.indexOf("for (e in reservedS)"));
