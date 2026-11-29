@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { getDb, isAdminDb } from "./firebase.js";
 import { runClustering } from "./geo.js";
 import logger from "./logger.js";
+import { canonicalReportFingerprint, type ReportFingerprintInput } from "./reportFingerprint.js";
 
 async function loadClientSdk() {
   return import("firebase/firestore");
@@ -132,33 +133,40 @@ export type ReportsDbResult =
 const REPORTS_READ_CAP = 5000;
 const READ_PAGE_SIZE = 999;
 
-async function migrateLegacyReportRow(
+export async function migrateLegacyReportRow(
   db: import("firebase-admin/firestore").Firestore,
   id: string,
-  legacy: Record<string, unknown>
+  legacy: Record<string, unknown>,
+  canonicalizeLegacyReport: (legacyReport: ReportFingerprintInput) => string = canonicalReportFingerprint,
 ): Promise<void> {
   try {
     const migrated = await db.runTransaction(async (tx) => {
       const reportRef = db.collection("reports").doc(id);
-      const current = await tx.get(reportRef);
       const clientGeneratedId = typeof legacy.clientGeneratedId === "string" ? legacy.clientGeneratedId : "";
       const idempotencyRef = clientGeneratedId
         ? db.collection(REPORT_IDEMPOTENCY_COLLECTION).doc(clientGeneratedId)
         : null;
       const idempotencySnapshot = idempotencyRef ? await tx.get(idempotencyRef) : null;
+      if (idempotencyRef && !idempotencySnapshot?.exists) {
+        const legacyMatches = await tx.get(
+          db.collection("reports").where("clientGeneratedId", "==", clientGeneratedId).limit(2),
+        );
+        if (legacyMatches.size > 1) return false;
+      }
       // Compare every field we would replace, including moderation and identity.
-      // Firestore retries this read if a concurrent mutation wins before commit.
+      // Keep this last read adjacent to the writes; Firestore retries concurrent mutations.
+      const current = await tx.get(reportRef);
       if (!current.exists || !isDeepStrictEqual(current.data(), legacy)) return false;
       const { publicDoc, privateDoc, imageDataUrl } = splitReportForPrivacy({ id, ...legacy });
       if (idempotencyRef && !idempotencySnapshot?.exists) {
         const fingerprint = typeof legacy.idempotencyFingerprint === "string"
-          ? { fingerprint: legacy.idempotencyFingerprint }
-          : {};
+          ? legacy.idempotencyFingerprint
+          : canonicalizeLegacyReport({ id, ...legacy } as unknown as ReportFingerprintInput);
         tx.create(idempotencyRef, {
           reportId: id,
           clientGeneratedId,
           createdAt: typeof legacy.timestamp === "string" ? legacy.timestamp : new Date().toISOString(),
-          ...fingerprint,
+          fingerprint,
         });
       }
       if (privateDoc) tx.set(db.collection(REPORT_PRIVATE_COLLECTION).doc(id), privateDoc);
@@ -206,7 +214,7 @@ export async function getReportsDbResult(): Promise<ReportsDbResult> {
             // Fire-and-forget: legacy rows carry PII/image inline; rewrite
             // them into the split shards so direct client-SDK reads of
             // reports/{id} stop exposing identities after this first read.
-            void migrateLegacyReportRow(db, d.id, raw);
+            void migrateLegacyReportRow(db, d.id, raw, canonicalReportFingerprint);
           }
           return { id: d.id, ...doc } as any;
         });
