@@ -96,7 +96,10 @@ function generalLimiterKey(req: express.Request): string {
 function isReportImageRequest(req: express.Request): boolean {
   return req.method === "GET" && /^\/api\/reports\/[^/]+\/image\/?$/.test(req.path);
 }
-const generalLimiter = rateLimit({ windowMs: 60 * 1000, max: config.generalLimitMax, standardHeaders: true, legacyHeaders: false, keyGenerator: generalLimiterKey, message: { error: "Too many requests, please try again later." }, skip: (req) => !req.path.startsWith("/api") || isReportImageRequest(req) });
+function isReportPageRequest(req: express.Request): boolean {
+  return req.method === "GET" && /^\/api\/reports\/?$/.test(req.path) && req.query.page !== undefined;
+}
+const generalLimiter = rateLimit({ windowMs: 60 * 1000, max: config.generalLimitMax, standardHeaders: true, legacyHeaders: false, keyGenerator: generalLimiterKey, message: { error: "Too many requests, please try again later." }, skip: (req) => !req.path.startsWith("/api") || isReportImageRequest(req) || isReportPageRequest(req) });
 // ARC-L02 fix: the `//`-prefix normalization used to run AFTER generalLimiter,
 // so a request to "//api/health" skipped the general rate limit entirely (its
 // path did not start with "/api" yet) and was then normalized into a real API

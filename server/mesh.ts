@@ -145,8 +145,7 @@ class MeshHub {
         if (ws.readyState !== WebSocket.OPEN) return;
         const now = Date.now();
         if (now >= messageWindow.expiresAt) messageWindow = { count: 0, expiresAt: now + MESSAGE_WINDOW_MS };
-        if (now >= this.messageWindow.expiresAt) this.messageWindow = { count: 0, expiresAt: now + MESSAGE_WINDOW_MS };
-        if (++messageWindow.count > MAX_MESSAGES_PER_PEER || ++this.messageWindow.count > MAX_MESSAGES_TOTAL) {
+        if (++messageWindow.count > MAX_MESSAGES_PER_PEER) {
           ws.terminate();
           return;
         }
@@ -228,6 +227,12 @@ class MeshHub {
 
           if (!nodeId) {
             this.send(ws, { type: "error", message: "Send hello first" });
+            return;
+          }
+
+          if (now >= this.messageWindow.expiresAt) this.messageWindow = { count: 0, expiresAt: now + MESSAGE_WINDOW_MS };
+          if (++this.messageWindow.count > MAX_MESSAGES_TOTAL) {
+            ws.terminate();
             return;
           }
 
