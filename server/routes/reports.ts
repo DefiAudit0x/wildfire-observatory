@@ -176,7 +176,7 @@ const createReportSchema = z.object({
   reporterType: z.enum(["citizen", "volunteer", "official"]).default("citizen"),
   reporterBadgeCode: z.string().trim().max(64).optional(),
   deviceId: z.string().max(128).optional(),
-  clientGeneratedId: z.string().min(8).max(64),
+  clientGeneratedId: z.string().regex(/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_-]{8,64}$/),
   image: z
     .string()
     .max(500000, "Image must be under 500KB")
@@ -382,7 +382,8 @@ router.post("/", reportLimiter, upload.single("image"), async (req: Request, res
       return;
     }
     if (lookup.status === "found") {
-      if (lookup.fingerprint !== requestFingerprint) {
+      const storedFingerprint = lookup.fingerprint || canonicalReportFingerprint(lookup.report);
+      if (storedFingerprint !== requestFingerprint) {
         res.status(409).json({
           code: "IDEMPOTENCY_KEY_REUSE",
           error: "clientGeneratedId is already bound to a different report",
@@ -404,7 +405,7 @@ router.post("/", reportLimiter, upload.single("image"), async (req: Request, res
       }
       await current.promise;
       const completed = await lookupReportIdempotency(clientGeneratedId);
-      if (completed.status === "found" && completed.fingerprint === requestFingerprint) {
+      if (completed.status === "found" && (completed.fingerprint || canonicalReportFingerprint(completed.report)) === requestFingerprint) {
         res.json(sanitizePublicReport(completed.report));
       } else {
         res.status(503).json({

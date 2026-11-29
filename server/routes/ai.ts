@@ -36,7 +36,7 @@ export function sanitizeForPrompt(value: string | undefined, maxLength: number):
     .normalize("NFKC")
     .replace(/[\u200B-\u200D\uFEFF\u202A-\u202E\u2066-\u2069]/g, "");
   if (PROMPT_INJECTION_PATTERNS.test(raw)) {
-    logger.warn({ input: raw.slice(0, 120) }, "Prompt injection pattern detected");
+    logger.warn({ category: "prompt_injection" }, "Prompt injection pattern detected");
   }
   let cleaned = raw
     .replace(/[\u0300-\u036F]/gu, "")
@@ -45,7 +45,7 @@ export function sanitizeForPrompt(value: string | undefined, maxLength: number):
     .slice(0, maxLength)
     .trim();
 if (/[A-Za-z0-9+/]{20,}={0,2}/.test(cleaned)) {
-    logger.warn({ input: cleaned.slice(0, 120) }, "Obfuscated (base64-like) input attempt");
+    logger.warn({ category: "obfuscated_input" }, "Obfuscated (base64-like) input attempt");
     cleaned = "[بيانات المستخدم]";
   }
   return cleaned;

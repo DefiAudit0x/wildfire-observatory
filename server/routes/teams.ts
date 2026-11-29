@@ -955,6 +955,18 @@ router.delete("/:id/members/:memberId", requireAdmin, async (req: Request, res: 
   if (blockRequested) {
     const blockResult = await setPrincipalBlocked(teamId, principal, true);
     blockedPrincipal = blockResult === "blocked";
+    if (!blockedPrincipal) {
+      logger.warn({ memberId, teamId, tokenGen: removed.tokenGen, blockResult }, "Member removal committed; principal block incomplete");
+      res.status(503).json({
+        code: "PRINCIPAL_BLOCK_INCOMPLETE",
+        ok: false,
+        tokenRevoked: true,
+        gpsPurged: true,
+        blockedPrincipal: false,
+        principal,
+      });
+      return;
+    }
   }
   logger.info({ memberId, teamId, tokenGen: removed.tokenGen, blockedPrincipal }, "Team member removed by dispatcher (atomic)");
   res.json({ ok: true, tokenRevoked: true, gpsPurged: true, blockedPrincipal });
