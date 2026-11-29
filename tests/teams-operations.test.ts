@@ -40,6 +40,7 @@ const atomicMock = vi.hoisted(() => ({
   setMissionPhaseAtomically: vi.fn(async (..._a: any[]) => ({ status: "updated", mission: { sosId: "sos-1", phase: "on_scene" } }) as any),
   clearTeamMissionAtomically: vi.fn(async (..._a: any[]) => ({ status: "cleared", mission: {} }) as any),
   setPrincipalBlocked: vi.fn(async (..._a: any[]) => "blocked" as any),
+  recordPendingPrincipalBlock: vi.fn(async (_teamId: string, _principal: string): Promise<"recorded"> => "recorded"),
   rotateTeamJoinCodeAtomically: vi.fn(async (..._a: any[]) => "rotated" as any),
 }));
 
@@ -92,6 +93,7 @@ beforeEach(() => {
   atomicMock.rotateTeamJoinCodeAtomically.mockReset().mockResolvedValue("rotated");
   atomicMock.clearTeamMissionAtomically.mockReset().mockResolvedValue({ status: "cleared", mission: {} });
   atomicMock.setPrincipalBlocked.mockReset().mockResolvedValue("blocked");
+  atomicMock.recordPendingPrincipalBlock.mockReset().mockResolvedValue("recorded");
 });
 
 function heartbeatableMocks(memberId: string) {
@@ -460,6 +462,55 @@ describe("POST /api/teams — team registration", () => {
 });
 
 describe("DELETE /api/teams/:id/members/:memberId — dispatcher removes a member", () => {
+  it("persists an incomplete block in the roster and clears it after retry", async () => {
+    const memberId = "tm-abcdef0123456789";
+    const principal = "principal-roundtrip";
+    const team: Record<string, any> = {
+      teamId: "team-a1", name: "Unité 1", nameAr: "وحدة 1", type: "volunteers", active: true,
+      pendingPrincipalBlocks: [], blockedPrincipals: [],
+    };
+    const member = { ...memberFixture(memberId), principal, active: true };
+    fsMock.collectionGet.mockImplementation(async (collection: string) => {
+      if (collection === "teams") return [team];
+      if (collection === "teamMembers") return [member];
+      return [];
+    });
+    fsMock.docGet.mockImplementation(async (collection: string) => {
+      if (collection === "teams") return team;
+      if (collection === "teamMembers") return member;
+      return null;
+    });
+    atomicMock.setPrincipalBlocked.mockResolvedValueOnce("unavailable" as any).mockImplementation(async (_teamId, value, blocked) => {
+      if (blocked) {
+        team.blockedPrincipals.push(value);
+        team.pendingPrincipalBlocks = team.pendingPrincipalBlocks.filter((item: string) => item !== value);
+        return "blocked" as any;
+      }
+      return "unblocked" as any;
+    });
+    atomicMock.recordPendingPrincipalBlock.mockImplementation(async (_teamId, value) => {
+      if (!team.pendingPrincipalBlocks.includes(value)) team.pendingPrincipalBlocks.push(value);
+      return "recorded";
+    });
+
+    const app = createApp();
+    const removed = await supertest(app)
+      .delete(`/api/teams/team-a1/members/${memberId}`)
+      .set(adminAuth()).set(nextIp()).send({ blockPrincipal: true });
+    expect(removed.status).toBe(503);
+    expect(removed.body).toMatchObject({ code: "PRINCIPAL_BLOCK_INCOMPLETE", principal });
+
+    const afterRemoval = await supertest(app).get("/api/teams").set(adminAuth()).set(nextIp());
+    expect(afterRemoval.body[0].pendingPrincipalBlocks).toEqual([principal]);
+
+    const retry = await supertest(app)
+      .post("/api/teams/team-a1/block-principal")
+      .set(adminAuth()).set(nextIp()).send({ principal, blocked: true });
+    expect(retry.status).toBe(200);
+    const afterRetry = await supertest(app).get("/api/teams").set(adminAuth()).set(nextIp());
+    expect(afterRetry.body[0].pendingPrincipalBlocks).toEqual([]);
+  });
+
   it("deactivates the member, drops the live position, and 404s foreign members", async () => {
     const memberId = "tm-abcdef0123456789"; // must match the server's tm-<16hex> shape
     heartbeatableMocks(memberId);
@@ -506,6 +557,7 @@ describe("DELETE /api/teams/:id/members/:memberId — dispatcher removes a membe
       blockedPrincipal: false,
       principal: "principal-abc123",
     });
+    expect(atomicMock.recordPendingPrincipalBlock).toHaveBeenCalledWith("team-a1", "principal-abc123");
 
     // foreign member (different team) → 404, nothing written
     fsMock.docGet.mockImplementation(async (collection: string) => {
@@ -528,7 +580,7 @@ describe("GET /api/teams — command-center roster", () => {
     fsMock.collectionGet.mockImplementation(async (collection: string) => {
       if (collection === "teams")
         return [
-          { teamId: "team-a1", name: "Unité 1", nameAr: "وحدة 1", type: "protection_civile", active: true },
+          { teamId: "team-a1", name: "Unité 1", nameAr: "وحدة 1", type: "protection_civile", active: true, pendingPrincipalBlocks: ["principal-retry"] },
           { teamId: "team-dead", name: "Gone", nameAr: "منحل", type: "volunteers", active: false },
         ];
       if (collection === "teamMembers")
@@ -559,6 +611,7 @@ describe("GET /api/teams — command-center roster", () => {
     expect(teams).toHaveLength(1); // deactivated team hidden
     const team = teams[0];
     expect(team.teamId).toBe("team-a1");
+    expect(team.pendingPrincipalBlocks).toEqual(["principal-retry"]);
     expect(team.members).toHaveLength(1); // quitter filtered out
     const member = team.members[0];
     expect(member.online).toBe(true);
