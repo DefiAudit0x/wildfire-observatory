@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import logger from "../logger.js";
 import { collectionGet, docGet, docSet, docUpdate, docDelete, docDeleteFields, incrementDocField, invalidateCollectionCache, invalidateDocCache, removeTeamMemberAtomically } from "../fs.js";
-import { joinTeamAtomically, rotateTeamJoinCodeAtomically, setMissionPhaseAtomically, clearTeamMissionAtomically, setPrincipalBlocked, deactivateTeamMemberIfGeneration } from "../atomic.js";
+import { joinTeamAtomically, rotateTeamJoinCodeAtomically, setMissionPhaseAtomically, clearTeamMissionAtomically, setPrincipalBlocked, recordPendingPrincipalBlock, deactivateTeamMemberIfGeneration } from "../atomic.js";
 import { requireAdmin } from "../middleware.js";
 import { getPublicPrincipal, issuePublicPrincipal, renewPublicPrincipal } from "../public-principal.js";
 import { createTeamMemberToken, isTokenGenerationStale, teamTokenFromRequest } from "../teamAuth.js";
@@ -319,6 +319,7 @@ router.get("/", requireAdmin, async (req: Request, res: Response) => {
       baseLng: team.baseLng ?? null,
       active: team.active !== false,
       blockedPrincipals: Array.isArray(team.blockedPrincipals) ? team.blockedPrincipals : [],
+      pendingPrincipalBlocks: Array.isArray(team.pendingPrincipalBlocks) ? team.pendingPrincipalBlocks : [],
       members: teamMembers,
       activeMission: mission,
     });
@@ -956,6 +957,10 @@ router.delete("/:id/members/:memberId", requireAdmin, async (req: Request, res: 
     const blockResult = await setPrincipalBlocked(teamId, principal, true);
     blockedPrincipal = blockResult === "blocked";
     if (!blockedPrincipal) {
+      const pendingResult = await recordPendingPrincipalBlock(teamId, principal);
+      if (pendingResult !== "recorded") {
+        logger.error({ memberId, teamId, pendingResult }, "Incomplete principal block could not be persisted");
+      }
       logger.warn({ memberId, teamId, tokenGen: removed.tokenGen, blockResult }, "Member removal committed; principal block incomplete");
       res.status(503).json({
         code: "PRINCIPAL_BLOCK_INCOMPLETE",
