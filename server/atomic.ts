@@ -1,3 +1,4 @@
+import { volunteerCountry } from "./volunteer-phone.js";
 import { getDb, isAdminDb } from "./firebase.js";
 import logger from "./logger.js";
 import { stripUndefinedDeep } from "./clean.js";
@@ -338,14 +339,16 @@ export type VolunteerRegistrationResult = "created" | "duplicate-phone" | "dupli
 
 export async function createVolunteerRegistrationAtomically(
   registration: Record<string, any>,
-  keys: { phoneHash: string; rawPhoneHash?: string; emailHash?: string; fullNameHash: string },
+  keys: { phoneHash: string; rawPhoneHash?: string; nationalPhoneHash?: string; emailHash?: string; fullNameHash: string },
 ): Promise<VolunteerRegistrationResult> {
   const db = getDb();
   if (!db) return "unavailable";
   const reservationCollection = "volunteerRegistrationUniqueness";
   const reservationIds = [
     { kind: "phone" as const, key: keys.phoneHash },
-    ...(keys.rawPhoneHash && keys.rawPhoneHash !== keys.phoneHash ? [{ kind: "phone" as const, key: keys.rawPhoneHash }] : []),
+    ...([...new Set([keys.rawPhoneHash, keys.nationalPhoneHash])]
+      .filter((key): key is string => Boolean(key) && key !== keys.phoneHash)
+      .map((key) => ({ kind: "phone" as const, key }))),
     ...(keys.emailHash ? [{ kind: "email" as const, key: keys.emailHash }] : []),
     { kind: "name" as const, key: `${keys.fullNameHash}:${registration.wilaya}` },
   ];
@@ -355,21 +358,28 @@ export async function createVolunteerRegistrationAtomically(
   try {
     if (isAdminDb(db)) {
       const result = await db.runTransaction(async (tx: any): Promise<VolunteerRegistrationResult> => {
-        const refs = reservationIds.map(({ kind, key }) => ({ kind, ref: db.collection(reservationCollection).doc(`${kind}-${key}`) }));
+        const refs = reservationIds.map(({ kind, key }) => ({ kind, legacyPhone: kind === "phone" && key !== keys.phoneHash, ref: db.collection(reservationCollection).doc(`${kind}-${key}`) }));
         const snapshots = await Promise.all(refs.map(({ ref }) => tx.get(ref)));
+        const skipWrites = new Set<number>();
         for (let i = 0; i < snapshots.length; i++) {
           if (!snapshots[i].exists) continue;
           const data = snapshots[i].data() as VolunteerReservationData;
           if (!data.registrationId) return "unavailable";
           const existing = await tx.get(db.collection("volunteerRegistrations").doc(data.registrationId));
           const existingData = existing.exists ? existing.data() : null;
+          // National keys are shared across countries; preserve their original owner.
+          if (refs[i].legacyPhone && existingData && volunteerCountry(existingData.wilaya || "") !== volunteerCountry(registration.wilaya || "")) {
+            skipWrites.add(i);
+            continue;
+          }
           const rejected = existing.exists && existingData?.status === "rejected";
           const nameExpired = refs[i].kind === "name" && typeof data.expiresAt === "number" && data.expiresAt <= Date.now();
           if (existing.exists && !rejected && !nameExpired) {
             return refs[i].kind === "phone" ? "duplicate-phone" : refs[i].kind === "email" ? "duplicate-email" : "duplicate-name";
           }
         }
-        for (const { kind, ref } of refs) {
+        for (const [i, { kind, ref }] of refs.entries()) {
+          if (skipWrites.has(i)) continue;
           tx.set(ref, stripUndefinedDeep({
             registrationId: registration.id,
             kind,
@@ -392,21 +402,28 @@ export async function createVolunteerRegistrationAtomically(
     }
     const { doc, runTransaction } = await import("firebase/firestore");
     const result = await runTransaction(db, async (tx: any): Promise<VolunteerRegistrationResult> => {
-      const refs = reservationIds.map(({ kind, key }) => ({ kind, ref: doc(db, reservationCollection, `${kind}-${key}`) }));
+      const refs = reservationIds.map(({ kind, key }) => ({ kind, legacyPhone: kind === "phone" && key !== keys.phoneHash, ref: doc(db, reservationCollection, `${kind}-${key}`) }));
       const snapshots = await Promise.all(refs.map(({ ref }) => tx.get(ref)));
+      const skipWrites = new Set<number>();
       for (let i = 0; i < snapshots.length; i++) {
         if (!snapshots[i].exists()) continue;
         const data = snapshots[i].data() as VolunteerReservationData;
         if (!data.registrationId) return "unavailable";
         const existing = await tx.get(doc(db, "volunteerRegistrations", data.registrationId));
         const existingData = existing.exists() ? existing.data() : null;
+        // National keys are shared across countries; preserve their original owner.
+        if (refs[i].legacyPhone && existingData && volunteerCountry(existingData.wilaya || "") !== volunteerCountry(registration.wilaya || "")) {
+          skipWrites.add(i);
+          continue;
+        }
         const rejected = existing.exists() && existingData?.status === "rejected";
         const nameExpired = refs[i].kind === "name" && typeof data.expiresAt === "number" && data.expiresAt <= Date.now();
         if (existing.exists() && !rejected && !nameExpired) {
           return refs[i].kind === "phone" ? "duplicate-phone" : refs[i].kind === "email" ? "duplicate-email" : "duplicate-name";
         }
       }
-      for (const { kind, ref } of refs) {
+      for (const [i, { kind, ref }] of refs.entries()) {
+        if (skipWrites.has(i)) continue;
         tx.set(ref, stripUndefinedDeep({
           registrationId: registration.id,
           kind,
