@@ -32,6 +32,15 @@ beforeAll(() => { meshHub.attach(new EventEmitter() as Server); vi.spyOn(Date, "
 beforeEach(() => { now += 60_001; });
 afterAll(() => { vi.restoreAllMocks(); });
 describe("round2 F007: bounded mesh relay work and output", () => {
+  it("CR2-04: aggregate exhaustion preserves other peers and heartbeat responses", () => {
+    const receiver = join(), senders = Array.from({ length: 12 }, join);
+    for (const sender of senders) for (let i = 0; i < 110; i++) sender.message({ type: "report:new", report: { id: `report-${i}` } });
+    receiver.sent = [];
+    receiver.message({ type: "report:new", report: { id: "over-budget" } });
+    expect(receiver.readyState).toBe(1);
+    receiver.message({ type: "ping" });
+    expect(receiver.sent.map((s) => JSON.parse(s).type)).toContain("pong");
+  });
   it("bounds repeated frames from one connection", () => {
     const sender = join(), receiver = join(); receiver.sent = [];
     for (let i = 0; i < 300; i++) sender.message({ type: "report:new", report: { id: `report-${i}` } });
