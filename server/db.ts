@@ -47,7 +47,7 @@ const REPORT_PII_FIELDS = ["reporterName", "reporterPhone", "reporterBadgeCode",
  * body; the private doc carries ONLY the identity fields; the image doc
  * carries ONLY the data URL.
  */
-export function splitReportForPrivacy(report: any, options: { preserveClientGeneratedId?: boolean } = {}): {
+export function splitReportForPrivacy(report: any): {
   publicDoc: any;
   privateDoc: any | null;
   imageDataUrl: string | null;
@@ -56,9 +56,6 @@ export function splitReportForPrivacy(report: any, options: { preserveClientGene
     reporterName, reporterPhone, reporterBadgeCode, deviceId, image,
     clientGeneratedId: _clientGeneratedId, ...publicDoc
   } = report || {};
-  if (options.preserveClientGeneratedId && typeof report?.clientGeneratedId === "string") {
-    publicDoc.clientGeneratedId = report.clientGeneratedId;
-  }
   const privateDoc: any = {};
   if (reporterName !== undefined) privateDoc.reporterName = reporterName;
   if (reporterPhone !== undefined) privateDoc.reporterPhone = reporterPhone;
@@ -140,7 +137,7 @@ export async function migrateLegacyReportRow(
   db: import("firebase-admin/firestore").Firestore,
   id: string,
   legacy: Record<string, unknown>,
-  canonicalizeLegacyReport: (legacyReport: ReportFingerprintInput) => string = canonicalReportFingerprint,
+  _canonicalizeLegacyReport: (legacyReport: ReportFingerprintInput) => string = canonicalReportFingerprint,
 ): Promise<void> {
   try {
     const migrated = await db.runTransaction(async (tx) => {
@@ -155,25 +152,30 @@ export async function migrateLegacyReportRow(
         const legacyMatches = await tx.get(
           db.collection("reports").where("clientGeneratedId", "==", clientGeneratedId).limit(2),
         );
-        duplicateLegacyKey = legacyMatches.size > 1;
+        const privateMatches = await tx.get(
+          db.collection(REPORT_PRIVATE_COLLECTION).where("clientGeneratedId", "==", clientGeneratedId).limit(2),
+        );
+        duplicateLegacyKey = new Set([...legacyMatches.docs, ...privateMatches.docs].map((doc) => doc.id)).size > 1;
       }
       // Compare every field we would replace, including moderation and identity.
       // Keep this last read adjacent to the writes; Firestore retries concurrent mutations.
       const current = await tx.get(reportRef);
       if (!current.exists || !isDeepStrictEqual(current.data(), legacy)) return false;
-      const { publicDoc, privateDoc, imageDataUrl } = splitReportForPrivacy(
-        { id, ...legacy },
-        { preserveClientGeneratedId: duplicateLegacyKey },
-      );
+      const split = splitReportForPrivacy({ id, ...legacy });
+      const { publicDoc, imageDataUrl } = split;
+      const privateDoc = duplicateLegacyKey
+        ? { ...split.privateDoc, reportId: id, clientGeneratedId }
+        : split.privateDoc;
       if (idempotencyRef && !idempotencySnapshot?.exists && !duplicateLegacyKey) {
-        const fingerprint = typeof legacy.idempotencyFingerprint === "string"
-          ? legacy.idempotencyFingerprint
-          : canonicalizeLegacyReport({ id, ...legacy } as unknown as ReportFingerprintInput);
+        // Editable legacy fields cannot establish the original submission body.
+        // Still bind the key so a retry cannot create another report.
         tx.create(idempotencyRef, {
           reportId: id,
           clientGeneratedId,
           createdAt: typeof legacy.timestamp === "string" ? legacy.timestamp : new Date().toISOString(),
-          fingerprint,
+          ...(typeof legacy.idempotencyFingerprint === "string"
+            ? { fingerprint: legacy.idempotencyFingerprint }
+            : {}),
         });
       }
       if (privateDoc) tx.set(db.collection(REPORT_PRIVATE_COLLECTION).doc(id), privateDoc);
@@ -473,9 +475,17 @@ export async function saveReportWithIdempotency(
             .where("clientGeneratedId", "==", report.clientGeneratedId)
             .limit(2),
         );
-        if (legacySnapshot.size > 1) return { status: "integrity_failure" as const };
-        if (legacySnapshot.size === 1) {
-          const legacyDoc = legacySnapshot.docs[0];
+        const privateSnapshot = await tx.get(
+          db.collection(REPORT_PRIVATE_COLLECTION)
+            .where("clientGeneratedId", "==", report.clientGeneratedId)
+            .limit(2),
+        );
+        const legacyIds = new Set([...legacySnapshot.docs, ...privateSnapshot.docs].map((doc) => doc.id));
+        if (legacyIds.size > 1) return { status: "integrity_failure" as const };
+        if (legacyIds.size === 1) {
+          const legacyRef = db.collection("reports").doc([...legacyIds][0]);
+          const legacyDoc = legacySnapshot.docs[0] ?? await tx.get(legacyRef);
+          if (!legacyDoc.exists && !legacySnapshot.size) return { status: "error" as const };
           const legacyData = legacyDoc.data() as Record<string, unknown>;
           const legacy = { id: legacyDoc.id, ...legacyData };
           const splitLegacy = splitReportForPrivacy(legacy);
@@ -493,9 +503,9 @@ export async function saveReportWithIdempotency(
             createdAt: report.timestamp,
             backfilledAt: report.timestamp,
           });
-          // The legacy query already brought this row into the transaction;
+          // The legacy report has already been read into the transaction;
           // migrate its public copy now so the retry path also removes the key.
-          tx.set(legacyDoc.ref, removeUndefinedDeepForFirestore(splitLegacy.publicDoc));
+          tx.set(legacyRef, removeUndefinedDeepForFirestore(splitLegacy.publicDoc));
           if (splitLegacy.privateDoc) {
             tx.set(db.collection(REPORT_PRIVATE_COLLECTION).doc(legacyDoc.id),
               removeUndefinedDeepForFirestore(splitLegacy.privateDoc));
