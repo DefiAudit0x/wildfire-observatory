@@ -171,6 +171,12 @@ export function useObservatoryPoll(deviceId: string): UseObservatoryPollResult {
         // state — it can never blank reports/SOS from the UI.
         const validated = validateDataset(key, data);
         if (cycle === cycleRef.current && mountedRef.current) {
+          if (key === "sos" && res.headers.get("X-SOS-Source") === "partial") {
+            const active = (validated as TrappedSOS[]).filter((s) => s.status === "active");
+            const activeIds = new Set(active.map((s) => s.id));
+            applyDataset(key, [...sosRef.current.filter((s) => s.status === "resolved" && !activeIds.has(s.id)), ...active]);
+            return { ok: false, reason: "http" };
+          }
           applyDataset(key, validated);
           if (key === "satellites") setSatellitesPartial(false);
         }
