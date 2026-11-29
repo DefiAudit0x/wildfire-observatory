@@ -69,7 +69,7 @@ class MeshPeerRegistryTest {
     }
 
     @Test
-    fun connectedFreshCandidatesRequireConnectedAndFresh() {
+    fun connectedCandidatesKeepIdleEstablishedTransports() {
         val r = MeshPeerRegistry()
         val now = MeshQueue.MESSAGE_TTL_MS // any stable "now"
         r.register("fresh-connected", "K1", now = now)
@@ -82,9 +82,11 @@ class MeshPeerRegistryTest {
         val candidates = r.connectedFreshCandidates(now)
 
         assertTrue(candidates.containsKey("fresh-connected"))
-        // Stale boundary is exclusive (`now - lastSeen < PEER_STALE_MS`): a
-        // peer at EXACTLY the staleness limit is not a candidate.
-        assertFalse(candidates.containsKey("stale-connected"))
+        // F021: an idle established connection must still receive the next
+        // report; only transport disconnect/forget removes eligibility.
+        assertTrue(candidates.containsKey("stale-connected"))
+        r.forget("stale-connected")
+        assertFalse(r.connectedFreshCandidates(now).containsKey("stale-connected"))
         assertFalse(candidates.containsKey("fresh-connecting"))
     }
 
