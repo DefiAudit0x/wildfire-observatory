@@ -232,7 +232,12 @@ class MeshHub {
 
           if (now >= this.messageWindow.expiresAt) this.messageWindow = { count: 0, expiresAt: now + MESSAGE_WINDOW_MS };
           if (++this.messageWindow.count > MAX_MESSAGES_TOTAL) {
-            ws.terminate();
+            // Shared relay capacity must not disconnect a peer within its own allowance.
+            if (message.type === "ping") {
+              const node = this.nodes.get(nodeId);
+              if (node) node.lastSeen = now;
+              this.send(ws, { type: "pong", at: now });
+            }
             return;
           }
 
