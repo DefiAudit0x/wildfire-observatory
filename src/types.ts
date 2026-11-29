@@ -50,7 +50,8 @@ export interface WilayaStatus {
   nameFr: string;
   activeFires: number;
   satelliteHotspots: number;
-  severity: 'safe' | 'low' | 'medium' | 'high' | 'critical';
+  severity: 'unknown' | 'safe' | 'low' | 'medium' | 'high' | 'critical';
+  observationCoverage?: 'supported' | 'unavailable';
   evacuationRecommended: boolean;
   emergencyPhone: string;
 }
@@ -125,6 +126,7 @@ export interface TrappedSOS {
   phone?: string;
   audioUrl?: string;
   audioDuration?: number;
+  textMessage?: string;
   hasAudio?: boolean;
   status: 'active' | 'resolved';
   timestamp: string;
