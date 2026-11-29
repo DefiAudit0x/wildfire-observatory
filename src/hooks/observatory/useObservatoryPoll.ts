@@ -173,8 +173,10 @@ export function useObservatoryPoll(deviceId: string): UseObservatoryPollResult {
         if (cycle === cycleRef.current && mountedRef.current) {
           if (key === "sos" && res.headers.get("X-SOS-Source") === "partial") {
             const active = (validated as TrappedSOS[]).filter((s) => s.status === "active");
-            const activeIds = new Set(active.map((s) => s.id));
-            applyDataset(key, [...sosRef.current.filter((s) => s.status === "resolved" && !activeIds.has(s.id)), ...active]);
+            const incoming = validated as TrappedSOS[];
+            const incomingIds = new Set(incoming.map((s) => s.id));
+            const history = sosRef.current.filter((s) => s.status === "resolved" && !incomingIds.has(s.id));
+            applyDataset(key, [...history, ...incoming.filter((s) => s.status === "resolved"), ...active]);
             return { ok: false, reason: "http" };
           }
           applyDataset(key, validated);
