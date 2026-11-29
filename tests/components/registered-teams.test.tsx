@@ -190,6 +190,32 @@ describe("RegisteredTeams", () => {
     confirmSpy.mockRestore();
   });
 
+  it("F001: keeps a failed device block visible as incomplete and offers a safe retry", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith("/members/tm-m1")) {
+        return new Response(JSON.stringify({
+          code: "PRINCIPAL_BLOCK_INCOMPLETE", ok: false, tokenRevoked: true,
+          gpsPurged: true, blockedPrincipal: false, principal: "principal-abc123",
+        }), { status: 503 });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { onTeamsChanged, notify } = setup();
+
+    fireEvent.click(screen.getAllByTitle("إزالة العضو")[0]);
+    expect(await screen.findByRole("status")).toHaveTextContent("حجب الجهاز غير مكتمل");
+    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/تمت إزالة .* لكن الحجب لم يكتمل/), "warning");
+    expect(onTeamsChanged).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "إعادة محاولة حجب الجهاز" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      "/api/teams/team-a1/block-principal",
+      expect.objectContaining({ method: "POST", body: expect.stringContaining('"blocked":true') })
+    ));
+  });
+
   it("W4: shows the refreshing indicator only while a roster fetch is in flight", () => {
     setup([TEAM_A], { refreshing: true });
     expect(screen.getByTestId("teams-refreshing")).toBeInTheDocument();
