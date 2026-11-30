@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Phone, ShieldAlert, CheckCircle, AlertTriangle, Info, Search } from "lucide-react";
 import { WilayaStatus } from "../types";
+import { Badge } from "./ui/Badge";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
+import { Input } from "./ui/Input";
 
 interface WilayaListProps {
   wilayas: WilayaStatus[];
@@ -67,7 +71,7 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
   };
 
   return (
-    <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]" dir={isArabic ? "rtl" : "ltr"}>
+    <Card className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]" dir={isArabic ? "rtl" : "ltr"}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className="p-1.5 bg-red-600/20 text-red-500 rounded border border-red-500/20">
@@ -86,8 +90,11 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
 
       <div className="px-1 pb-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
-          <input
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
+          <Input
+            label={isArabic ? "ابحث عن ولاية أو منطقة..." : "Rechercher une wilaya ou région..."}
+            wrapperClassName="relative [&>label]:sr-only"
+            dir={isArabic ? "rtl" : "ltr"}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -101,7 +108,7 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
         {sortedWilayas.map((w) => {
           const badge = getSeverityBadge(w.severity);
           return (
-            <div
+            <Card
               key={w.nameAr}
               className="bg-black/40 rounded-lg p-3.5 border border-white/5 hover:border-white/10 transition-all flex flex-col md:flex-row md:items-center justify-between gap-3"
             >
@@ -110,9 +117,9 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
                   <h4 className="font-bold text-sm text-slate-100">
                     {isArabic ? w.nameAr : w.nameFr}
                   </h4>
-                  <span className={`px-2 py-0.5 text-[10px] rounded-full border font-bold ${badge.bg}`}>
+                  <Badge variant="severity" tone={w.severity === "critical" || w.severity === "high" ? "danger" : w.severity === "medium" ? "warning" : w.severity === "low" ? "success" : "neutral"} className={`px-2 py-0.5 text-[10px] rounded-full border font-bold ${badge.bg}`}>
                     {isArabic ? badge.textAr : badge.textFr}
-                  </span>
+                  </Badge>
                 </div>
                 
                 {w.observationCoverage === "unavailable" && (
@@ -147,28 +154,29 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
                 )}
 
                 {/* Emergency Phone call action */}
-                <a
-                  href={`tel:${w.emergencyPhone}`}
-                  title={isArabic ? "اتصال بخلية أزمة الولاية" : "Contacter la cellule de crise"}
-                  className="p-2 bg-black/50 hover:bg-black/80 text-slate-300 hover:text-red-400 rounded-lg border border-white/5 hover:border-red-500/30 transition-all flex items-center justify-center gap-1 text-xs cursor-pointer"
-                >
-                  <Phone className="h-3.5 w-3.5" />
-                  <span className="text-[10px] font-mono font-semibold">{w.emergencyPhone}</span>
-                </a>
+                <Button asChild variant="secondary" size="sm" className="min-h-0 h-9 p-2 bg-black/50 hover:bg-black/80 text-slate-300 hover:text-red-400 rounded-lg border-white/5 hover:border-red-500/30 transition-all gap-1 text-xs">
+                  <a
+                    href={`tel:${w.emergencyPhone}`}
+                    title={isArabic ? "اتصال بخلية أزمة الولاية" : "Contacter la cellule de crise"}
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    <span className="text-[10px] font-mono font-semibold">{w.emergencyPhone}</span>
+                  </a>
+                </Button>
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>
 
-      <div className="mt-4 bg-black/40 p-3 rounded-lg border border-white/5 flex items-start gap-2">
+      <Card className="mt-4 bg-black/40 p-3 rounded-lg border border-white/5 flex items-start gap-2">
         <Info className="h-4 w-4 text-gray-400 shrink-0 mt-0.5" />
-        <p className="text-[10px] text-gray-500 leading-relaxed italic">
+        <p className="text-[10px] text-gray-400 leading-relaxed italic">
           {isArabic
             ? "⚠️ الرصد محدود بالمناطق المدعومة ومصادر البيانات المتاحة؛ غياب البلاغات لا يؤكد الأمان. في الطوارئ اتصل بالإغاثة المحلية."
             : "⚠️ La couverture dépend des régions prises en charge et des sources disponibles ; l'absence de signalements ne confirme pas la sécurité. En urgence, contactez les secours locaux."}
         </p>
-      </div>
-    </div>
+      </Card>
+    </Card>
   );
 }

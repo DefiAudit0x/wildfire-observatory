@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { getCartoKey, cartoUrl } from "../lib/basemap";
 import L from "leaflet";
 import { Report, SatelliteHotspot } from "../types";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 function esc(str: unknown): string {
   const div = document.createElement("div");
@@ -345,7 +347,10 @@ export default function InteractiveMap({
         </div>
       `;
 
-      L.marker([sat.lat, sat.lng], { icon: satelliteIcon })
+      L.marker([sat.lat, sat.lng], {
+        icon: satelliteIcon,
+        title: isArabic ? "رصد حراري بالأقمار الصناعية" : "Alerte Thermique Satellite",
+      })
         .bindPopup(popupContent, { maxWidth: 300 })
         .addTo(markerGroup);
     });
@@ -440,7 +445,7 @@ export default function InteractiveMap({
       popupContent.innerHTML = `
         <div class="flex items-start justify-between gap-2 mb-1">
           <div>
-            <h4 class="font-bold text-slate-200 text-base leading-tight">${esc(rep.locationName)}</h4>
+            <h3 class="font-bold text-slate-200 text-base leading-tight">${esc(rep.locationName)}</h3>
             <div class="flex items-center gap-1.5 flex-wrap mt-1">
               <span class="text-[10px] text-slate-400">${new Date(rep.timestamp).toLocaleTimeString()} | ${esc(rep.wilaya)}</span>
               ${getReporterBadgeHtml(rep.reporterType)}
@@ -459,7 +464,7 @@ export default function InteractiveMap({
           <span class="text-[11px] text-slate-400">
             ${isArabic ? "تأكيدات المجتمع:" : "Confirmations:"} <strong>${rep.consensusCount}</strong>
           </span>
-          <button data-confirm-report="${esc(rep.id)}" data-done-text="${isArabic ? "✓ تم التأكيد" : "✓ Confirmé"}" class="px-2 py-1 bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white rounded text-xs transition-colors font-bold cursor-pointer flex items-center gap-1">
+          <button type="button" data-confirm-report="${esc(rep.id)}" data-done-text="${isArabic ? "✓ تم التأكيد" : "✓ Confirmé"}" class="px-2 py-1 bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white rounded text-xs transition-colors font-bold cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
             🔥 ${isArabic ? "تأكيد وجود حريق" : "Confirmer le feu"}
           </button>
         </div>
@@ -480,7 +485,7 @@ export default function InteractiveMap({
       }
 
       // Attach click handler for upvote inside popup
-      const marker = L.marker([rep.lat, rep.lng], { icon: citizenIcon })
+      const marker = L.marker([rep.lat, rep.lng], { icon: citizenIcon, title: rep.locationName })
         .bindPopup(popupContent, { maxWidth: 300 })
         .addTo(markerGroup);
     });
@@ -511,7 +516,7 @@ export default function InteractiveMap({
   }, [selectedReportId, selectionVersion]);
 
   return (
-    <div className="relative w-full h-[300px] md:h-[450px] bg-slate-900 rounded-xl overflow-hidden shadow-2xl border border-slate-800">
+    <Card className="relative w-full h-[300px] md:h-[450px] bg-slate-900 rounded-xl overflow-hidden shadow-2xl border border-slate-800 p-0">
       <div id="map-target" ref={mapContainerRef} className="absolute inset-0" />
       
       {/* Legend overlay: on a 360dp map (328px inner) the legend's intrinsic
@@ -543,8 +548,8 @@ export default function InteractiveMap({
       {/* Map Filters Toolbar: full-width strip on phones (the fixed 210px
           max-width ate ~64% of a 328px map and its chips stacked into a
           narrow column); docked panel from sm up. */}
-      <div className="absolute top-3 left-3 right-3 sm:right-auto z-[1000] bg-slate-950/95 border border-slate-800 backdrop-blur rounded-lg p-2 shadow-lg space-y-1.5 sm:max-w-[210px]">
-        <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+      <Card className="absolute top-3 left-3 right-3 sm:right-auto z-[1000] bg-slate-950/95 border border-slate-800 backdrop-blur rounded-lg p-2 shadow-lg space-y-1.5 sm:max-w-[210px]">
+        <p id="map-filter-label" className="text-[9px] font-black uppercase tracking-wider text-slate-400">
           {isArabic ? "فلاتر العرض" : "Filtres"}
         </p>
         <div className="flex items-center gap-1 flex-wrap">
@@ -557,9 +562,10 @@ export default function InteractiveMap({
               low: "#10b981",
             };
             return (
-              <button
+              <Button
                 key={sev}
-                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   const next = new Set(severityFilter);
                   if (next.has(sev)) {
@@ -569,7 +575,8 @@ export default function InteractiveMap({
                   }
                   setSeverityFilter(next);
                 }}
-                className={`px-1.5 py-0.5 rounded text-[9px] font-bold border transition-all cursor-pointer ${
+                aria-pressed={active}
+                className={`min-h-0 h-6 px-1.5 py-0.5 rounded text-[9px] font-bold border transition-all cursor-pointer ${
                   active ? "text-white" : "text-slate-500 border-slate-800"
                 }`}
                 style={active ? { backgroundColor: `${colors[sev]}33`, borderColor: colors[sev] } : undefined}
@@ -577,13 +584,14 @@ export default function InteractiveMap({
                 {isArabic
                   ? { critical: "كارثي", high: "مرتفع", medium: "متوسط", low: "خفيف" }[sev]
                   : { critical: "Crit.", high: "Élevé", medium: "Moyen", low: "Faible" }[sev]}
-              </button>
+              </Button>
             );
           })}
         </div>
         <div className="flex items-center gap-1.5">
           <select
             value={statusFilter}
+            aria-labelledby="map-filter-label"
             onChange={(e) => setStatusFilter(e.target.value)}
             className="flex-1 bg-slate-900 border border-slate-800 rounded text-[9px] text-slate-300 px-1.5 py-1 focus:outline-none"
           >
@@ -595,20 +603,22 @@ export default function InteractiveMap({
               </option>
             ))}
           </select>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setHeatEnabled((v) => !v)}
-            className={`px-2 py-1 rounded text-[9px] font-bold border transition-all cursor-pointer ${
+            aria-pressed={heatEnabled}
+            className={`min-h-0 h-7 px-2 py-1 rounded text-[9px] font-bold border transition-all cursor-pointer ${
               heatEnabled
                 ? "bg-orange-500/20 text-orange-400 border-orange-500/40"
                 : "bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-300"
             }`}
           >
             {isArabic ? "🔥 حرارة" : "🔥 Chaleur"}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </Card>
+    </Card>
   );
 }
 
