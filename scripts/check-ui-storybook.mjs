@@ -141,6 +141,35 @@ try {
       console.log(`PASS ${component} ${dir} (browser axe including contrast)`);
     }
   }
+  // Public observatory data: composed map screen, popup keyboard confirmation,
+  // and browser-computed contrast in both directions and at desktop/mobile widths.
+  for (const dir of ["rtl", "ltr"]) {
+    const story = `observatory-map-public-data--${dir === "rtl" ? "arabic-rtl" : "french-ltr"}`;
+    await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=${story}&viewMode=story`);
+    await page.locator(".leaflet-container").waitFor({ timeout: 15000 });
+    await page.locator(".custom-citizen-icon").first().waitFor({ timeout: 10000 });
+    await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+    const marker = page.locator(".custom-citizen-icon").first();
+    await marker.focus();
+    assert.equal(await marker.evaluate(element => element === document.activeElement), true, "Leaflet marker receives keyboard focus");
+    await page.keyboard.press("Enter");
+    const confirm = page.getByRole("button", { name: dir === "rtl" ? /تأكيد وجود حريق/ : /Confirmer le feu/ });
+    await confirm.waitFor();
+    await confirm.focus();
+    assert.equal(await confirm.evaluate(element => element === document.activeElement), true, "popup confirmation receives keyboard focus");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: dir === "rtl" ? "✓ تم التأكيد" : "✓ Confirmé" }).waitFor();
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(100);
+      const violations = await page.evaluate(async () => (await window.foundationAxe.run(document, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+      assert.deepEqual(violations, [], `Map public data ${dir} width=${width} browser axe violations`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "map screen must fit viewport");
+      scans++;
+      if (width === 1280) await page.screenshot({ path: `/tmp/wildfire-phase4-map-${dir}.png` });
+    }
+    console.log(`PASS Map public data ${dir} (popup Enter + browser axe including contrast)`);
+  }
   assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
   console.log(`${scans} browser axe scans passed; desktop and mobile screenshots saved under /tmp/wildfire-phase1-*.png`);
 } finally {
