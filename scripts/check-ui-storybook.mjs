@@ -26,7 +26,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const runtimeErrors = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));
-  const primitives = ["Button", "Input", "Textarea", "Select", "Card", "Dialog", "Tabs", "Tooltip", "DropdownMenu", "Popover", "Skeleton", "Alert", "Table", "Badge", "Toast"];
+  const primitives = process.argv.includes("--shell-only") ? [] : ["Button", "Input", "Textarea", "Select", "Card", "Dialog", "Tabs", "Tooltip", "DropdownMenu", "Popover", "Skeleton", "Alert", "Table", "Badge", "Toast"];
   let scans = 0;
   for (const dir of ["rtl", "ltr"]) {
     for (const name of primitives) {
@@ -60,6 +60,36 @@ try {
         await page.setViewportSize({ width: 1280, height: 900 });
       }
       console.log(`PASS ${name} ${dir} (browser axe including contrast)`);
+    }
+  }
+  // Audit the composed shell with real browser contrast, public/staff visibility,
+  // mobile overflow and each existing header disclosure open independently.
+  for (const dir of ["rtl", "ltr"]) {
+    for (const staff of [false, true]) {
+      const story = `shell-application--${staff ? "staff-" + dir : dir === "rtl" ? "arabic-rtl" : "french-ltr"}`;
+      await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=${story}&viewMode=story`);
+      await page.getByRole("navigation").waitFor();
+      await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const audit = async label => {
+          const violations = await page.evaluate(async () => (await window.foundationAxe.run(document, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+          assert.deepEqual(violations, [], `Shell ${dir} staff=${staff} width=${width} ${label}`);
+          scans++;
+        };
+        await audit("closed");
+        assert.equal(await page.getByRole("tab").count(), staff ? 11 : 9);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "shell must fit mobile viewport");
+        for (const id of ["header-notifications-panel", "header-emergencies-panel", "header-source-health"]) {
+          const trigger = page.locator(`[aria-controls="${id}"]`);
+          await trigger.click();
+          await page.locator(`#${id}`).waitFor();
+          await audit(id);
+          await trigger.click();
+        }
+        await page.screenshot({ path: `/tmp/wildfire-phase2-shell-${dir}-${staff ? "staff" : "public"}-${width}.png` });
+        console.log(`PASS Shell ${dir} staff=${staff} width=${width} (contrast and disclosures)`);
+      }
     }
   }
   assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
