@@ -61,7 +61,8 @@ test.describe("SOS emergency flow", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "أنا محاصر — نداء استغاثة", exact: true }).click();
     await expect(page.getByText(/تعذّر تحديد موقعك|Position indéterminée/i)).toBeVisible({ timeout: 5000 });
-    await page.getByRole("button", { name: /إغلاق|Fermer/i }).click();
+    // The header icon now has an accessible close name too; use the footer action.
+    await page.getByRole("button", { name: /إغلاق|Fermer/i }).last().click();
     await expect(page.getByText(/نداء استغاثة طارئ/i)).toHaveCount(0);
   });
 
