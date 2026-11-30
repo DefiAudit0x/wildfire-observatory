@@ -15,6 +15,7 @@ import EmergencyContactsCard from "./EmergencyContactsCard";
 import { DatasetHealth, SyncState } from "../../utils/datasetHealth";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
+import { Badge } from "../ui/Badge";
 
 const CentralCommand = lazy(() => import("../CentralCommand"));
 const InteractiveMap = lazy(() => import("../InteractiveMap"));
@@ -189,7 +190,7 @@ export default function MainContent({
         <>
           {/* Live statistics summary cards */}
           {activeTab === "map" && (
-            <div className="col-span-12">
+            <div className="col-span-full">
               <StatisticsPanel reports={reports} satellites={satellites} wilayas={wilayas} lang={lang} />
             </div>
           )}
@@ -258,11 +259,13 @@ export default function MainContent({
                     </div>
                   ) : (
                     reports.map((rep) => (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         key={rep.id}
                         onClick={() => onSelectReport(rep.id)}
-                        className={`w-full text-start bg-black/40 hover:bg-black/60 p-3.5 rounded-lg border transition-all cursor-pointer flex flex-col md:flex-row gap-3 items-start md:items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 ${
+                        aria-pressed={selectedReportId === rep.id}
+                        className={`w-full min-h-0 text-start bg-black/40 hover:bg-black/60 p-3.5 rounded-lg border transition-all cursor-pointer flex flex-col md:flex-row gap-3 items-start md:items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 ${
                           selectedReportId === rep.id ? "border-red-600 bg-red-950/10 shadow-[0_0_15px_rgba(220,38,38,0.15)]" : "border-white/5"
                         }`}
                       >
@@ -276,16 +279,16 @@ export default function MainContent({
                           )}
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="font-bold text-xs text-slate-200">{rep.locationName}</h4>
+                              <p className="font-bold text-xs text-slate-200">{rep.locationName}</p>
                               {rep.status === "verified" && rep.reporterType === "official" && (
-                                <span className="bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[9px] px-1.5 py-0.5 rounded font-black">
+                                <Badge variant="role" tone="warning" className="bg-amber-500/10 border-amber-500/30 text-amber-400 text-[9px] px-1.5 py-0.5 rounded font-black">
                                   🛡️ {isArabic ? "جهة رسمية" : "Officiel"}
-                                </span>
+                                </Badge>
                               )}
                               {rep.status === "verified" && rep.reporterType === "volunteer" && (
-                                <span className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded font-bold">
+                                <Badge variant="role" tone="success" className="bg-emerald-500/10 border-emerald-500/30 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded font-bold">
                                   💚 {isArabic ? "متطوع" : "Bénévole"}
-                                </span>
+                                </Badge>
                               )}
                             </div>
                             <p className="text-[10px] text-gray-400 mt-0.5">{rep.wilaya} | {new Date(rep.timestamp).toLocaleTimeString(isArabic ? "ar-DZ" : "fr-DZ")}</p>
@@ -295,20 +298,20 @@ export default function MainContent({
 
                         <div className="flex flex-wrap items-center gap-2 self-end md:self-auto mt-2 md:mt-0">
                           {rep.clusterSize && rep.clusterSize > 1 && (
-                            <span className="bg-orange-500/10 text-orange-400 border border-orange-500/20 text-[9px] px-2 py-0.5 rounded-full font-bold">
+                            <Badge variant="coverage" tone="warning" className="bg-orange-500/10 text-orange-400 border-orange-500/20 text-[9px] px-2 py-0.5 rounded-full font-bold">
                               📍 {isArabic ? `بؤرة مشتركة (${rep.clusterSize})` : `Cluster (${rep.clusterSize})`}
-                            </span>
+                            </Badge>
                           )}
                           {rep.aiVerification && (
-                            <span className="bg-emerald-950 text-emerald-400 border border-emerald-500/20 text-[9px] px-2 py-0.5 rounded-full font-bold">
+                            <Badge variant="status" tone="success" className="bg-emerald-950 text-emerald-400 border border-emerald-500/20 text-[9px] px-2 py-0.5 rounded-full font-bold">
                               🤖 {isArabic ? "فحص ذكاء اصطناعي" : "Analyse IA"}
-                            </span>
+                            </Badge>
                           )}
-                          <span className="bg-black/50 text-gray-400 border border-white/5 text-[10px] px-2 py-0.5 rounded font-mono font-semibold">
+                          <Badge variant="status" tone="neutral" className="bg-black/50 text-gray-400 border border-white/5 text-[10px] px-2 py-0.5 rounded font-mono font-semibold">
                             {isArabic ? `تأكيدات: ${rep.consensusCount}` : `Confirmations: ${rep.consensusCount}`}
-                          </span>
+                          </Badge>
                         </div>
-                      </button>
+                      </Button>
                     ))
                   )}
                 </div>
