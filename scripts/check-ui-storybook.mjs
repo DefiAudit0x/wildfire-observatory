@@ -92,6 +92,55 @@ try {
       }
     }
   }
+  // Home and emergency flows: both directions, desktop/mobile, open dialog,
+  // sound-test toggle and recording state; these stories stub only SOS APIs.
+  for (const dir of ["rtl", "ltr"]) {
+    for (const component of ["home", "contacts", "sos"]) {
+      await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=emergency-homeactions--${component}-${dir}&viewMode=story`);
+      await page.locator("#storybook-root > main").waitFor();
+      await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+      const audit = async state => {
+        const violations = await page.evaluate(async () => (await window.foundationAxe.run(document, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+        assert.deepEqual(violations, [], `${component} ${dir} ${state}`);
+        scans++;
+      };
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await audit(`width=${width}`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "emergency screen must fit viewport");
+      }
+      if (component === "home") {
+        await page.locator("#all-services-section button").first().click();
+        await audit("services expanded");
+      }
+      if (component === "sos") {
+        const trigger = page.getByRole("button").first();
+        await trigger.click();
+        await page.getByRole("dialog").waitFor();
+        await audit("verified dialog");
+        for (let index = 0; index < 8; index++) {
+          await page.keyboard.press("Tab");
+          assert.equal(await page.getByRole("dialog").evaluate(element => element.contains(document.activeElement)), true, "SOS traps keyboard focus");
+        }
+        const siren = page.getByRole("button", { name: /اختبار وتجربة|Tester le son/ });
+        await siren.click();
+        await audit("siren active");
+        await page.getByRole("button", { name: /جاري تجربة|Sirène en cours/ }).click();
+        await page.getByRole("button", { name: /اضغط لبدء|Commencer l'enregistrement/ }).click();
+        await audit("recording");
+        await page.keyboard.press("Escape");
+        assert.equal(await page.getByRole("dialog").count(), 1, "recording suppresses Escape");
+        await page.getByRole("button", { name: dir === "rtl" ? "إغلاق" : "Fermer", exact: true }).first().click();
+        // The close is state-driven (React unmounts the dialog); wait for the
+        // dialog to leave the DOM before asserting focus, otherwise the check
+        // races Radix's focus restoration (flaked once in verification).
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        assert.equal(await trigger.evaluate(element => element === document.activeElement), true, "SOS restores trigger focus");
+      }
+      await page.screenshot({ path: `/tmp/wildfire-phase3-${component}-${dir}.png` });
+      console.log(`PASS ${component} ${dir} (browser axe including contrast)`);
+    }
+  }
   assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
   console.log(`${scans} browser axe scans passed; desktop and mobile screenshots saved under /tmp/wildfire-phase1-*.png`);
 } finally {
