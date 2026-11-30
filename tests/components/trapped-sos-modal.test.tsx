@@ -274,12 +274,12 @@ describe("Fix 27 SOSM-3 — close during the permission await leaks nothing", ()
     const gate = deferred<unknown>();
     getUserMediaMock.mockReturnValue(gate.promise);
     const stream = fakeStream();
-    const { unmount, container } = renderModal();
+    const { unmount } = renderModal();
     fireEvent.click(screen.getByText("اضغط لبدء تسجيل الاستغاثة الصوتية"));
     await act(async () => {});
     expect(getUserMediaMock).toHaveBeenCalledTimes(1);
     // The header close button stays live during the await — close wins.
-    const closeBtn = container.querySelector(".bg-red-600 button");
+    const closeBtn = screen.getAllByRole("button", { name: "إغلاق" })[0];
     expect(closeBtn).toBeTruthy();
     fireEvent.click(closeBtn!);
     unmount();
