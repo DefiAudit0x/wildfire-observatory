@@ -170,8 +170,46 @@ try {
     }
     console.log(`PASS Map public data ${dir} (popup Enter + browser axe including contrast)`);
   }
+  // Reporting form: Arabic/French, online/offline queue states, preview image,
+  // and the real camera dialog with browser media access held pending.
+  for (const dir of ["rtl", "ltr"]) {
+    for (const state of ["", "-offline-queue"]) {
+      // Story exports are ArabicRTL / FrenchLTR and ArabicOfflineQueue /
+      // FrenchOfflineQueue, so the offline-queue ids carry no -rtl/-ltr.
+      const storyName = state === "-offline-queue"
+        ? (dir === "rtl" ? "arabic-offline-queue" : "french-offline-queue")
+        : (dir === "rtl" ? "arabic-rtl" : "french-ltr");
+      const story = `observatory-reporting--${storyName}`;
+      await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=${story}&viewMode=story`);
+      await page.getByRole("heading", { level: 2 }).waitFor();
+      await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const violations = await page.evaluate(async () => (await window.foundationAxe.run(document, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+        assert.deepEqual(violations, [], `ReportForm ${dir} ${state || "empty queue"} width=${width} browser axe violations`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "report form must fit viewport");
+        scans++;
+      }
+      if (state === "-offline-queue") {
+        const queueText = dir === "rtl" ? /مسودة بانتظار المزامنة/ : /brouillon\(s\) en attente de synchronisation/;
+        await page.getByText(queueText).waitFor();
+      }
+      if (dir === "rtl" && state === "") {
+        await page.screenshot({ path: "/tmp/wildfire-phase5-report-rtl.png", fullPage: true });
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: () => new Promise(() => undefined) } });
+        });
+        await page.getByRole("button", { name: "كاميرا ميدانية وبوصلة" }).click();
+        await page.getByRole("dialog").waitFor();
+        const cameraViolations = await page.evaluate(async () => (await window.foundationAxe.run(document, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+        assert.deepEqual(cameraViolations, [], "ReportForm camera dialog browser axe violations");
+        scans++;
+      }
+      console.log(`PASS ReportForm ${dir} ${state || "empty queue"} (browser axe including contrast)`);
+    }
+  }
   assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
-  console.log(`${scans} browser axe scans passed; desktop and mobile screenshots saved under /tmp/wildfire-phase1-*.png`);
+  console.log(`${scans} browser axe scans passed; screenshots saved under /tmp/wildfire-phase*.png`);
 } finally {
   await browser?.close();
   await new Promise(resolveClosed => server.close(resolveClosed));
