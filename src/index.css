@@ -2,12 +2,52 @@
 
 @theme {
   --font-sans: "Cairo", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Cairo", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-latin: "Inter", "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --color-page: #0a0505;
+  --color-elevated: #180c0c;
+  --color-panel: #0f0808;
+  --color-foreground: #f8fafc;
+  --color-muted: #cbd5e1;
+  --color-subtle: #94a3b8;
+  --color-border: #64748b;
+  --color-border-subtle: #334155;
+  --color-danger: #dc2626;
+  --color-danger-bright: #ef4444;
+  --color-danger-text: #fca5a5;
+  --color-warning: #f59e0b;
+  --color-success: #10b981;
+  --color-info: #38bdf8;
+  --color-on-danger: #ffffff;
+  --color-on-semantic: #0a0505;
+  --color-focus: #f87171;
+  --spacing: 0.25rem;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-dialog: 1rem;
+  --text-display: 2rem;
+  --text-display--line-height: 1.25;
+  --text-body: 1rem;
+  --text-body--line-height: 1.75;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.5;
+  --text-metric: 0.875rem;
+  --text-metric--line-height: 1.5;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 /* Base style resets */
 :root {
   --header-height: 65px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
 }
 
 html {
@@ -144,4 +184,28 @@ body {
    their real colors. */
 .tiles-dark-filter {
   filter: invert(1) hue-rotate(185deg) brightness(0.92) contrast(0.92) saturate(0.65);
+}
+
+/* Foundation styles are opt-in so legacy screens keep their current appearance.
+   Border #64748b exceeds 3:1 on all three surfaces; muted text exceeds 4.5:1.
+   White on #dc2626 exceeds 4.5:1; bright red is an accent, never white-text fill. */
+.ui-control { border: 1px solid var(--color-border); border-radius: var(--radius-control); padding-block: 0.5rem; padding-inline: 0.75rem; background: var(--color-panel); color: var(--color-foreground); inline-size: 100%; min-block-size: 2.75rem; }
+.ui-control::placeholder { color: var(--color-subtle); opacity: 1; }
+.ui-control:disabled { cursor: not-allowed; opacity: 0.65; }
+.ui-control[aria-invalid="true"] { border-color: var(--color-danger-text); }
+.ui-focus:focus-visible { outline: var(--focus-ring-width) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.ui-overlay { position: fixed; inset: 0; z-index: 2100; background: rgb(0 0 0 / 75%); }
+.ui-dialog-position { position: fixed; inset: 0; z-index: 2101; display: grid; place-items: center; padding-block: 1rem; padding-inline: 1rem; pointer-events: none; }
+.ui-dialog { border-radius: var(--radius-dialog); pointer-events: auto; inline-size: 100%; max-inline-size: 32rem; max-block-size: 85dvh; overflow-y: auto; padding-block: 1.5rem; padding-inline: 1.5rem; }
+.ui-floating { z-index: 2200; max-inline-size: min(24rem, calc(100vw - 2rem)); padding-block: 0.75rem; padding-inline: 0.75rem; }
+.ui-surface { background: var(--color-elevated); color: var(--color-foreground); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.ui-table-scroll { overflow-x: auto; max-inline-size: 100%; }
+.ui-table { inline-size: 100%; border-collapse: collapse; text-align: start; color: var(--color-foreground); }
+.ui-table th, .ui-table td { padding-block: 0.75rem; padding-inline: 1rem; border-block-end: 1px solid var(--color-border); text-align: start; }
+.ui-table caption { text-align: start; padding-block: 0.75rem; padding-inline: 1rem; color: var(--color-muted); }
+@media (max-width: 40rem) {
+  .ui-table[data-responsive="list"] thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ui-table[data-responsive="list"], .ui-table[data-responsive="list"] tbody, .ui-table[data-responsive="list"] tr { display: block; }
+  .ui-table[data-responsive="list"] td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.75rem; overflow-wrap: anywhere; }
+  .ui-table[data-responsive="list"] td::before { content: attr(data-label); font-weight: 700; color: var(--color-muted); }
 }
