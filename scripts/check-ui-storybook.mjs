@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { chromium } from "@playwright/test";
+import axe from "axe-core";
+
+// Independent from the app/emulator. Run after npm run storybook:build.
+const root = resolve("storybook-static");
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml" };
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
+    const file = resolve(root, `.${pathname === "/" ? "/index.html" : pathname}`);
+    if (!file.startsWith(root + sep)) { response.writeHead(403).end(); return; }
+    const contents = await readFile(file);
+    response.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream" }).end(contents);
+  } catch { response.writeHead(404).end(); }
+});
+let browser;
+try {
+  await new Promise((resolveReady, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolveReady); });
+  const address = server.address();
+  assert(address && typeof address !== "string");
+  browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const runtimeErrors = [];
+  page.on("pageerror", error => runtimeErrors.push(error.message));
+  const primitives = ["Button", "Input", "Textarea", "Select", "Card", "Dialog", "Tabs", "Tooltip", "DropdownMenu", "Popover", "Skeleton", "Alert", "Table", "Badge", "Toast"];
+  let scans = 0;
+  for (const dir of ["rtl", "ltr"]) {
+    for (const name of primitives) {
+      const story = `foundation-${name.toLowerCase()}--${dir === "rtl" ? "arabic-rtl" : "french-ltr"}`;
+      await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=${story}&viewMode=story`);
+      await page.locator("#storybook-root > main").waitFor();
+      await page.waitForFunction(expected => document.documentElement.dir === expected, dir);
+      if (["Dialog", "DropdownMenu", "Popover"].includes(name)) {
+        await page.getByRole("button").first().click();
+        await page.getByRole(name === "DropdownMenu" ? "menu" : "dialog").waitFor();
+      }
+      if (name === "Tooltip") { await page.getByRole("button").hover(); await page.getByRole("tooltip").waitFor(); }
+      if (name === "Toast") { await page.getByRole("button").click(); await page.locator("[data-sonner-toast]").waitFor(); }
+      // Keep our audit engine separate from the addon's own concurrent scan.
+      await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+      // The workshop wraps components in a div; landmark layout is a screen concern.
+      // All other axe rules, including browser-computed color contrast, remain on.
+      const violations = await page.evaluate(async () => (await window.foundationAxe.run(document, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+      assert.deepEqual(violations, [], `${name} ${dir} browser axe violations`);
+      scans++;
+      if (["Button", "Dialog", "Table"].includes(name)) {
+        await page.screenshot({ path: `/tmp/wildfire-phase1-${name.toLowerCase()}-${dir}.png` });
+      }
+      if (name === "Table") {
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await page.getByRole("table").count(), 1);
+        assert.equal(await page.getByRole("columnheader").count(), 2);
+        assert.equal(await page.getByRole("cell").count(), 4);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "mobile table must fit viewport");
+        await page.screenshot({ path: `/tmp/wildfire-phase1-table-mobile-${dir}.png` });
+        await page.setViewportSize({ width: 1280, height: 900 });
+      }
+      console.log(`PASS ${name} ${dir} (browser axe including contrast)`);
+    }
+  }
+  assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
+  console.log(`${scans} browser axe scans passed; desktop and mobile screenshots saved under /tmp/wildfire-phase1-*.png`);
+} finally {
+  await browser?.close();
+  await new Promise(resolveClosed => server.close(resolveClosed));
+}
