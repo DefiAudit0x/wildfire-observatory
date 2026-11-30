@@ -6,19 +6,19 @@ interface AppFooterProps {
 
 function AppFooter({ isArabic }: AppFooterProps) {
   return (
-    <footer className="bg-[#050303]/40 border-t border-white/5 text-center py-6 mt-12 text-xs text-gray-500">
+    <footer className="mt-12 border-t border-border-subtle bg-page/70 py-6 text-center text-xs text-subtle">
       <div className="max-w-7xl mx-auto px-4 space-y-1.5">
         <p>
           {isArabic
             ? "المرصد الجزائري لحرائق الغابات والكوارث - مبادرة تضامنية لتسريع الاستجابة ومشاركة البيانات بين المواطنين."
             : "Observatoire algérien des feux de forêt et des catastrophes - Initiative solidaire de réponse rapide."}
         </p>
-        <p className="text-[10px] text-gray-650 font-mono">
+        <p className="font-mono text-[10px] text-subtle">
           {isArabic
             ? "مدعوم بنموذج الذكاء الاصطناعي وبوابة ناسا للأقمار الصناعية (NASA FIRMS) © 2026."
             : "Propulsé par Gemini AI et la passerelle NASA FIRMS © 2026."}
         </p>
-        <p className="text-[11px] text-amber-500/80 font-semibold mt-2">
+        <p className="mt-2 text-[11px] font-semibold text-amber-400">
           {isArabic ? (
             <>
               الحقوق محفوظة لمبرمجي مجموعتنا <span className="font-bold text-amber-400">nova dz</span>. لو أردت الانضمام{" "}

@@ -1,5 +1,7 @@
 import { memo } from "react";
 import { ProximityAlert } from "../../hooks/useProximityAlerts";
+import { Card } from "../ui/Card";
+import { Button } from "../ui/Button";
 
 interface ProximityAlertBarProps {
   isArabic: boolean;
@@ -19,7 +21,7 @@ function ProximityAlertBar({
 }: ProximityAlertBarProps) {
   return (
     <div className="bg-gradient-to-r from-red-950 via-amber-950/80 to-red-950 border-b border-red-500/30 text-white px-4 py-3 md:px-8 z-[1001]">
-      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-4 font-mono">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 font-mono lg:flex-row">
         {/* Left/Right core threat status */}
         <div className="flex items-center gap-3">
           <span className="relative flex h-3 w-3">
@@ -27,15 +29,13 @@ function ProximityAlertBar({
             <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600"></span>
           </span>
 
-          <div
-            className="text-sm"
-            // W-H5: the bar's ONLY channel is visual+audio; screen-reader
-            // users got nothing. An alert-live region announces the threat
-            // text the moment it appears (assertive — this is an emergency).
+          <Card
+            variant="status"
             role="alert"
             aria-live="assertive"
+            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm"
           >
-            <p className="font-extrabold text-red-400 flex items-center gap-1">
+            <p className="flex items-center gap-1 text-sm font-extrabold text-red-400">
               🚨 {isArabic ? "تنبيه: بؤر خطر قريبة من موقعك" : "ALERTE : foyers à proximité de votre position"}
             </p>
             <p className="text-xs text-slate-200 mt-1 leading-normal">
@@ -53,7 +53,7 @@ function ProximityAlertBar({
                 ? "التنبيهات مبنية على بلاغات المواطنين الموثقة فقط — بقع الأقمار الصناعية الحرارية غير المؤكدة لا تُطلق إنذاراً."
                 : "Alarme basée sur les signalements citoyens vérifiés uniquement — les points thermiques satellites (non confirmés) ne déclenchent pas d'alerte."}
             </p>
-          </div>
+          </Card>
         </div>
 
         {/* Controls — the GPS status and location-sharing consent live in the
@@ -62,20 +62,24 @@ function ProximityAlertBar({
             control that must stay reachable (consent revocation) or an error
             that must stay visible (GPS failure). */}
         <div className="flex items-center gap-2 flex-wrap text-[10px] font-bold">
-          <button
+          <Button
             onClick={onToggleMute}
             aria-pressed={isMuted}
-            className="px-2.5 py-1 bg-black/55 hover:bg-black border border-white/10 rounded transition-colors text-slate-300 cursor-pointer"
+            size="sm"
+            variant="secondary"
+            className="min-h-0 rounded border-white/10 bg-black/55 px-2.5 py-1 text-[10px] text-slate-300 hover:bg-black"
           >
             {isMuted ? (isArabic ? "🔊 تشغيل الصوت" : "🔊 Activer Son") : (isArabic ? "🔇 كتم صوت الصفارة" : "🔇 Couper Sirène")}
-          </button>
+          </Button>
 
-          <button
+          <Button
             onClick={onShowThreat}
-            className="px-3 py-1 bg-red-600 hover:bg-red-500 text-white rounded shadow-md transition-all cursor-pointer"
+            size="sm"
+            variant="primary"
+            className="min-h-0 rounded px-3 py-1 text-[10px] shadow-md"
           >
             🎯 {isArabic ? "عرض الخطر على الخريطة" : "Voir la menace sur la carte"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

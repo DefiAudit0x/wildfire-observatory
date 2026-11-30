@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { ShieldAlert, Layers, Compass, AlertCircle, BadgeCheck, BookOpen, Navigation, Crown, Shield, ClipboardList, Users } from "lucide-react";
 import { TabId } from "../../types";
+import { Tabs, TabsList, TabsTrigger } from "../ui/Tabs";
 
 interface TabBarProps {
   isArabic: boolean;
@@ -37,35 +38,34 @@ function TabBar({ isArabic, activeTab, privilegedTabVisible, rosterVisible, onSe
   ];
 
   return (
-    <nav aria-label={isArabic ? "التنقل الرئيسي" : "Navigation principale"} className="px-4 py-2 flex gap-1.5 bg-black/80 border-b border-white/5 overflow-x-auto sticky z-[1000] justify-start md:justify-center" style={{ top: "var(--header-height, 65px)" }} dir={isArabic ? "rtl" : "ltr"}>
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          onClick={() => onSelectTab(tab.id)}
-          aria-current={activeTab === tab.id ? "page" : undefined}
-          className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-black transition-all whitespace-nowrap cursor-pointer ${
-            activeTab === tab.id
-              ? "bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.4)] scale-[1.02]"
-              : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
-          }`}
-        >
-          {tab.icon}
-          <span>{isArabic ? tab.labelAr : tab.labelFr}</span>
-        </button>
-      ))}
-      {!privilegedTabVisible && (
-        <button
-          type="button"
-          onClick={() => onSelectTab("admin")}
-          aria-current={activeTab === "admin" ? "page" : undefined}
-          className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-black whitespace-nowrap cursor-pointer text-slate-500 hover:text-slate-300 hover:bg-white/5"
-          title={isArabic ? "تسجيل دخول المشرفين" : "Connexion administrateur"}
-        >
-          <Shield className="h-4 w-4" />
-          <span>{isArabic ? "دخول المشرف" : "Admin login"}</span>
-        </button>
-      )}
+    <nav aria-label={isArabic ? "التنقل الرئيسي" : "Navigation principale"} className="sticky z-[1000] border-b border-border-subtle bg-page/95 px-4 py-2 shadow-sm backdrop-blur-md" style={{ top: "var(--header-height, 65px)" }} dir={isArabic ? "rtl" : "ltr"}>
+      {/* App owns screen mounting; no Radix tab panels are rendered here. */}
+      <Tabs className="overflow-x-auto" value={activeTab} onValueChange={(value) => onSelectTab(value as TabId)} dir={isArabic ? "rtl" : "ltr"}>
+        <TabsList aria-label={isArabic ? "التنقل الرئيسي" : "Navigation principale"} className="mx-auto flex w-max min-w-full flex-nowrap justify-center gap-1.5 rounded-none bg-transparent p-0">
+          {tabs.map((tab) => (
+            <TabsTrigger
+              key={tab.id}
+              value={tab.id}
+              aria-controls={undefined}
+              className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3.5 py-2 text-xs font-black text-muted transition-all data-[state=active]:scale-[1.02] data-[state=active]:bg-danger data-[state=active]:text-white data-[state=active]:shadow-[0_0_15px_rgba(220,38,38,0.4)] hover:bg-white/5 hover:text-foreground"
+            >
+              {tab.icon}
+              <span>{isArabic ? tab.labelAr : tab.labelFr}</span>
+            </TabsTrigger>
+          ))}
+          {!privilegedTabVisible && (
+            <TabsTrigger
+              value="admin"
+              aria-controls={undefined}
+              title={isArabic ? "تسجيل دخول المشرفين" : "Connexion administrateur"}
+              className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3 py-2 text-xs font-black text-subtle transition-colors hover:bg-white/5 hover:text-foreground data-[state=active]:bg-danger data-[state=active]:text-white"
+            >
+              <Shield className="h-4 w-4" />
+              <span>{isArabic ? "دخول المشرف" : "Admin login"}</span>
+            </TabsTrigger>
+          )}
+        </TabsList>
+      </Tabs>
     </nav>
   );
 }

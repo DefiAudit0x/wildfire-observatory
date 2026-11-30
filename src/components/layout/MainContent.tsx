@@ -13,6 +13,8 @@ import SafeEvacuation from "../SafeEvacuation";
 import HomeHub from "../HomeHub";
 import EmergencyContactsCard from "./EmergencyContactsCard";
 import { DatasetHealth, SyncState } from "../../utils/datasetHealth";
+import { Card } from "../ui/Card";
+import { Button } from "../ui/Button";
 
 const CentralCommand = lazy(() => import("../CentralCommand"));
 const InteractiveMap = lazy(() => import("../InteractiveMap"));
@@ -28,7 +30,7 @@ const PanelFallback = ({
   labelAr?: string;
   labelFr?: string;
 }) => (
-  <div role="status" aria-live="polite" className="col-span-12 py-24 flex items-center justify-center text-sm text-gray-500 font-bold animate-pulse">
+  <div role="status" aria-live="polite" className="col-span-12 flex items-center justify-center py-24 text-sm font-bold text-subtle animate-pulse">
     ⏳ {isArabic ? `جارٍ تحميل ${labelAr}...` : `Chargement de ${labelFr}...`}
   </div>
 );
@@ -87,11 +89,15 @@ export default function MainContent({
   onClearMapPin,
 }: MainContentProps) {
   return (
-    <main className="flex-1 px-4 py-5 md:px-8 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-start gap-6 bg-page px-4 py-5 text-foreground md:px-8 lg:grid-cols-12">
       {satellitesPartial && (
-        <div role="status" className="col-span-12 rounded-lg border border-amber-500/30 px-3 py-2 text-sm text-amber-300">
+        <Card
+          role="status"
+          variant="status"
+          className="col-span-12 rounded-control border-amber-500/30 bg-amber-950/20 px-3 py-2 text-sm text-amber-300"
+        >
           {isArabic ? "بيانات الأقمار جزئية حالياً — تُعرض رصدات المصدر المتاح فقط." : "Données satellites partielles — seules les détections de la source disponible sont affichées."}
-        </div>
+        </Card>
       )}
       {/* Simple Emergency-First Home Screen */}
       {activeTab === "home" && (
@@ -203,12 +209,14 @@ export default function MainContent({
                     </span>
                   </h2>
                   {mapClickedCoords && (
-                    <button
+                    <Button
                       onClick={onClearMapPin}
-                      className="text-xs text-red-400 hover:text-red-300 font-bold"
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-0 px-2 py-1 text-xs font-bold text-danger-text hover:text-red-300"
                     >
                       {isArabic ? "إلغاء التثبيت" : "Réinitialiser l'épingle"}
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -228,11 +236,15 @@ export default function MainContent({
 
             {/* Active Community Reports Feed */}
             {activeTab === "map" && (
-              <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
+              <Card variant="elevated" className="rounded-card border-white/5 bg-zinc-900/50 p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
                 {(reportsHealth.lastSuccess && (!reportsHealth.lastAttemptOk || syncState === "stale" || syncState === "offline")) && (
-                  <div role="status" className="mb-3 rounded-lg border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-[10px] font-bold text-amber-300">
+                  <Card
+                    role="status"
+                    variant="status"
+                    className="mb-3 rounded-control border-amber-500/30 bg-amber-950/20 px-3 py-2 text-[10px] font-bold text-amber-300"
+                  >
                     {isArabic ? "آخر بيانات البلاغات المتاحة قد تكون قديمة — تحقق من وقت آخر مزامنة." : "Les derniers signalements disponibles peuvent être anciens — vérifiez la dernière synchronisation."}
-                  </div>
+                  </Card>
                 )}
                 <h3 className="font-bold text-base text-slate-100 mb-3 flex items-center gap-2">
                   <MessageSquare className="h-4 w-4 text-orange-500" />
@@ -300,7 +312,7 @@ export default function MainContent({
                     ))
                   )}
                 </div>
-              </div>
+              </Card>
             )}
 
             {/* Guides Section */}
