@@ -10,6 +10,9 @@ export function getAiClient(): GoogleGenAI | null {
     if (key && key !== "MY_GEMINI_API_KEY") {
       aiClient = new GoogleGenAI({
         apiKey: key,
+        // @google/genai 3.x defaults the Gemini Developer API to v1; pin v1beta
+        // to keep the previous request path (the default model is a -preview model).
+        apiVersion: "v1beta",
         httpOptions: {
           headers: { "User-Agent": "aistudio-build" },
         },
