@@ -8,7 +8,7 @@ const preview: Preview = {
     document.documentElement.dir = dir;
     document.documentElement.lang = dir === "rtl" ? "ar" : "fr";
     if (context.title.startsWith("Observatory/")) {
-      return <div dir={dir} lang={dir === "rtl" ? "ar" : "fr"} className="min-h-dvh bg-page p-6 font-sans text-foreground"><h1 className="sr-only">{dir === "rtl" ? "المرصد" : "Observatoire"}</h1><Story /></div>;
+      return <div dir={dir} lang={dir === "rtl" ? "ar" : "fr"} className="min-h-dvh bg-page p-6 font-sans text-foreground">{context.title !== "Observatory/Central Command" && <h1 className="sr-only">{dir === "rtl" ? "المرصد" : "Observatoire"}</h1>}<Story /></div>;
     }
     return <main dir={dir} lang={dir === "rtl" ? "ar" : "fr"} className="min-h-dvh bg-page p-6 font-sans text-foreground"><h1 className="sr-only">Foundation</h1><h2 className="sr-only">{context.title}</h2><Story /></main>;
   }],
