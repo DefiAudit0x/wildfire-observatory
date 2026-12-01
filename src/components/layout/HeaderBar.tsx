@@ -38,7 +38,7 @@ const DS_NAMES: Record<DatasetKey, { ar: string; fr: string }> = {
 
 /**
  * Computes the freshness of every dataset and one composite state.
- * A poll where only some endpoints answered is "partial" — the header never
+ * A poll where only some endpoints answered is "partial" - the header never
  * claims "Live" when the satellites or SOS datasets are actually down.
  */
 
@@ -59,6 +59,7 @@ function HeaderBar({
   const [showNotifications, setShowNotifications] = useState(false);
   const notificationsRef = useRef<HTMLDivElement | null>(null);
   const notificationsTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const unreadCount = notifications.filter((n) => !n.read).length;
   const [showEmergencies, setShowEmergencies] = useState(false);
   const [showSourceHealth, setShowSourceHealth] = useState(false);
   const emergenciesRef = useRef<HTMLDivElement | null>(null);
@@ -83,7 +84,7 @@ function HeaderBar({
   }, []);
 
   // Re-evaluate freshness every 30s without re-rendering the whole header on
-  // a timer — only the badge/last-updated label depends on `nowTick`.
+  // a timer - only the badge/last-updated label depends on `nowTick`.
   useEffect(() => {
     const timer = setInterval(() => setNowTick(Date.now()), NOW_TICK_MS);
     return () => clearInterval(timer);
@@ -96,7 +97,7 @@ function HeaderBar({
     : `${freshSourceCount}/${DATASET_KEYS.length} sources à jour`;
   // Fix 30 (HDR-1): reachability is a present-tense claim, so it needs a
   // freshness window (the same 3-minute window the datasets use) AND a
-  // non-offline composite — a contact from hours ago, or a contact
+  // non-offline composite - a contact from hours ago, or a contact
   // followed by total failure, must not read as "reachable now". The
   // "اتصال:" timestamp below stays as the honest historical record.
   const backendReachable =
@@ -141,30 +142,30 @@ function HeaderBar({
     partial: {
       ar: "متزامن جزئياً",
       fr: "Partiel",
-      cls: "bg-amber-500/20 text-amber-300 border border-warning/30",
+      cls: "bg-amber/20 text-amber border border-warning/30",
       titleAr: "بعض المصادر محدثة، وبعضها فشل أو قديم",
       titleFr: "Certaines sources à jour, d'autres en échec ou anciennes",
     },
     degraded: {
       ar: "متعثر",
       fr: "Dégradé",
-      cls: "bg-orange-500/20 text-orange-300 border border-warning/30",
+      cls: "bg-amber/20 text-amber border border-warning/30",
       titleAr: "آخر بيانات حديثة، لكن آخر محاولة تحديث فشلت",
       titleFr: "Données récentes, mais dernier rafraîchissement en échec",
     },
     stale: {
       ar: "بيانات قديمة",
       fr: "Données anciennes",
-      cls: "bg-amber-500/20 text-amber-300 border border-warning/30",
+      cls: "bg-amber/20 text-amber border border-warning/30",
       titleAr: "آخر تحديث تجاوز حد الحداثة (3 دقائق)",
       titleFr: "Dernière actualisation trop ancienne (3 min)",
     },
     offline: {
       ar: "غير متصل",
       fr: "Hors ligne",
-      cls: "bg-danger/15 text-danger-text border border-danger-bright/40",
-      titleAr: "تعذر الوصول إلى خادم المرصد — كل المصادر فشلت في آخر محاولة",
-      titleFr: "Serveur inaccessible — toutes les sources ont échoué au dernier essai",
+      cls: "bg-panel text-danger-text border border-danger-bright/40",
+      titleAr: "تعذر الوصول إلى خادم المرصد - كل المصادر فشلت في آخر محاولة",
+      titleFr: "Serveur inaccessible - toutes les sources ont échoué au dernier essai",
     },
   };
 
@@ -188,7 +189,7 @@ function HeaderBar({
       ? ` (${isArabic ? REASON_WORDS[reason].ar : REASON_WORDS[reason].fr})`
       : "";
     return `${isArabic ? label.ar : label.fr}: ${word}${reasonSuffix}${when ? ` (${when})` : ""}`;
-  }).join(" · ");
+  }).join(", ");
 
   const badgeTitle = `${isArabic ? badgeMeta[sync].titleAr : badgeMeta[sync].titleFr}\n${sourceBreakdown}`;
 
@@ -225,23 +226,23 @@ function HeaderBar({
   }, [showEmergencies]);
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-[1100] border-b border-border-subtle bg-page/95 px-4 py-3 backdrop-blur-md md:px-8">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+    <header ref={headerRef} className="lg:sticky top-0 z-[1100] border-b border-border-subtle bg-page px-4 py-3 md:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 lg:flex-row lg:items-center">
         {/* Platform Title */}
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-danger/20 bg-gradient-to-tr from-danger via-orange-600 to-amber-500 shadow-[0_4px_15px_rgba(220,38,38,0.3)]">
-            <Flame className="h-6 w-6 text-white animate-pulse" />
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-phosphor bg-elevated">
+            <Flame className="h-6 w-6 text-phosphor" />
           </div>
           <div className="min-w-0 max-w-full">
-            <h1 className="min-w-0 font-extrabold text-lg md:text-xl text-slate-100 tracking-tight leading-tight flex flex-wrap items-center gap-2">
+            <h1 className="min-w-0 font-extrabold text-lg md:text-xl text-text  leading-tight flex flex-wrap items-center gap-2">
               <span className="min-w-0 break-words">
                 {isArabic ? "المرصد الجزائري لحرائق الغابات والكوارث" : "Observatoire algérien des feux de forêt et des catastrophes"}
               </span>
-              <span className="relative shrink-0">
+              <span className="relative min-w-0 max-w-full">
                 <Button
                   type="button"
                   title={badgeTitle}
-                  aria-label={`${isArabic ? "تفاصيل صحة مصادر البيانات" : "Détails de santé des sources"} — ${isArabic ? badgeMeta[sync].ar : badgeMeta[sync].fr}`}
+                  aria-label={`${isArabic ? "تفاصيل صحة مصادر البيانات" : "Détails de santé des sources"} - ${isArabic ? badgeMeta[sync].ar : badgeMeta[sync].fr}`}
                   aria-expanded={showSourceHealth}
                   aria-controls="header-source-health"
                   onClick={() => setShowSourceHealth((value) => !value)}
@@ -250,9 +251,8 @@ function HeaderBar({
                   }}
                   variant="secondary"
                   size="sm"
-                  className={`min-h-0 rounded px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${badgeMeta[sync].cls}`}
+                  className={`min-h-11 rounded-control px-2 text-sm font-semibold ${badgeMeta[sync].cls}`}
                 >
-                  {sync === "live" && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-white animate-pulse" />}
                   {isArabic ? badgeMeta[sync].ar : badgeMeta[sync].fr}
                 </Button>
                 {showSourceHealth && (
@@ -261,13 +261,13 @@ function HeaderBar({
                     id="header-source-health"
                     role="status"
                     aria-live="polite"
-                    className={`absolute top-full z-[1200] mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-white/10 bg-zinc-900 p-3 text-[10px] normal-case tracking-normal shadow-2xl ${isArabic ? "right-0" : "left-0"}`}
+                    className={`relative z-[1200] mt-2 w-72 max-w-full lg:absolute lg:top-full rounded-card border border-border bg-panel p-3 text-sm normal-case ${isArabic ? "right-0" : "left-0"}`}
                   >
-                    <p className="font-bold text-slate-100 mb-2">
+                    <p className="font-bold text-text mb-2">
                       {isArabic ? badgeMeta[sync].titleAr : badgeMeta[sync].titleFr}
                     </p>
-                    <ul className="space-y-1 text-gray-400">
-                      {sourceBreakdown.split(" · ").map((source) => (
+                    <ul className="space-y-1 text-muted">
+                      {sourceBreakdown.split(", ").map((source) => (
                         <li key={source} className="leading-relaxed">{source}</li>
                       ))}
                     </ul>
@@ -275,26 +275,26 @@ function HeaderBar({
                 )}
               </span>
             </h1>
-            <p className="text-[10px] text-gray-400 mt-1">
+            <p className="sr-only text-sm text-muted mt-1">
               {isArabic
                 ? "منصة تضامنية لمتابعة الكوارث والتبليغ الميداني الفوري والتأصيل الجغرافي"
                 : "Plateforme citoyenne de suivi cartographique et de signalement d'urgence"}
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-semibold" aria-live="polite">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold" aria-live="polite">
               <span className={sync === "live" ? "text-success" : "text-warning"}>
                 {isArabic ? `حالة البيانات: ${isArabic ? badgeMeta[sync].ar : badgeMeta[sync].fr}` : `État des données : ${badgeMeta[sync].fr}`}
               </span>
-              <span className="text-slate-400">{sourceCountLabel}</span>
-              <span className={backendReachable ? "text-sky-300" : "text-red-300"}>{backendLabel}</span>
+              <span className="text-muted">{sourceCountLabel}</span>
+              <span className={backendReachable ? "text-phosphor" : "text-danger"}>{backendLabel}</span>
             </div>
           </div>
         </div>
 
         {/* Quick info and Bilingual selector */}
-        <div className="flex items-center gap-4 flex-wrap justify-center">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {/* Last refreshed status */}
-          <div className="flex items-center gap-1.5 text-xs text-gray-400 font-mono">
-            <Clock className="h-3.5 w-3.5 text-gray-500" />
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted">
+            <Clock className="h-3.5 w-3.5 text-muted" />
             <span title={sourceBreakdown}>
               {lastUpdatedWording} {lastRefreshed > 0 ? new Date(lastRefreshed).toLocaleTimeString(isArabic ? "ar-DZ" : "fr-DZ") : "--:--:--"}
             </span>
@@ -306,9 +306,9 @@ function HeaderBar({
                 title={isArabic
                   ? "آخر لحظة تم فيها الاتصال بالخادم بنجاح (مصدر واحد على الأقل)"
                   : "Dernier contact réussi avec le serveur (au moins une source)"}
-                className="text-[10px] text-gray-400"
+                className="text-xs text-muted"
               >
-                · {isArabic ? "اتصال:" : "contact:"} {new Date(lastBackendContact).toLocaleTimeString(isArabic ? "ar-DZ" : "fr-DZ")}
+               , {isArabic ? "اتصال:" : "contact:"} {new Date(lastBackendContact).toLocaleTimeString(isArabic ? "ar-DZ" : "fr-DZ")}
               </span>
             )}
             <Button
@@ -317,33 +317,39 @@ function HeaderBar({
               variant="ghost"
               size="icon"
               iconOnly
-              className="size-6 min-h-0 rounded p-1 hover:bg-zinc-800"
+              className="size-11 min-h-11 rounded p-1 hover:bg-panel"
               title={isArabic ? "تحديث البيانات الآن" : "Actualiser les données"}
               aria-label={isArabic ? "تحديث البيانات الآن" : "Actualiser les données"}
             >
-              <RefreshCw className={`h-3 w-3 text-gray-400 ${loading ? "animate-spin text-red-500" : ""}`} />
+              <RefreshCw className={`h-3 w-3 text-muted ${loading ? "animate-spin text-danger" : ""}`} />
             </Button>
           </div>
 
           {/* Notifications Bell */}
-          <div className="relative" ref={notificationsRef}>
+          <div className="relative min-w-0 max-w-full" ref={notificationsRef}>
             <button
               ref={notificationsTriggerRef}
               onClick={() => setShowNotifications((v) => !v)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") setShowNotifications(false);
               }}
-              className="relative rounded-full border border-white/5 bg-white/5 p-2 transition-colors hover:bg-white/10"
+              className="relative min-h-11 min-w-11 rounded-control border border-control-border bg-elevated p-2 transition-colors hover:bg-text/10"
               title={isArabic ? "الإشعارات" : "Notifications"}
-              aria-label={isArabic ? "الإشعارات" : "Notifications"}
+              aria-label={
+                unreadCount > 0
+                  ? isArabic
+                    ? `الإشعارات - ${unreadCount} غير مقروءة`
+                    : `Notifications - ${unreadCount} non lue(s)`
+                  : isArabic
+                    ? "الإشعارات"
+                    : "Notifications"
+              }
               aria-expanded={showNotifications}
               aria-controls="header-notifications-panel"
               aria-haspopup="true"
             >
-              <Bell className="h-4 w-4 text-gray-300" />
-              {notifications.some((n) => !n.read) && (
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 animate-pulse border border-black" />
-              )}
+              <Bell className="h-4 w-4 text-text" />
+              {unreadCount > 0 && <span className="ms-1 text-xs text-amber">{unreadCount}</span>}
             </button>
 
             {showNotifications && (
@@ -353,16 +359,16 @@ function HeaderBar({
                 role="region"
                 aria-label={isArabic ? "قائمة الإشعارات" : "Liste des notifications"}
                 onKeyDown={closeOnEscape(setShowNotifications, notificationsTriggerRef)}
-                className={`absolute top-full z-[1200] mt-2 w-72 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 p-0 shadow-2xl ${isArabic ? "left-0 md:left-auto md:right-0" : "right-0"}`}
+                className={`relative z-[1200] mt-2 w-72 max-w-full overflow-hidden lg:absolute lg:top-full rounded-card border border-control-border bg-panel p-0  ${isArabic ? "left-0 md:left-auto md:right-0" : "right-0"}`}
               >
-                <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-zinc-800/50">
-                  <h2 className="font-bold text-sm text-slate-100">{isArabic ? "الإشعارات" : "Notifications"}</h2>
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border/10 bg-panel/50">
+                  <h2 className="font-bold text-sm text-text">{isArabic ? "الإشعارات" : "Notifications"}</h2>
                   <Button
                     onClick={() => setShowNotifications(false)}
                     variant="ghost"
                     size="icon"
                     iconOnly
-                    className="size-8 min-h-0 rounded-full p-1 text-gray-400 hover:bg-white/10 hover:text-white"
+                    className="size-11 min-h-11 rounded-control p-1 text-muted hover:bg-text/10 hover:text-text"
                     aria-label={isArabic ? "إغلاق" : "Fermer"}
                   >
                     <X className="h-4 w-4" />
@@ -370,7 +376,7 @@ function HeaderBar({
                 </div>
                 <div className="max-h-[300px] overflow-y-auto">
                   {notifications.length === 0 ? (
-                    <div className="p-6 text-center text-sm text-gray-400">
+                    <div className="p-6 text-center text-sm text-muted">
                       {isArabic ? "لا توجد إشعارات" : "Aucune notification"}
                     </div>
                   ) : (
@@ -379,19 +385,19 @@ function HeaderBar({
                         const content = (
                           <div className="flex items-start gap-3">
                             <div className="shrink-0 mt-0.5">
-                              {n.type === "success" && <CheckCircle className="h-4 w-4 text-emerald-500" />}
-                              {n.type === "warning" && <AlertTriangle className="h-4 w-4 text-amber-500" />}
-                              {n.type === "error" && <AlertCircle className="h-4 w-4 text-red-500" />}
-                              {n.type === "info" && <Info className="h-4 w-4 text-blue-500" />}
+                              {n.type === "success" && <CheckCircle className="h-4 w-4 text-phosphor" />}
+                              {n.type === "warning" && <AlertTriangle className="h-4 w-4 text-amber" />}
+                              {n.type === "error" && <AlertCircle className="h-4 w-4 text-danger" />}
+                              {n.type === "info" && <Info className="h-4 w-4 text-text" />}
                             </div>
                             <div className="flex-1">
-                              <h3 className={`text-xs font-bold ${!n.read ? "text-slate-100" : "text-gray-400"}`}>
+                              <h3 className={`text-xs font-bold ${!n.read ? "text-text" : "text-muted"}`}>
                                 {isArabic ? n.titleAr : n.titleFr}
                               </h3>{" "}
-                              <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                              <p className="text-xs text-muted mt-1 leading-relaxed">
                                 {isArabic ? n.bodyAr : n.bodyFr}
                               </p>{" "}
-                              <div className="text-[9px] text-subtle mt-2">
+                              <div className="text-xs text-subtle mt-2">
                                 {new Date(n.timestamp).toLocaleString(isArabic ? "ar-DZ" : "fr-DZ")}
                               </div>
                             </div>
@@ -400,7 +406,7 @@ function HeaderBar({
                         // Unread = an action ("mark as read") → a real button.
                         // Read = pure information → a plain non-interactive row.
                         return n.read ? (
-                          <div key={n.id} className="p-4 border-b border-white/5 last:border-0">
+                          <div key={n.id} className="p-4 border-b border-border/5 last:border-0">
                             {content}
                           </div>
                         ) : (
@@ -409,8 +415,8 @@ function HeaderBar({
                             type="button"
                             onClick={() => onMarkRead(n.id)}
                             variant="ghost"
-                            className="flex w-full flex-col items-stretch justify-start gap-0 rounded-none border-b border-white/5 p-4 text-left font-normal last:border-0 bg-white/5 hover:bg-white/10"
-                            aria-label={`${isArabic ? `تحديد الإشعار كمقروء: ${n.titleAr}` : `Marquer comme lu : ${n.titleFr}`} — ${isArabic ? n.bodyAr : n.bodyFr} — ${new Date(n.timestamp).toLocaleString(isArabic ? "ar-DZ" : "fr-DZ")}`}
+                            className="flex w-full flex-col items-stretch justify-start gap-0 rounded-none border-b border-border/5 p-4 text-left font-normal last:border-0 bg-text/5 hover:bg-text/10"
+                            aria-label={`${isArabic ? `تحديد الإشعار كمقروء: ${n.titleAr}` : `Marquer comme lu : ${n.titleFr}`} - ${isArabic ? n.bodyAr : n.bodyFr} - ${new Date(n.timestamp).toLocaleString(isArabic ? "ar-DZ" : "fr-DZ")}`}
                           >
                             {content}
                           </Button>
@@ -423,22 +429,22 @@ function HeaderBar({
             )}
           </div>
 
-          {/* Server relay status badge — this is the WebSocket server relay, not
+          {/* Server relay status badge - this is the WebSocket server relay, not
               the phone-to-phone mesh (Bluetooth/Meshtastic), which is shown only
               when the local transport actually exists. */}
           <Button
             onClick={onRefresh}
             title={isArabic
-              ? "ترحيل الخادم عبر WebSocket — يوهّد البلاغات بين الأجهزة والخادم. شبكة الهاتف-لهاتف تُعرض هنا عند توفرها."
-              : "Relais serveur via WebSocket — synchronise les signalements entre appareils et serveur. Le mesh téléphone-à-téléphone apparaîtra ici quand il sera disponible."}
-            aria-label={`${isArabic ? "حالة ترحيل الخادم — اضغط للتحديث" : "État du relais serveur — cliquer pour actualiser"} — ${isArabic ? "ترحيل: الخادم" : "Relais serveur"}${meshStatus === "online" && meshNodeCount > 0 ? `: ${meshNodeCount}` : ""}`}
+              ? "ترحيل الخادم عبر WebSocket - يوهّد البلاغات بين الأجهزة والخادم. شبكة الهاتف-لهاتف تُعرض هنا عند توفرها."
+              : "Relais serveur via WebSocket - synchronise les signalements entre appareils et serveur. Le mesh téléphone-à-téléphone apparaîtra ici quand il sera disponible."}
+            aria-label={`${isArabic ? "حالة ترحيل الخادم - اضغط للتحديث" : "État du relais serveur - cliquer pour actualiser"} - ${isArabic ? "ترحيل: الخادم" : "Relais serveur"}${meshStatus === "online" && meshNodeCount > 0 ? `: ${meshNodeCount}` : ""}`}
             variant="secondary"
             size="sm"
-            className={`hidden min-h-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors md:flex ${
+            className={`hidden min-h-11 items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-bold transition-colors md:flex ${
               meshStatus === "online"
-                ? "bg-emerald-500/10 border-emerald-500/30 text-success"
+                ? "bg-phosphor/10 border-phosphor/30 text-success"
                 : meshStatus === "connecting"
-                  ? "bg-amber-500/10 border-amber-500/30 text-warning"
+                  ? "bg-amber/10 border-amber/30 text-warning"
                   : "bg-elevated border-border-subtle text-subtle"
             }`}
           >
@@ -454,7 +460,7 @@ function HeaderBar({
           </Button>
 
           {/* Emergency hotlines: official numbers per country, never a single hidden assumption */}
-          <div className="relative" ref={emergenciesRef}>
+          <div className="relative min-w-0 max-w-full" ref={emergenciesRef}>
             <button
               ref={emergenciesTriggerRef}
               onClick={() => setShowEmergencies((v) => !v)}
@@ -465,9 +471,9 @@ function HeaderBar({
               aria-controls="header-emergencies-panel"
               aria-haspopup="true"
               title={isArabic ? "أرقام الطوارئ الرسمية حسب البلد" : "Numéros d'urgence officiels par pays"}
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-1.5 text-xs font-black text-danger-text transition-all hover:border-danger/50 hover:bg-danger/20"
+              className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-control border border-danger/30 bg-panel px-3 py-1.5 text-xs font-black text-danger-text transition-colors hover:border-danger/50 hover:bg-panel"
             >
-              <Phone className="h-3.5 w-3.5 text-red-500 shrink-0" />
+              <Phone className="h-3.5 w-3.5 text-danger shrink-0" />
               <span>{isArabic ? "أرقام الطوارئ" : "Urgences"}</span>
             </button>
 
@@ -478,16 +484,16 @@ function HeaderBar({
                 role="region"
                 aria-label={isArabic ? "أرقام الطوارئ حسب البلد" : "Numéros d'urgence par pays"}
                 onKeyDown={closeOnEscape(setShowEmergencies, emergenciesTriggerRef)}
-                className={`absolute top-full z-[1200] mt-2 w-72 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 p-0 shadow-2xl ${isArabic ? "left-0 md:left-auto md:right-0" : "right-0"}`}
+                className={`relative z-[1200] mt-2 w-72 max-w-full overflow-hidden lg:absolute lg:top-full rounded-card border border-control-border bg-panel p-0  ${isArabic ? "left-0 md:left-auto md:right-0" : "right-0"}`}
               >
-                <div className="px-4 py-3 border-b border-white/10 bg-zinc-800/50">
-                  <h2 className="font-bold text-sm text-slate-100">
-                    {isArabic ? "أرقام الطوارئ الرسمية — شمال إفريقيا" : "Numéros d'urgence — Afrique du Nord"}
+                <div className="px-4 py-3 border-b border-border/10 bg-panel/50">
+                  <h2 className="font-bold text-sm text-text">
+                    {isArabic ? "أرقام الطوارئ الرسمية - شمال إفريقيا" : "Numéros d'urgence - Afrique du Nord"}
                   </h2>
-                  <p className="text-[10px] text-gray-400 mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {isArabic
-                      ? "الجزائر · المغرب · تونس · ليبيا · موريتانيا"
-                      : "Algérie · Maroc · Tunisie · Libye · Mauritanie"}
+                      ? "الجزائر, المغرب, تونس, ليبيا, موريتانيا"
+                      : "Algérie, Maroc, Tunisie, Libye, Mauritanie"}
                   </p>
                 </div>
                 <div className="max-h-[300px] overflow-y-auto">
@@ -495,22 +501,22 @@ function HeaderBar({
                     <a
                       key={`${c.countryFr}-${c.phone}`}
                       href={`tel:${c.phone}`}
-                      className="flex items-center justify-between p-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors"
+                      className="flex items-center justify-between p-3 border-b border-border/5 last:border-0 hover:bg-text/5 transition-colors"
                     >
                       <div>
-                        <p className="text-xs font-bold text-slate-100">
-                          {isArabic ? c.labelAr : c.labelFr} — {isArabic ? c.countryAr : c.countryFr}
+                        <p className="text-xs font-bold text-text">
+                          {isArabic ? c.labelAr : c.labelFr} - {isArabic ? c.countryAr : c.countryFr}
                         </p>
-                        <p className="text-[10px] text-gray-400">{isArabic ? c.noteAr : c.noteFr}</p>
+                        <p className="text-xs text-muted">{isArabic ? c.noteAr : c.noteFr}</p>
                       </div>
-                      <span className="text-sm font-black font-mono px-2.5 py-1 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400">{c.phone}</span>
+                      <span className="text-sm font-black font-mono px-2.5 py-1 rounded-control border border-danger/30 bg-panel text-danger">{c.phone}</span>
                     </a>
                   ))}
                 </div>
-                <div className="px-4 py-2 bg-black/40 border-t border-white/5 text-[9px] text-gray-400">
+                <div className="px-4 py-2 bg-page/40 border-t border-border/5 text-xs text-muted">
                   {isArabic
-                    ? "المصدر: النشر الرسمي لهيئات الحماية المدنية والطوارئ الوطنية — ليبيا محدثة 2025. يُعاد التحقق قبل أي عرض رسمي."
-                    : "Source : publications officielles des protections civiles nationales — Libye mise à jour 2025. À revérifier avant usage officiel."}
+                    ? "المصدر: النشر الرسمي لهيئات الحماية المدنية والطوارئ الوطنية - ليبيا محدثة 2025. يُعاد التحقق قبل أي عرض رسمي."
+                    : "Source : publications officielles des protections civiles nationales - Libye mise à jour 2025. À revérifier avant usage officiel."}
                 </div>
               </Card>
             )}
@@ -521,9 +527,9 @@ function HeaderBar({
             onClick={onToggleLang}
             variant="secondary"
             size="sm"
-            className="min-h-0 rounded-lg border-white/5 bg-black/40 px-3 py-1.5 text-xs text-slate-200 hover:bg-zinc-900 hover:text-white"
+            className="min-h-11 rounded-control border-control-border bg-page px-3 py-1.5 text-xs text-text hover:bg-panel hover:text-text"
           >
-            <Globe className="h-3.5 w-3.5 text-gray-500" />
+            <Globe className="h-3.5 w-3.5 text-muted" />
             <span className="font-bold">{lang === "ar" ? "Français" : "العربية"}</span>
           </Button>
         </div>
