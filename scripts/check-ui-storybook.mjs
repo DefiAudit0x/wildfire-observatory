@@ -260,6 +260,28 @@ try {
       console.log(`PASS Phase 6 ${screen} ${dir} (browser axe including contrast)`);
     }
   }
+  // Phase 7 team join and restored-session surfaces. These ids match the
+  // ArabicRTL/FrenchLTR and ArabicActiveSession/FrenchActiveSession exports.
+  const teamStories = [
+    ["rtl", "observatory-teams--arabic-rtl", false],
+    ["ltr", "observatory-teams--french-ltr", false],
+    ["rtl", "observatory-teams--arabic-active-session", true],
+    ["ltr", "observatory-teams--french-active-session", true],
+  ];
+  for (const [dir, story, activeSession] of teamStories) {
+    await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=${story}&viewMode=story`);
+    if (activeSession) await page.getByText(dir === "rtl" ? "وحدة بجاية" : "Unité Béjaïa").waitFor();
+    else await page.getByLabel(dir === "rtl" ? /رمز الفريق/ : /Code d'équipe/).waitFor();
+    await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const violations = await page.evaluate(async () => (await window.foundationAxe.run(document, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+      assert.deepEqual(violations, [], `TeamPanel ${dir} ${activeSession ? "session" : "join"} width=${width} browser axe violations`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "team panel must fit viewport");
+      scans++;
+    }
+    console.log(`PASS TeamPanel ${dir} ${activeSession ? "session" : "join"} (browser axe including contrast)`);
+  }
   assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
   console.log(`${scans} browser axe scans passed; screenshots saved under /tmp/wildfire-phase*.png`);
 } finally {
