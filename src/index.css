@@ -61,9 +61,9 @@ body {
 
 /* Custom leaflet marker and container styling to look modern and dark-themed */
 .leaflet-container {
-  background-color: #0a0505 !important;
+  background-color: var(--color-page) !important;
   font-family: inherit;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   border: 1px solid rgba(239, 68, 68, 0.2) !important;
 }
 
@@ -72,21 +72,21 @@ body {
 }
 
 .leaflet-bar a {
-  background-color: #180c0c !important;
-  color: #f8fafc !important;
+  background-color: var(--color-elevated) !important;
+  color: var(--color-foreground) !important;
   border-bottom: 1px solid rgba(220, 38, 38, 0.2) !important;
 }
 
 .leaflet-bar a:hover {
-  background-color: #ef4444 !important;
+  background-color: var(--color-danger-bright) !important;
   color: white !important;
 }
 
 .leaflet-popup-content-wrapper {
   background-color: rgba(15, 8, 8, 0.95) !important;
   backdrop-filter: blur(8px);
-  color: #f8fafc !important;
-  border-radius: 0.75rem !important;
+  color: var(--color-foreground) !important;
+  border-radius: var(--radius-card) !important;
   box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.3) !important;
   border: 1px solid rgba(220, 38, 38, 0.4) !important;
 }
@@ -134,27 +134,6 @@ body {
   width: 8px;
   height: 8px;
   background-color: rgb(239, 68, 68);
-  border-radius: 50%;
-}
-
-/* Citizen report pulse marker */
-.citizen-pulse {
-  position: relative;
-  width: 20px;
-  height: 20px;
-  background-color: rgba(245, 158, 11, 0.4);
-  border-radius: 50%;
-  border: 2px solid rgb(245, 158, 11);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.citizen-pulse-dot {
-  width: 6px;
-  height: 6px;
-  background-color: rgb(245, 158, 11);
   border-radius: 50%;
 }
 
