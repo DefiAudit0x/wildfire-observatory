@@ -20,14 +20,14 @@ const draft = {
   retryCount: 0,
 };
 
-function Reporting({ lang = "ar", withDraft = false }: { lang?: "ar" | "fr"; withDraft?: boolean }) {
+function Reporting({ lang = "ar", withDraft = false }: { lang?: "ar" | "fr"; withDraft?: boolean; offline?: boolean }) {
   return <main><ReportForm mapClickedCoords={null} onSubmit={async () => ({})} lang={lang} syncState="live" /></main>;
 }
 
 const meta = {
   title: "Observatory/Reporting",
   component: Reporting,
-  args: { lang: "ar", withDraft: false },
+  args: { lang: "ar", withDraft: false, offline: false },
   beforeEach: ({ args }) => {
     const originalFetch = window.fetch;
     const indexedDbDescriptor = Object.getOwnPropertyDescriptor(window, "indexedDB");
@@ -37,7 +37,7 @@ const meta = {
     // Keep this story fixture in the legacy localStorage fallback so it never
     // writes to or clears the browser's real IndexedDB report queue.
     Object.defineProperty(window, "indexedDB", { configurable: true, value: undefined });
-    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: !args.offline });
     window.localStorage.setItem("offline_drafts", JSON.stringify(args.withDraft ? [draft] : []));
     window.fetch = async () => new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
 
@@ -57,5 +57,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const ArabicRTL: Story = { args: { lang: "ar" }, globals: { direction: "rtl" } };
 export const FrenchLTR: Story = { args: { lang: "fr" }, globals: { direction: "ltr" } };
-export const ArabicOfflineQueue: Story = { args: { lang: "ar", withDraft: true }, globals: { direction: "rtl" } };
-export const FrenchOfflineQueue: Story = { args: { lang: "fr", withDraft: true }, globals: { direction: "ltr" } };
+export const ArabicOfflineQueue: Story = { args: { lang: "ar", withDraft: true, offline: true }, globals: { direction: "rtl" } };
+export const FrenchOfflineQueue: Story = { args: { lang: "fr", withDraft: true, offline: true }, globals: { direction: "ltr" } };

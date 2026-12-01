@@ -38,7 +38,10 @@ const meta = {
       if (url === "/api/teams/heartbeat") {
         return new Response(JSON.stringify({ ok: true, serverTime: Date.now(), heartbeatIntervalMs: 15000, mission }), { status: 200 });
       }
-      if (url === "/api/teams/mission/phase" || url === "/api/teams/leave") {
+      if (url === "/api/teams/mission/phase") {
+        return new Response(JSON.stringify({ ok: true, mission: { ...mission, phase: "on_scene" } }), { status: 200 });
+      }
+      if (url === "/api/teams/leave") {
         return new Response(JSON.stringify({ ok: true, mission: null }), { status: 200 });
       }
       return new Response("{}", { status: 404 });

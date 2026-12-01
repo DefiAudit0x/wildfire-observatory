@@ -3,6 +3,7 @@ import type { Report, SatelliteHotspot } from "../../types";
 import SafetyGuides from "../SafetyGuides";
 import EvacuationRadar from "../EvacuationRadar";
 import SafeEvacuation from "../SafeEvacuation";
+import "leaflet/dist/leaflet.css";
 import VolunteerRegistration from "../VolunteerRegistration";
 
 const fixtureTimestamp = new Date().toISOString();
@@ -71,10 +72,16 @@ const meta = {
     const originalFetch = window.fetch;
     window.fetch = async (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      let parsedUrl: URL | null = null;
+      try {
+        parsedUrl = new URL(url, window.location.origin);
+      } catch {
+        // Invalid URLs fall through to the original fetch behavior.
+      }
       if (url === "/api/config") return new Response(JSON.stringify({}), { status: 200, headers: { "Content-Type": "application/json" } });
       if (url === "/api/safezones") return new Response(JSON.stringify(zones), { status: 200, headers: { "Content-Type": "application/json" } });
-      if (url.startsWith("https://api.open-meteo.com")) return new Response(JSON.stringify({ current: { temperature_2m: 25, wind_speed_10m: 20, wind_direction_10m: 90 } }), { status: 200, headers: { "Content-Type": "application/json" } });
-      if (url.startsWith("https://router.project-osrm.org")) return new Response(JSON.stringify({ routes: [{ distance: 5000, duration: 600, geometry: { coordinates: [[7.6, 36.8], [7.61, 36.81]] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+      if (parsedUrl?.protocol === "https:" && parsedUrl.hostname === "api.open-meteo.com") return new Response(JSON.stringify({ current: { temperature_2m: 25, wind_speed_10m: 20, wind_direction_10m: 90 } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      if (parsedUrl?.protocol === "https:" && parsedUrl.hostname === "router.project-osrm.org") return new Response(JSON.stringify({ routes: [{ distance: 5000, duration: 600, geometry: { coordinates: [[7.6, 36.8], [7.61, 36.81]] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
       return originalFetch(input, init);
     };
     return () => { window.fetch = originalFetch; };

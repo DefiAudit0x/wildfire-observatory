@@ -23,6 +23,7 @@ function Shell({ isArabic: initialArabic = true, privileged = false }) {
     <ProximityAlertBar isArabic={isArabic} activeAlerts={alerts} isMuted={muted} onToggleMute={() => setMuted(value => !value)} onShowThreat={() => setTab("map")} />
     <LocationStatusBar isArabic={isArabic} userLocation={{ lat: 36.75, lng: 3.06 }} geoError={null} isLocating={false} isLocationStale={false} lastFixAt={Date.now()} lastFixAccuracy={15} onRequestLocation={() => {}} locationSharingConsent={consent} onToggleLocationConsent={setConsent} />
     <TabBar isArabic={isArabic} activeTab={activeTab} privilegedTabVisible={privileged} rosterVisible={privileged} onSelectTab={setTab} />
+    <section id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-trigger-${activeTab}`} aria-label={isArabic ? "المحتوى الرئيسي" : "Contenu principal"} />
     <SosFab isArabic={isArabic} onTrigger={() => {}} />
     <AppFooter isArabic={isArabic} />
   </div>;

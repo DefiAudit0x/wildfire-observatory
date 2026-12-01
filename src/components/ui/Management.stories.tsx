@@ -5,7 +5,7 @@ import AuditLog from "../admin/AuditLog";
 import BadgeManager from "../admin/BadgeManager";
 import SafeZonesManager from "../admin/SafeZonesManager";
 import StaffManager from "../admin/StaffManager";
-import { fetchSharedSession } from "../../lib/session";
+import { fetchSharedSession, getStaffSessionSnapshot, isStaffSessionLoading, restoreStaffSessionSnapshot } from "../../lib/session";
 import { managementFixtureFetch, managementReports, type ManagementState } from "./fixtures/management";
 
 function ManagementExperience({ lang = "ar", state = "login" }: { lang?: "ar" | "fr"; state?: ManagementState }) {
@@ -25,9 +25,14 @@ const meta = {
   args: { lang: "ar", state: "login" },
   beforeEach: async ({ args }) => {
     const original = window.fetch;
+    const previousSession = getStaffSessionSnapshot();
+    const previousLoading = isStaffSessionLoading();
     window.fetch = (input, init) => managementFixtureFetch(input, args.state ?? "login", init);
     await fetchSharedSession(true);
-    return () => { window.fetch = original; };
+    return () => {
+      window.fetch = original;
+      restoreStaffSessionSnapshot(previousSession, previousLoading);
+    };
   },
 } satisfies Meta<typeof ManagementExperience>;
 export default meta;
