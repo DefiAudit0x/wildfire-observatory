@@ -43,7 +43,7 @@ export default function CommandLock({ lang, onUnlocked }: CommandLockProps) {
           <Crown className="size-8" aria-hidden="true" />
         </div>
         <div className="space-y-2">
-          <CardTitle id="command-lock-title" className="text-xl text-warning">
+          <CardTitle role="heading" aria-level={2} id="command-lock-title" className="text-xl text-warning">
             {isArabic ? "القيادة المركزية" : "Commandement Central"}
           </CardTitle>
           <CardDescription>

@@ -308,7 +308,7 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
   }, [focus]);
 
   return (
-    <Card variant="elevated" className="lg:col-span-8 overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+    <Card variant="elevated" className="lg:col-span-8 overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)] [&_.leaflet-control-attribution]:!bg-page [&_.leaflet-control-attribution]:!text-muted [&_.leaflet-control-attribution_a]:!text-info">
       <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
         <div className="flex items-center gap-2">
           <MapPin className="size-4 text-warning" aria-hidden="true" />

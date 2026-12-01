@@ -257,7 +257,13 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                     <MapPin className="size-4 text-danger" aria-hidden="true" />
                     {isArabic ? "تحديد" : "Cibler"}
                   </Button>
-                  <Button type="button" variant="secondary" size="sm" className="border-success bg-success text-on-semantic hover:bg-emerald-700" onClick={() => onResolve(sos)}>
+                  <Button type="button" variant="secondary" size="sm" className="border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => onResolve(sos)}>
+                    {/* axe (Phase 8 part 2): the token bg-success (#10b981) fails with
+                        EITHER text colour — dark text is 4.35:1 once the resolve
+                        dialog's overlay dims the button behind it, white text is
+                        2.53:1 on the undimmed token. bg-emerald-700 (#047857) with
+                        white text is 5.1:1 undimmed and ~8.7:1 dimmed, and keeps the
+                        emerald-700 white-text discipline. */}
                     <Check className="size-4" aria-hidden="true" />
                     {isArabic ? "تم الإنقاذ" : "Sauvé"}
                   </Button>

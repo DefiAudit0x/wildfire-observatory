@@ -55,7 +55,7 @@ export default function ActivityFeed({ isArabic, reports }: ActivityFeedProps) {
         <Activity className="size-4 text-success" aria-hidden="true" />
         <CardTitle className="text-label">{isArabic ? "النشاط الميداني" : "Flux d'activité terrain"}</CardTitle>
       </div>
-      <div className="max-h-[18rem] flex-1 space-y-2 overflow-y-auto p-3">
+      <div tabIndex={0} role="region" aria-label={isArabic ? "النشاط الميداني" : "Flux d'activité terrain"} className="ui-focus max-h-[18rem] flex-1 space-y-2 overflow-y-auto p-3">
         {sorted.map((rep) => {
           const sevCls = SEV_CLS[rep.severity] || SEV_CLS.low;
           const dot = SEV_DOT[rep.severity] || SEV_DOT.low;
