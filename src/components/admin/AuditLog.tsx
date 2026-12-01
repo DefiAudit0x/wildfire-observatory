@@ -1,3 +1,5 @@
+import { Card } from "../ui/Card";
+import { Button } from "../ui/Button";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ScrollText, RefreshCw, Clock, ShieldCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { Language } from "../../types";
@@ -22,7 +24,7 @@ function renderDetails(details: Record<string, unknown>) {
     <div className="mt-2 space-y-1">
       {Object.entries(details).map(([key, value]) => (
         <div key={key} className="flex flex-wrap gap-x-2 text-[10px]">
-          <span className="text-gray-500 font-bold shrink-0">{key}:</span>
+          <span className="text-gray-400 font-bold shrink-0">{key}:</span>
           <span className="text-gray-400 break-all">
             {typeof value === "object" ? JSON.stringify(value) : String(value)}
           </span>
@@ -143,20 +145,20 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
   const paginated = entries.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
 
   return (
-    <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-4">
+    <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h3 className="font-extrabold text-sm text-slate-200 flex items-center gap-2">
           <ScrollText className="h-4 w-4 text-amber-400" />
           {isArabic ? "سجل تدقيق إجراءات المشرفين" : "Journal d'audit des actions admin"}
         </h3>
-        <button
+        <Button variant="secondary" type="button"
           onClick={fetchEntries}
           disabled={loading}
           className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-[11px] font-bold text-slate-300 flex items-center gap-1.5 cursor-pointer transition-all"
         >
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
           {isArabic ? "تحديث" : "Rafraîchir"}
-        </button>
+        </Button>
       </div>
 
       <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
@@ -171,17 +173,17 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
         ) : (
           <>
             {loadError && (
-              <div role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">
+              <Card role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">
                 {loadError}
-              </div>
+              </Card>
             )}
             {entries.length === 0 && !loading ? (
-              <div className="text-center py-10 text-xs text-gray-500">
+              <div className="text-center py-10 text-xs text-gray-400">
                 {isArabic ? "لا توجد إجراءات مسجلة بعد." : "Aucune action enregistrée pour l'instant."}
               </div>
             ) : (
               paginated.map((e) => (
-                <div key={e.id} className="bg-black/40 border border-white/5 rounded-lg p-3 flex items-start justify-between gap-3">
+                <Card key={e.id} className="bg-black/40 border border-white/5 rounded-lg p-3 flex items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
                     <p className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                       <ShieldCheck className="h-3 w-3 text-amber-400 shrink-0" />
@@ -189,11 +191,11 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
                     </p>
                     {renderDetails(e.details)}
                   </div>
-                  <span className="text-[10px] text-gray-500 font-mono shrink-0 flex items-center gap-1">
+                  <span className="text-[10px] text-gray-400 font-mono shrink-0 flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     {new Date(e.timestamp).toLocaleString(isArabic ? "ar-DZ" : "fr-DZ")}
                   </span>
-                </div>
+                </Card>
               ))
             )}
           </>
@@ -202,25 +204,25 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-3 pt-1">
-          <button
+          <Button variant="secondary" type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={safePage <= 1}
             className="p-2 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-slate-300 flex items-center gap-1 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
           >
             {isArabic ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
             {isArabic ? "السابق" : "Précédent"}
-          </button>
+          </Button>
           <span className="text-xs text-gray-400 font-mono">{safePage} / {totalPages}</span>
-          <button
+          <Button variant="secondary" type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={safePage >= totalPages}
             className="flex px-2 py-2 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-zinc-300 flex items-center gap-1 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
           >
             {isArabic ? "التالي" : "Suivant"}
             {isArabic ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-          </button>
+          </Button>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

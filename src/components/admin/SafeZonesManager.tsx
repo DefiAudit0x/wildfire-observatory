@@ -1,11 +1,15 @@
+import { Input } from "../ui/Input";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { Select } from "../ui/Input";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { MapPin, Plus, Trash2, RefreshCw, ShieldCheck, AlertTriangle, Save, Search } from "lucide-react";
 import { Language } from "../../types";
 import { apiFetch } from "../../utils/adminApi"; // ARC-L21: one shared admin/staff fetch helper
 import { useLiveEvents } from "../../utils/live";
-import ConfirmDialog from "../ui/ConfirmDialog";
-import ToastStack from "../ui/ToastStack";
-import useToasts from "../../hooks/useToasts";
+import ConfirmDialog from "../ui/ManagementConfirmDialog";
+import { ToastStackAdapter as ToastStack } from "../ui/Toast";
+import { useToasts } from "../ui/Toast";
 
 interface SafeZoneItem {
   id: string;
@@ -219,41 +223,41 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
           {isArabic ? "إضافة مركز آمن جديد" : "Ajouter un centre sécurisé"}
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input
+          <Input label={isArabic ? "الاسم بالعربية *" : "Nom (arabe) *"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.nameAr}
             onChange={(e) => setForm({ ...form, nameAr: e.target.value })}
             placeholder={isArabic ? "الاسم بالعربية *" : "Nom (arabe) *"}
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
           />
-          <input
+          <Input label={isArabic ? "الاسم بالفرنسية *" : "Nom (français) *"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.nameFr}
             onChange={(e) => setForm({ ...form, nameFr: e.target.value })}
             placeholder={isArabic ? "الاسم بالفرنسية *" : "Nom (français) *"}
             dir="ltr"
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
           />
-          <input
+          <Input label={"Latitude * (ex: 36.5058)"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.lat}
             onChange={(e) => setForm({ ...form, lat: e.target.value })}
             placeholder="Latitude * (ex: 36.5058)"
             dir="ltr"
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
           />
-          <input
+          <Input label={"Longitude * (ex: 2.8266)"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.lng}
             onChange={(e) => setForm({ ...form, lng: e.target.value })}
             placeholder="Longitude * (ex: 2.8266)"
             dir="ltr"
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
           />
-          <input
+          <Input label={isArabic ? "الاستيعاب (شخص)" : "Capacité (pers)"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.capacity}
             onChange={(e) => setForm({ ...form, capacity: e.target.value })}
             type="number"
             min="1"
             placeholder={isArabic ? "الاستيعاب (شخص)" : "Capacité (pers)"}
             dir="ltr"
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
           />
           <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
             <input
@@ -271,44 +275,45 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
             {msg}
           </p>
         )}
-        <button
+        <Button variant="secondary"
           type="submit"
           disabled={saving}
           className="px-4 py-2 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? (isArabic ? "جارٍ الحفظ..." : "Enregistrement...") : (isArabic ? "حفظ المركز" : "Enregistrer")}
-        </button>
+        </Button>
       </form>
 
       {/* Zones List */}
-      <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-2">
+      <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="font-extrabold text-sm text-slate-200 flex items-center gap-2">
             <MapPin className="h-4 w-4 text-sky-400" />
             {isArabic ? "المراكز الآمنة المسجلة" : "Centres sécurisés enregistrés"}
           </h3>
-          <button
+          <Button variant="secondary" type="button"
+            aria-label={isArabic ? "تحديث" : "Rafraîchir"}
             onClick={fetchZones}
             disabled={loading}
             className="p-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-slate-300 cursor-pointer transition-all"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
-            <input
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+            <Input label={isArabic ? "ابحث عن مركز بالاسم..." : "Rechercher un centre..."} wrapperClassName="min-w-0 [&>label]:sr-only"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isArabic ? "ابحث عن مركز بالاسم..." : "Rechercher un centre..."}
-              className="w-full bg-black/50 border border-white/10 rounded-lg py-2 pl-9 pr-3 text-xs text-slate-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-sky-500/40"
+              className="w-full bg-black/50 border border-white/10 rounded-lg py-2 pl-9 pr-3 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-sky-500/40"
             />
           </div>
-          <select
+          <Select label="" aria-label={isArabic ? "كل الحالات" : "Tous"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
             className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-300 font-bold focus:ring-1 focus:ring-sky-500/40 focus:outline-none cursor-pointer"
@@ -316,27 +321,27 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
             <option value="all">{isArabic ? "كل الحالات" : "Tous"}</option>
             <option value="active">{isArabic ? "نشط" : "Actif"}</option>
             <option value="inactive">{isArabic ? "معطل" : "Inactif"}</option>
-          </select>
+          </Select>
         </div>
 
         <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
           {filteredZones.length === 0 && !loadError ? (
-            <div className="text-center py-8 text-xs text-gray-500">
+            <div className="text-center py-8 text-xs text-gray-400">
               {isArabic ? "لا توجد مراكز مطابقة." : "Aucun centre correspondant."}
             </div>
           ) : filteredZones.length > 0 ? filteredZones.map((z) => (
-              <div key={z.id} className={`bg-black/40 border rounded-lg p-3 flex items-center justify-between gap-3 ${z.isActive === false ? "border-white/5 opacity-60" : "border-emerald-500/20"}`}>
+              <Card key={z.id} className={`bg-black/40 border rounded-lg p-3 flex items-center justify-between gap-3 ${z.isActive === false ? "border-white/5" : "border-emerald-500/20"}`}>
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs font-bold text-slate-200 truncate flex items-center gap-1.5">
                     {z.hasMedical && <ShieldCheck className="h-3 w-3 text-emerald-400 shrink-0" />}
                     {isArabic ? z.nameAr : z.nameFr}
                   </p>
-                  <p className="text-[10px] text-gray-500 font-mono">
+                  <p className="text-[10px] text-gray-400 font-mono">
                     {z.lat.toFixed(4)}, {z.lng.toFixed(4)} • {z.capacity.toLocaleString()} pers
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button
+                  <Button variant="secondary" type="button"
                     onClick={() => handleToggleActive(z)}
                     disabled={busyZoneIds.has(z.id)}
                     className={`px-2 py-1 rounded text-[10px] font-bold border transition-all cursor-pointer disabled:opacity-50 ${
@@ -346,19 +351,19 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
                     }`}
                   >
                     {z.isActive === false ? (isArabic ? "مُعطّل" : "Inactif") : (isArabic ? "نشط" : "Actif")}
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="secondary" type="button"
                     onClick={() => setConfirmDelete(z.id)}
                     className="p-1.5 bg-zinc-900 hover:bg-red-600/25 border border-white/10 text-gray-400 hover:text-red-400 rounded transition-all cursor-pointer"
                     title={isArabic ? "حذف المركز" : "Supprimer le centre"}
                   >
                     <Trash2 className="h-3 w-3" />
-                  </button>
+                  </Button>
                 </div>
-              </div>
+              </Card>
             )) : null}
         </div>
-      </div>
+      </Card>
       <ConfirmDialog
         open={confirmDelete !== null}
         title={isArabic ? "تأكيد الحذف" : "Confirmation"}
