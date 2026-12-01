@@ -134,7 +134,7 @@ function HeaderBar({
     live: {
       ar: "مباشر",
       fr: "Live",
-      cls: "bg-danger text-white",
+      cls: "bg-danger text-on-danger hover:bg-danger active:bg-danger",
       titleAr: "جميع مصادر البيانات محدثة",
       titleFr: "Toutes les sources de données sont à jour",
     },

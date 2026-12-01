@@ -48,7 +48,7 @@ function TabBar({ isArabic, activeTab, privilegedTabVisible, rosterVisible, onSe
               value={tab.id}
               id={`tab-trigger-${tab.id}`}
               aria-controls={`panel-${tab.id}`}
-              className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3.5 py-2 text-xs font-black text-muted transition-all data-[state=active]:scale-[1.02] data-[state=active]:bg-danger data-[state=active]:text-white data-[state=active]:shadow-[0_0_15px_rgba(220,38,38,0.4)] hover:bg-white/5 hover:text-foreground"
+              className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3.5 py-2 text-xs font-black text-muted transition-all data-[state=active]:scale-[1.02] data-[state=active]:bg-danger data-[state=active]:text-on-danger data-[state=active]:shadow-[0_0_15px_rgba(220,38,38,0.4)] hover:bg-white/5 hover:text-foreground"
             >
               {tab.icon}
               <span>{isArabic ? tab.labelAr : tab.labelFr}</span>
@@ -60,7 +60,7 @@ function TabBar({ isArabic, activeTab, privilegedTabVisible, rosterVisible, onSe
               id="tab-trigger-admin"
               aria-controls="panel-admin"
               title={isArabic ? "تسجيل دخول المشرفين" : "Connexion administrateur"}
-              className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3 py-2 text-xs font-black text-subtle transition-colors hover:bg-white/5 hover:text-foreground data-[state=active]:bg-danger data-[state=active]:text-white"
+              className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3 py-2 text-xs font-black text-subtle transition-colors hover:bg-white/5 hover:text-foreground data-[state=active]:bg-danger data-[state=active]:text-on-danger"
             >
               <Shield className="h-4 w-4" />
               <span>{isArabic ? "دخول المشرف" : "Admin login"}</span>
