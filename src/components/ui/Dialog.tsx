@@ -16,7 +16,7 @@ export function Dialog({ title, description, closeLabel, trigger, dir, suppressE
       onCloseAutoFocus={(event) => { if (!trigger && previousFocus.current?.isConnected) { event.preventDefault(); previousFocus.current.focus(); } }}
       onPointerDownOutside={(event) => { if (preventOutsideDismiss) event.preventDefault(); }}
       onEscapeKeyDown={(event) => { if (suppressEscape) event.preventDefault(); }}>
-      <div className="grid gap-4">{!customHeader && <><Primitive.Title className="text-body font-bold">{title}</Primitive.Title><Primitive.Description className="text-label text-muted">{description}</Primitive.Description></>}{children}{!hideClose && <Primitive.Close asChild><Button variant="secondary">{closeLabel}</Button></Primitive.Close>}</div>
+      <div className="grid gap-4">{!customHeader && <><Primitive.Title className="text-body font-semibold">{title}</Primitive.Title><Primitive.Description className="text-label text-muted">{description}</Primitive.Description></>}{children}{!hideClose && <Primitive.Close asChild><Button variant="secondary">{closeLabel}</Button></Primitive.Close>}</div>
     </Primitive.Content></div></Primitive.Portal>
   </Primitive.Root>;
 }

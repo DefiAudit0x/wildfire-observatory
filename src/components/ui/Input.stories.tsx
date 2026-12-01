@@ -4,7 +4,7 @@ const meta = {
   title: "Foundation/Input",
   component: PrimitiveExample,
   args: { name: "Input", dir: "rtl" },
-  render: (args, context) => <PrimitiveExample {...args} dir={context.globals.direction === "ltr" ? "ltr" : "rtl"} />,
+  render: (args, context) => <div className="ui-workshop"><PrimitiveExample {...args} dir={context.globals.direction === "ltr" ? "ltr" : "rtl"} /></div>,
 } satisfies Meta<typeof PrimitiveExample>;
 export default meta;
 type Story = StoryObj<typeof meta>;
