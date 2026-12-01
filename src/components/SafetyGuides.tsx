@@ -238,7 +238,7 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
 
         {activeTab === "during" && (
           <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h3 className="font-extrabold text-red-400 border-b border-white/5 pb-1.5 flex items-center gap-1.5 animate-pulse">
+            <h3 className="font-extrabold text-red-400 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
               🚨 {isArabic ? "بروتوكول الطوارئ في حال اقتراب النيران" : "Protocole d'urgence face aux flammes"}
             </h3>
             <ul className="list-decimal pr-5 pl-5 space-y-2">

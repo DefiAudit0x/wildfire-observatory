@@ -541,7 +541,7 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                     <div className={`p-2.5 rounded-lg border text-[10px] flex items-start gap-2 leading-relaxed ${
                       edgeAiStatus.success
                         ? "bg-emerald-950/20 border-emerald-500/20 text-emerald-400"
-                        : "bg-amber-950/25 border-amber-500/30 text-amber-400 animate-pulse"
+                        : "bg-amber-950/25 border-amber-500/30 text-amber-400"
                     }`}>
                       <span className="text-base leading-none">🤖</span>
                       <div className="flex-1">
@@ -570,7 +570,7 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
       {/* 4. CAMERA VIEWPORT OVERLAY */}
       {isCameraOpen && (
         <Dialog open={isCameraOpen} onOpenChange={(open) => { if (!open) stopCamera(); }} title={isArabic ? "نظام المساعدة البصرية الميداني" : "FIELD VISUAL ASSIST SYSTEM"} description={isArabic ? "توجيه الكاميرا وتقدير المواجهة مع البلاغات القريبة — تقديري ولا يثبت الحريق" : "Camera guidance & bearing estimate against nearby reports — an estimate, not a fire proof"} closeLabel={isArabic ? "إغلاق الكاميرا ✕" : "CLOSE FEED ✕"} dir={isArabic ? "rtl" : "ltr"} customHeader hideClose suppressEscape preventOutsideDismiss className="fixed inset-0 h-dvh max-h-none w-screen max-w-none overflow-hidden rounded-none border-0 bg-slate-950/98 p-0">
-        <div className="fixed inset-0 bg-slate-950/98 z-[9999] flex flex-col justify-between p-4 md:p-6 select-none font-mono text-slate-100">
+        <div className="flex h-full w-full flex-col justify-between p-4 md:p-6 select-none font-mono text-slate-100">
 
           {/* HUD Top Bar info */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-red-500/20 pb-3">
@@ -716,11 +716,11 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 className="w-full mt-2 accent-red-500 cursor-pointer h-1 bg-slate-800 rounded-lg appearance-none"
               />
               {headingSource === "none" && (
-                <p className="text-[9px] text-slate-500 mt-1 w-full text-center">
+                <p className="text-[9px] text-slate-400 mt-1 w-full text-center">
                   {isArabic ? "لا مستشعر متاح — اسحب المنزلق للضبط اليدوي (سيُعلَّم ذلك على الصورة)." : "Aucun capteur disponible — glissez pour un réglage manuel (marqué sur la photo)."}
                 </p>
               )}
-              <div className="flex justify-between w-full text-[9px] text-slate-500 mt-1 font-mono">
+              <div className="flex justify-between w-full text-[9px] text-slate-400 mt-1 font-mono">
                 <span>0° N</span>
                 <span>45° NE</span>
                 <span>90° E</span>
@@ -770,7 +770,7 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   <div className="w-full h-1 bg-slate-900 rounded-full overflow-hidden mt-1">
                     <div className="bg-emerald-500 h-full" style={{ width: `${safeAlignmentAccuracy}%` }}></div>
                   </div>
-                  <div className="flex justify-between text-[8px] text-slate-500 mt-1">
+                  <div className="flex justify-between text-[8px] text-slate-400 mt-1">
                     <span>{isArabic ? "تقدير المطابقة:" : "Match estimate:"}</span>
                     <span className="font-bold text-emerald-400">{safeAlignmentAccuracy}%</span>
                   </div>

@@ -239,7 +239,7 @@ export default function InteractiveMap({
           const currentVal = parseInt(countEl.textContent || "0", 10);
           countEl.textContent = String(currentVal + 1);
         }
-        btn.className = "px-2 py-1 bg-slate-800 text-slate-500 rounded text-xs cursor-not-allowed";
+        btn.className = "px-2 py-1 bg-slate-800 text-slate-400 rounded text-xs cursor-not-allowed";
         btn.textContent = btn.getAttribute("data-done-text") || "✓";
       } catch {
         btn.removeAttribute("disabled");
@@ -577,7 +577,7 @@ export default function InteractiveMap({
                 }}
                 aria-pressed={active}
                 className={`min-h-0 h-6 px-1.5 py-0.5 rounded text-[9px] font-bold border transition-all cursor-pointer ${
-                  active ? "text-white" : "text-slate-500 border-slate-800"
+                  active ? "text-white" : "text-slate-400 border-slate-800"
                 }`}
                 style={active ? { backgroundColor: `${colors[sev]}33`, borderColor: colors[sev] } : undefined}
               >
@@ -611,7 +611,7 @@ export default function InteractiveMap({
             className={`min-h-0 h-7 px-2 py-1 rounded text-[9px] font-bold border transition-all cursor-pointer ${
               heatEnabled
                 ? "bg-orange-500/20 text-orange-400 border-orange-500/40"
-                : "bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-300"
+                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-300"
             }`}
           >
             {isArabic ? "🔥 حرارة" : "🔥 Chaleur"}

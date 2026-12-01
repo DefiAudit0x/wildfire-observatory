@@ -558,7 +558,7 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
 
           <div className="flex-1 overflow-y-auto space-y-3 pr-1 custom-scrollbar">
             {zones.length === 0 && zonesStatus !== "loading" && (
-              <p className="text-[11px] text-slate-500 text-center py-4">
+              <p className="text-[11px] text-slate-400 text-center py-4">
                 {isArabic ? "لا توجد مراكز مسجلة بعد — يمكن للمشرف إضافتها من لوحة التحكم." : "Aucun centre enregistré — un administrateur peut en ajouter depuis le panneau."}
               </p>
             )}
@@ -604,7 +604,7 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                     }`}
                   >
                     {isCalculating && activeRoute?.id !== zone.id ? (
-                      <span className="animate-pulse">{isArabic ? "جاري حساب المسار..." : "Calcul de l'itinéraire..."}</span>
+                      <span>{isArabic ? "جاري حساب المسار..." : "Calcul de l'itinéraire..."}</span>
                     ) : activeRoute?.id === zone.id ? (
                       <>
                         <Navigation2 className="h-3 w-3" />
@@ -645,7 +645,7 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                   <div className="h-16 w-16 border-4 border-sky-500/20 border-t-sky-500 rounded-full animate-spin"></div>
                   <Compass className="h-6 w-6 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-sky-300" />
                 </div>
-                <p className="text-sm font-bold animate-pulse">
+                <p className="text-sm font-bold">
                   {isArabic ? "جاري حساب مسار الطريق الحقيقي..." : "Calcul de l'itinéraire routier réel..."}
                 </p>
               </div>
@@ -685,7 +685,7 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                     <Car className="h-3 w-3" />
                     {routeInfo ? `${routeInfo.distanceKm} km • ~${routeInfo.durationMin} ${isArabic ? "دقيقة" : "min"} (${routeInfo.source === "osrm" ? "OSRM" : isArabic ? "تقدير خط مستقيم" : "estimation à vol d'oiseau"})` : "..."}
                   </p>
-                  <p className="text-[10px] text-slate-500 mt-1 flex items-center gap-1">
+                  <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
                     <Compass className="h-3 w-3" />
                     {isArabic ? "اتجاه البوصلة:" : "Cap de la boussole:"} {heading !== null ? `${heading}°` : isArabic ? "غير متاح" : "indisponible"}
                   </p>
@@ -739,8 +739,8 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                   onClick={() => startVoiceNavigation(activeRoute)}
                   className={`w-full font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-all ${
                     isSpeaking
-                      ? "bg-red-600 hover:bg-red-500 text-white animate-pulse"
-                      : "bg-emerald-600 hover:bg-emerald-500 text-white"
+                      ? "bg-red-600 hover:bg-red-500 text-white"
+                      : "bg-emerald-700 hover:bg-emerald-600 text-white"
                   }`}
                 >
                   <Navigation2 className="h-5 w-5" />

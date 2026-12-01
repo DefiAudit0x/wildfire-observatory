@@ -139,7 +139,7 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
               {/* Status Action area */}
               <div className="flex items-center gap-3 self-start md:self-auto">
                 {w.evacuationRecommended ? (
-                  <div className="bg-red-500/10 text-red-500 text-[10px] py-1 px-2.5 rounded font-bold border border-red-500/20 animate-pulse flex items-center gap-1">
+                  <div className="bg-red-500/10 text-red-500 text-[10px] py-1 px-2.5 rounded font-bold border border-red-500/20 flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
                     {/* Fix 25 (WIL-1): the flag means "a fresh critical
                         citizen report", not an official evacuation order —

@@ -270,7 +270,7 @@ export default function AICopilot({ mapClickedCoords, lang }: AICopilotProps) {
         {loading ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center space-y-3 bg-black/80 backdrop-blur-sm">
             <Loader2 className="h-8 w-8 animate-spin text-red-500" />
-            <p className="text-xs text-gray-400 animate-pulse font-medium text-center px-4">
+            <p className="text-xs text-gray-400 font-medium text-center px-4">
               {isArabic
                 ? "جاري تقييم الحرائق وتوليد تقرير السلامة الخاص بك بالذكاء الاصطناعي..."
                 : "Analyse en cours des foyers et génération du guide de sécurité..."}

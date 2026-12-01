@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Flame, ShieldAlert, Users, Radio, Gauge, History } from "lucide-react";
-import { Bar, BarChart, type BarShapeProps, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, ResponsiveContainer, type BarShapeProps, XAxis, YAxis } from "recharts";
 import { Report, SatelliteHotspot, WilayaStatus } from "../types";
 import { computeFireRisk, RiskLevel } from "../utils/fireRisk";
 import { reportsToCsv, hotspotsToGeoJson } from "../utils/export";
@@ -309,7 +309,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
           {historyStatus === "ready" && historyPartial && <p role="status" className="text-xs text-amber-300 mb-2">
             {isArabic ? "سجل جزئي من لقطات محدودة؛ ليس إحصاءً كاملاً للفترة. رصد الأقمار يغطي آخر 24 ساعة فقط." : "Historique partiel issu de relevés limités ; pas un décompte complet de la période. Satellites : dernières 24 h seulement."}
           </p>}
-          <div className="h-16 w-full overflow-x-auto" dir="ltr">
+          <div className="h-16 w-full" dir="ltr">
             {historyStatus === "loading" && (
               <p className="text-xs text-gray-400">{isArabic ? "جاري تحميل السجل…" : "Chargement de l'historique…"}</p>
             )}
@@ -331,9 +331,8 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
               </Card>
             )}
             {historyStatus === "ready" && historyChartData.length > 0 && (
-              <BarChart
-                width={720}
-                height={64}
+              <ResponsiveContainer width="100%" height={64} minWidth={1} initialDimension={{ width: 1, height: 64 }}>
+                <BarChart
                 data={historyChartData}
                 margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
                 barCategoryGap="8%"
@@ -367,7 +366,8 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
                     );
                   }}
                 />
-              </BarChart>
+                </BarChart>
+              </ResponsiveContainer>
             )}
           </div>
           <p className="text-[10px] text-gray-400 mt-2 font-light">
