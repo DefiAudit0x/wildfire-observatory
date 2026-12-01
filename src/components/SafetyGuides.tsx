@@ -1,17 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ShieldAlert, BookOpen, HeartPulse, Flame, Home, Printer, Volume2 } from "lucide-react";
+import { Card } from "./ui/Card";
+import { Button } from "./ui/Button";
 
 interface SafetyGuidesProps {
   lang: "ar" | "fr";
 }
 
+type GuideTabId = "before" | "during" | "after" | "firstaid";
+
 export default function SafetyGuides({ lang }: SafetyGuidesProps) {
-  const [activeTab, setActiveTab] = useState<"before" | "during" | "after" | "firstaid">("before");
+  const [activeTab, setActiveTab] = useState<GuideTabId>("before");
   const [speaking, setSpeaking] = useState(false);
 
   const isArabic = lang === "ar";
 
-  const tabs = [
+  const tabs: { id: GuideTabId; labelAr: string; labelFr: string; icon: ReactNode }[] = [
     { id: "before", labelAr: "قبل الحريق (الوقاية)", labelFr: "Avant (Prévention)", icon: <Home className="h-4 w-4" /> },
     { id: "during", labelAr: "أثناء الحريق (المواجهة)", labelFr: "Pendant (Urgence)", icon: <Flame className="h-4 w-4 text-red-500 animate-pulse" /> },
     { id: "after", labelAr: "بعد الحريق (الحيطة)", labelFr: "Après (Sécurité)", icon: <ShieldAlert className="h-4 w-4" /> },
@@ -54,7 +58,7 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
     setSpeaking(true);
   };
 
-  const tabIds = ["before", "during", "after", "firstaid"] as const;
+  const tabIds: GuideTabId[] = ["before", "during", "after", "firstaid"];
 
   // Fix 31 (GDE-1): the keyboard handler must move focus with the selection.
   // Without this, focus stays on the old tab, the next arrow press
@@ -63,8 +67,8 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
   // (before/during/after/firstaid — the same order as the `tabs` array).
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const onTabKeyDown = (e: React.KeyboardEvent, current: string) => {
-    const currentIndex = tabIds.indexOf(current as any);
+  const onTabKeyDown = (e: KeyboardEvent, current: GuideTabId) => {
+    const currentIndex = tabIds.indexOf(current);
     let nextIndex = currentIndex;
     if (e.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabIds.length;
     else if (e.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabIds.length) % tabIds.length;
@@ -126,16 +130,16 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
   }, [activeTab, lang]);
 
   return (
-    <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]" dir={isArabic ? "rtl" : "ltr"}>
+    <Card variant="page" className="bg-zinc-900/50 border-white/5 p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]" dir={isArabic ? "rtl" : "ltr"}>
       {/* Title */}
       <div className="flex items-center gap-2 mb-4 border-b border-white/5 pb-3">
         <div className="p-1.5 bg-red-600/15 text-red-500 rounded border border-red-500/15">
           <BookOpen className="h-5 w-5" />
         </div>
         <div>
-          <h3 className="font-bold text-base text-slate-100">
+          <h2 className="font-bold text-base text-slate-100">
             {isArabic ? "دليل الدفاع المدني للوقاية والنجاة" : "Guide Officiel de Survie et Protection"}
-          </h3>
+          </h2>
           <p className="text-[10px] text-gray-400 mt-0.5">
             {isArabic ? "حقيبة إرشادات السلامة مخصصة للقاطنين بمحاذاة الغابات بالشرق" : "Checklists et conseils de sécurité en zone forestière"}
           </p>
@@ -146,7 +150,9 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
       <div className="flex items-center gap-1.5 mb-2">
         <div role="tablist" aria-label={isArabic ? "أقسام دليل السلامة" : "Rubriques du guide"} className="flex flex-wrap gap-1.5 bg-black/50 p-1 rounded-lg border border-white/5 flex-1">
           {tabs.map((tab, idx) => (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               key={tab.id}
               role="tab"
               aria-selected={activeTab === tab.id}
@@ -158,8 +164,8 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
                 tabRefs.current[idx] = el;
               }}
               onKeyDown={(e) => onTabKeyDown(e, tab.id)}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex-1 justify-center min-w-[120px] ${
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 justify-center min-w-[120px] rounded-md text-xs ${
                 activeTab === tab.id
                   ? "bg-zinc-800 text-red-400 shadow-sm border border-white/5"
                   : "text-slate-400 hover:text-slate-200"
@@ -167,28 +173,30 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
             >
               {tab.icon}
               <span>{isArabic ? tab.labelAr : tab.labelFr}</span>
-            </button>
+            </Button>
           ))}
         </div>
         <div className="flex gap-1.5 shrink-0">
-          <button
+          <Button
+            variant={speaking ? "danger" : "ghost"}
+            size="icon"
+            iconOnly
             onClick={readAloud}
-            className={`p-2 rounded-lg border transition-all cursor-pointer ${
-              speaking ? "bg-red-600/20 border-red-500/30 text-red-400" : "bg-black/50 border-white/5 text-gray-400 hover:text-slate-200"
-            }`}
             title={isArabic ? "قراءة الدليل بصوت عالٍ" : "Lire le guide à voix haute"}
             aria-label={isArabic ? "قراءة الدليل بصوت عالٍ" : "Lire à voix haute"}
           >
             {speaking ? <Volume2 className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            iconOnly
             onClick={() => window.print()}
-            className="p-2 bg-black/50 border border-white/5 text-gray-400 hover:text-slate-200 rounded transition cursor-pointer"
             title={isArabic ? "طباعة هذا القسم" : "Imprimer ce guide"}
             aria-label={isArabic ? "طباعة هذا القسم" : "Imprimer"}
           >
             <Printer className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -196,9 +204,9 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
       <div id="guide-panel" role="tabpanel" aria-label={activeTab} className="bg-black/50 rounded-xl p-4 border border-white/5 min-h-[220px]">
         {activeTab === "before" && (
           <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h4 className="font-extrabold text-slate-200 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
+            <h3 className="font-extrabold text-slate-200 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
               🏡 {isArabic ? "إجراءات وقائية لحماية المنازل المحاذية للغابات" : "Protéger sa maison près des forêts"}
-            </h4>
+            </h3>
             <ul className="list-decimal pr-5 pl-5 space-y-2">
               <li>
                 <strong>{isArabic ? "تنظيف محيط المنزل:" : "Débroussaillage :"}</strong>{" "}
@@ -230,9 +238,9 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
 
         {activeTab === "during" && (
           <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h4 className="font-extrabold text-red-400 border-b border-white/5 pb-1.5 flex items-center gap-1.5 animate-pulse">
+            <h3 className="font-extrabold text-red-400 border-b border-white/5 pb-1.5 flex items-center gap-1.5 animate-pulse">
               🚨 {isArabic ? "بروتوكول الطوارئ في حال اقتراب النيران" : "Protocole d'urgence face aux flammes"}
-            </h4>
+            </h3>
             <ul className="list-decimal pr-5 pl-5 space-y-2">
               <li>
                 <strong>{isArabic ? "إغلاق منافذ التهوية والغاز:" : "Fermer le gaz et l'air :"}</strong>{" "}
@@ -264,9 +272,9 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
 
         {activeTab === "after" && (
           <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h4 className="font-extrabold text-slate-200 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
+            <h3 className="font-extrabold text-slate-200 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
               ⚠️ {isArabic ? "توجيهات الأمان بعد إخماد الحريق أو زوال الخطر" : "Consignes de sécurité post-incendie"}
-            </h4>
+            </h3>
             <ul className="list-decimal pr-5 pl-5 space-y-2">
               <li>
                 <strong>{isArabic ? "تجنب العودة المتسرعة:" : "Ne pas revenir précipitamment :"}</strong>{" "}
@@ -298,9 +306,9 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
 
         {activeTab === "firstaid" && (
           <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h4 className="font-extrabold text-emerald-400 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
+            <h3 className="font-extrabold text-emerald-400 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
               🩺 {isArabic ? "الإسعافات الأولية لحالات الاختناق والحروق" : "Gestes de premiers secours d'urgence"}
-            </h4>
+            </h3>
             <div className="space-y-3">
               <div className="bg-black/40 p-2.5 rounded-lg border border-white/5">
                 <p className="font-bold text-slate-200 mb-1">💨 {isArabic ? "في حال استنشاق الدخان والاختناق:" : "Inhalation de fumées :"}</p>
@@ -325,12 +333,12 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
       </div>
 
       <div className="mt-4 text-center">
-        <p className="text-[10px] text-gray-500 font-medium italic">
+        <p className="text-[10px] text-gray-400 font-medium italic">
           {isArabic
             ? "📁 تم مراجعة هذا الدليل بالرجوع لكتيبات الدفاع الوطني الجزائري والحماية المدنية."
             : "📁 Guide conçu selon les manuels de la Protection Civile Algérienne."}
         </p>
       </div>
-    </div>
+    </Card>
   );
 }

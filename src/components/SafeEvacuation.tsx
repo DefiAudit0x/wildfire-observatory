@@ -8,6 +8,10 @@ import { haversineKm, minDistanceToPolylineKm } from "../utils/geo";
 import { isFreshThreatTimestamp } from "../utils/threats";
 import { useLiveEvents } from "../utils/live";
 import { useNowTick } from "../hooks/useNowTick";
+import { Card } from "./ui/Card";
+import { Badge } from "./ui/Badge";
+import { Alert } from "./ui/Alert";
+import { Button } from "./ui/Button";
 
 interface SafeEvacuationProps {
   lang: "ar" | "fr";
@@ -507,7 +511,7 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
   const routeNearFire = routeFireProximityKm !== null && routeFireProximityKm < FIRE_PROXIMITY_ALERT_KM;
 
   return (
-    <div className="bg-zinc-900/80 border border-slate-700/50 rounded-xl p-5 shadow-2xl font-sans text-slate-200 min-h-[640px] flex flex-col">
+    <Card variant="page" className="bg-zinc-900/80 border-slate-700/50 p-5 shadow-2xl font-sans text-slate-200 min-h-[640px] flex flex-col">
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-center border-b border-white/5 pb-4 mb-4 gap-4">
         <div className="flex items-center gap-3">
@@ -515,10 +519,10 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
             <Compass className="h-6 w-6" />
           </div>
           <div>
-            <h3 className="font-bold text-lg text-slate-100 flex items-center gap-2">
+            <h2 className="font-bold text-lg text-slate-100 flex items-center gap-2">
               {isArabic ? "مسارات الإخلاء على الطرق الحقيقية" : "Itinéraires d'Évacuation (réseau routier réel)"}
               <span className="bg-sky-500/20 text-sky-300 text-[10px] px-2 py-0.5 rounded border border-sky-500/30">OSRM</span>
-            </h3>
+            </h2>
             <p className="text-xs text-slate-400 mt-1">
               {isArabic
                 ? "مسار طريق حقيقي مرسوم على الخريطة + فحص تقارب نقاط الحرائق؛ سلامة الطريق النهائية تتحقق في الميدان فقط."
@@ -532,25 +536,24 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
 
         {/* Safe Zones List */}
         <div className="lg:col-span-1 bg-black/40 border border-white/5 rounded-xl p-4 flex flex-col overflow-hidden">
-          <h4 className="text-sm font-bold text-slate-300 mb-4 flex items-center gap-2">
+          <h3 className="text-sm font-bold text-slate-300 mb-4 flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-emerald-400" />
             {isArabic ? "مراكز الإخلاء المُبلّغ عنها" : "Centres d'évacuation signalés"}
-          </h4>
+          </h3>
 
           {zonesStatus === "fallback" && (
-            <p role="status" className="mb-3 rounded-lg border border-amber-500/30 bg-amber-950/30 p-2 text-[10px] leading-relaxed text-amber-300">
-              {isArabic
+            <Alert
+              title={isArabic
                 ? "تعذر التحقق من حالة مراكز الإخلاء حاليًا. لا تعتبر أي مركز آمنًا أو مفتوحًا دون تأكيد رسمي."
                 : "Impossible de vérifier l'état actuel des centres d'évacuation. Ne considérez aucun centre comme ouvert ou sûr sans confirmation officielle."}
-            </p>
+              className="mb-3 border-amber-500/30 bg-amber-950/30 p-2 text-[10px] leading-relaxed text-amber-300"
+            />
           )}
 
           {/* Fix 26 (EVAC-2): a centre deactivated/removed while this page
               was open — the route to it was cancelled, or the click was refused. */}
           {zonesNotice && (
-            <p role="status" className="mb-3 rounded-lg border border-amber-500/30 bg-amber-950/30 p-2 text-[10px] leading-relaxed text-amber-300">
-              {zonesNotice}
-            </p>
+            <Alert title={zonesNotice} className="mb-3 border-amber-500/30 bg-amber-950/30 p-2 text-[10px] leading-relaxed text-amber-300" />
           )}
 
           <div className="flex-1 overflow-y-auto space-y-3 pr-1 custom-scrollbar">
@@ -565,13 +568,13 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                 : null;
 
               return (
-                <div key={zone.id} className={`p-3 rounded-xl border transition-all ${
+                <Card key={zone.id} variant="elevated" className={`p-3 rounded-xl transition-all ${
                   activeRoute?.id === zone.id
                     ? "bg-sky-900/30 border-sky-500/50"
                     : "bg-slate-800/50 border-slate-700/50 hover:bg-slate-700/50"
                 }`}>
                   <div className="flex justify-between items-start mb-2">
-                    <h5 className="text-sm font-bold text-slate-200">{isArabic ? zone.nameAr : zone.nameFr}</h5>
+                    <h4 className="text-sm font-bold text-slate-200">{isArabic ? zone.nameAr : zone.nameFr}</h4>
                     <span className="text-xs font-mono text-sky-400 bg-sky-950 px-1.5 py-0.5 rounded">
                       {zoneDistance === null ? (isArabic ? "الموقع غير متاح" : "Position indisponible") : `${zoneDistance.toFixed(1)} km`}
                     </span>
@@ -590,7 +593,8 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                     )}
                   </div>
 
-                  <button
+                  <Button
+                    variant="secondary"
                     onClick={() => handleCalculateRoute(zone)}
                     disabled={isCalculating}
                     className={`w-full py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
@@ -621,8 +625,8 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                         {isArabic ? "اعرض مسار الطريق" : "Tracer l'itinéraire routier"}
                       </>
                     )}
-                  </button>
-                </div>
+                  </Button>
+                </Card>
               );
             })}
           </div>
@@ -665,7 +669,7 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
             <div className="mt-4 space-y-3">
               <div className="bg-sky-950/30 border border-sky-900/50 rounded-xl p-4 flex items-center justify-between">
                 <div>
-                  <h4 className="font-bold text-sky-100 flex items-center gap-2">
+                  <h3 className="font-bold text-sky-100 flex items-center gap-2">
                     <Navigation2 className="h-4 w-4 text-sky-400" />
                     {/* Fix 36 (EVAC-3): the summary heading is the outcome, not
                         the feature — on estimate it must say estimate. */}
@@ -676,7 +680,7 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                       : isArabic
                         ? "مسار تقديري (خط مستقيم)"
                         : "Itinéraire estimé (à vol d'oiseau)"}
-                  </h4>
+                  </h3>
                   <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
                     <Car className="h-3 w-3" />
                     {routeInfo ? `${routeInfo.distanceKm} km • ~${routeInfo.durationMin} ${isArabic ? "دقيقة" : "min"} (${routeInfo.source === "osrm" ? "OSRM" : isArabic ? "تقدير خط مستقيم" : "estimation à vol d'oiseau"})` : "..."}
@@ -687,9 +691,9 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                   </p>
                 </div>
                 <div className="text-left">
-                  <span className="inline-block px-2 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] rounded font-bold">
+                  <Badge tone="success" className="bg-emerald-500/20 border-emerald-500/30 text-[10px]">
                     {isArabic ? "سلامة الحريق غير مُتحققة نهائيًا" : "Sécurité incendie non garantie"}
-                  </span>
+                  </Badge>
                 </div>
               </div>
 
@@ -730,7 +734,8 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
               )}
 
               <div className="pt-1">
-                <button
+                <Button
+                  variant={isSpeaking ? "destructive" : "secondary"}
                   onClick={() => startVoiceNavigation(activeRoute)}
                   className={`w-full font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-all ${
                     isSpeaking
@@ -742,7 +747,7 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
                   {isSpeaking
                     ? (isArabic ? "إيقاف الملاحة الصوتية" : "Arrêter la navigation")
                     : (isArabic ? "استمع إلى ملخص المسار" : "Écouter le résumé de l'itinéraire")}
-                </button>
+                </Button>
                 <p className="text-xs text-center text-slate-400 mt-2 flex items-center justify-center gap-1">
                   <AlertTriangle className="h-3 w-3 text-amber-400" />
                   {isArabic ? "الصوت يلخص المسار فقط ولا يوفر ملاحة تفصيلية دون اتصال." : "Le son résume l'itinéraire uniquement; pas de navigation détaillée hors ligne."}
@@ -753,6 +758,6 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
         </div>
 
       </div>
-    </div>
+    </Card>
   );
 }
