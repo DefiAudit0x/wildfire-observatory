@@ -95,14 +95,14 @@ export default function MainContent({
         <Card
           role="status"
           variant="status"
-          className="col-span-12 rounded-control border-amber-500/30 bg-amber-950/20 px-3 py-2 text-sm text-amber-300"
+          className="col-span-full rounded-control border-amber-500/30 bg-amber-950/20 px-3 py-2 text-sm text-amber-300"
         >
           {isArabic ? "بيانات الأقمار جزئية حالياً — تُعرض رصدات المصدر المتاح فقط." : "Données satellites partielles — seules les détections de la source disponible sont affichées."}
         </Card>
       )}
       {/* Simple Emergency-First Home Screen */}
       {activeTab === "home" && (
-        <div className="col-span-12 animate-fadeIn">
+        <div id="panel-home" role="tabpanel" aria-labelledby="tab-trigger-home" className="col-span-12 animate-fadeIn">
           <HomeHub
             onNavigate={onNavigate}
             onTriggerSOS={onTriggerSOS}
@@ -120,7 +120,7 @@ export default function MainContent({
 
       {/* Safe Evacuation Radar View */}
       {activeTab === "radar" && (
-        <div className="col-span-12">
+        <div id="panel-radar" role="tabpanel" aria-labelledby="tab-trigger-radar" className="col-span-12">
           <EvacuationRadar reports={reports} satellites={satellites} userLocation={userLocation} lang={lang} />
         </div>
       )}
@@ -128,7 +128,7 @@ export default function MainContent({
       {/* Admin Moderation Panel View */}
       {/* AdminPanel owns its login/session gate; keep this route reachable for unauthenticated login. */}
       {activeTab === "admin" && (
-        <div className="col-span-12">
+        <div id="panel-admin" role="tabpanel" aria-labelledby="tab-trigger-admin" className="col-span-12">
           <Suspense fallback={<PanelFallback isArabic={isArabic} labelAr="لوحة المشرف" labelFr="espace admin" />}>
             <AdminPanel reports={reports} onRefresh={onRefresh} lang={lang} />
           </Suspense>
@@ -137,26 +137,28 @@ export default function MainContent({
 
       {/* Volunteer Registration full page */}
       {activeTab === "volunteer" && (
-        <div className="col-span-12 max-w-2xl mx-auto">
+        <div id="panel-volunteer" role="tabpanel" aria-labelledby="tab-trigger-volunteer" className="col-span-12 max-w-2xl mx-auto">
           <VolunteerRegistration lang={lang} />
         </div>
       )}
 
       {/* Team member panel (Phase 2): join by code, GPS heartbeat, mission state */}
-      <div hidden={activeTab !== "team"} className="col-span-12 animate-fadeIn">
+      <div id="panel-team" role="tabpanel" aria-labelledby="tab-trigger-team" hidden={activeTab !== "team"} className="col-span-12 animate-fadeIn">
           <TeamPanel lang={lang} />
       </div>
 
       {/* Central Command - full-screen command dashboard */}
       {activeTab === "command" && privilegedTabVisible && (
-        <Suspense fallback={<PanelFallback isArabic={isArabic} labelAr="غرفة القيادة" labelFr="commandement central" />}>
-          <CentralCommand reports={reports} satellites={satellites} sosCalls={sosCalls} userLocation={userLocation} lang={lang} onRefresh={onRefresh} />
-        </Suspense>
+        <div id="panel-command" role="tabpanel" aria-labelledby="tab-trigger-command" className="col-span-full">
+          <Suspense fallback={<PanelFallback isArabic={isArabic} labelAr="غرفة القيادة" labelFr="commandement central" />}>
+            <CentralCommand reports={reports} satellites={satellites} sosCalls={sosCalls} userLocation={userLocation} lang={lang} onRefresh={onRefresh} />
+          </Suspense>
+        </div>
       )}
 
       {/* Staff duty roster */}
       {activeTab === "roster" && rosterVisible && (
-        <div className="col-span-12 animate-fadeIn">
+        <div id="panel-roster" role="tabpanel" aria-labelledby="tab-trigger-roster" className="col-span-12 animate-fadeIn">
           <Suspense fallback={<PanelFallback isArabic={isArabic} labelAr="جدول المناوبة" labelFr="tableau de garde" />}>
             <RosterBoard lang={lang} />
           </Suspense>
@@ -165,14 +167,14 @@ export default function MainContent({
 
       {/* Safe Evacuation View */}
       {activeTab === "evac" && (
-        <div className="col-span-12 animate-fadeIn">
+        <div id="panel-evac" role="tabpanel" aria-labelledby="tab-trigger-evac" className="col-span-12 animate-fadeIn">
           <SafeEvacuation lang={lang} userLocation={userLocation} reports={reports} satellites={satellites} />
         </div>
       )}
 
       {/* Report is a focused full-width workflow, not a sidebar widget. */}
       {activeTab === "report" && (
-        <div className="col-span-12 max-w-3xl mx-auto w-full animate-fadeIn">
+        <div id="panel-report" role="tabpanel" aria-labelledby="tab-trigger-report" className="col-span-12 max-w-3xl mx-auto w-full animate-fadeIn">
           <ReportForm
             mapClickedCoords={mapClickedCoords}
             onSubmit={onCreateReport}
@@ -187,7 +189,7 @@ export default function MainContent({
 
       {/* Normal layout columns */}
       {activeTab !== "radar" && activeTab !== "admin" && activeTab !== "volunteer" && activeTab !== "command" && activeTab !== "evac" && activeTab !== "home" && activeTab !== "roster" && activeTab !== "report" && activeTab !== "team" && (
-        <>
+        <div id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-trigger-${activeTab}`} className="col-span-full grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Live statistics summary cards */}
           {activeTab === "map" && (
             <div className="col-span-full">
@@ -342,7 +344,7 @@ export default function MainContent({
             {/* Printable Emergency Call Card */}
             <EmergencyContactsCard isArabic={isArabic} />
           </section>
-        </>
+        </div>
       )}
     </main>
   );

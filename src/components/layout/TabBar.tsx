@@ -39,14 +39,15 @@ function TabBar({ isArabic, activeTab, privilegedTabVisible, rosterVisible, onSe
 
   return (
     <nav aria-label={isArabic ? "التنقل الرئيسي" : "Navigation principale"} className="sticky z-[1000] border-b border-border-subtle bg-page/95 px-4 py-2 shadow-sm backdrop-blur-md" style={{ top: "var(--header-height, 65px)" }} dir={isArabic ? "rtl" : "ltr"}>
-      {/* App owns screen mounting; no Radix tab panels are rendered here. */}
+      {/* App owns screen mounting; MainContent wires each trigger to its matching panel. */}
       <Tabs className="overflow-x-auto" value={activeTab} onValueChange={(value) => onSelectTab(value as TabId)} dir={isArabic ? "rtl" : "ltr"}>
         <TabsList aria-label={isArabic ? "التنقل الرئيسي" : "Navigation principale"} className="mx-auto flex w-max min-w-full flex-nowrap justify-center gap-1.5 rounded-none bg-transparent p-0">
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.id}
               value={tab.id}
-              aria-controls={undefined}
+              id={`tab-trigger-${tab.id}`}
+              aria-controls={`panel-${tab.id}`}
               className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3.5 py-2 text-xs font-black text-muted transition-all data-[state=active]:scale-[1.02] data-[state=active]:bg-danger data-[state=active]:text-white data-[state=active]:shadow-[0_0_15px_rgba(220,38,38,0.4)] hover:bg-white/5 hover:text-foreground"
             >
               {tab.icon}
@@ -56,7 +57,8 @@ function TabBar({ isArabic, activeTab, privilegedTabVisible, rosterVisible, onSe
           {!privilegedTabVisible && (
             <TabsTrigger
               value="admin"
-              aria-controls={undefined}
+              id="tab-trigger-admin"
+              aria-controls="panel-admin"
               title={isArabic ? "تسجيل دخول المشرفين" : "Connexion administrateur"}
               className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3 py-2 text-xs font-black text-subtle transition-colors hover:bg-white/5 hover:text-foreground data-[state=active]:bg-danger data-[state=active]:text-white"
             >
