@@ -4,6 +4,8 @@ import { MapPin, Users } from "lucide-react";
 import { Report, SatelliteHotspot, TrappedSOS } from "../../types";
 import { UserLocationData } from "./StatCards";
 import { MapTeamMember } from "./registeredTeams";
+import { Card } from "../ui/Card";
+import { Badge } from "../ui/Badge";
 
 interface FocusTarget {
   lat: number;
@@ -278,7 +280,7 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
           ${m.speed !== null ? `${isArabic ? "السرعة" : "Vitesse"}: ${(m.speed * 3.6).toFixed(0)} km/h<br/>` : ""}
           ${m.batteryPct !== null ? `${isArabic ? "البطارية" : "Batterie"}: ${Math.round(m.batteryPct)}%<br/>` : ""}
           ${m.lastSeen ? `${isArabic ? "آخر نبضة" : "Dernier ping"}: ${new Date(m.lastSeen).toLocaleTimeString()}<br/>` : ""}
-          <span class="text-gray-500">GPS: ${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</span>
+          <span class="text-slate-300">GPS: ${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</span>
         </div>
       `).addTo(layer);
       trackPopup(layer.getLayers().at(-1) as L.Layer, `member:${m.memberId}`);
@@ -306,20 +308,20 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
   }, [focus]);
 
   return (
-    <div className="lg:col-span-8 bg-zinc-900/60 border border-white/5 rounded-xl overflow-hidden shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
-      <div className="px-4 py-2.5 border-b border-white/5 flex items-center justify-between">
+    <Card variant="elevated" className="lg:col-span-8 overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+      <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
         <div className="flex items-center gap-2">
-          <MapPin className="h-3.5 w-3.5 text-amber-400" />
-          <span className="text-xs font-bold text-slate-300">
+          <MapPin className="size-4 text-warning" aria-hidden="true" />
+          <h2 className="text-label font-bold text-foreground">
             {isArabic ? "خريطة القيادة — جميع النقاط" : "Carte de commandement — tous les points"}
-          </span>
+          </h2>
         </div>
-        <span className="text-[9px] text-gray-500 flex items-center gap-1">
-          <Users className="h-3 w-3" />
+        <Badge variant="coverage" tone="info" className="text-[10px]">
+          <Users className="size-3" aria-hidden="true" />
           {activeUsers.length} {isArabic ? "مستخدم" : "utilisateurs"}
-        </span>
+        </Badge>
       </div>
       <div ref={mapRef} className="h-[400px] md:h-[500px] w-full" />
-    </div>
+    </Card>
   );
 }

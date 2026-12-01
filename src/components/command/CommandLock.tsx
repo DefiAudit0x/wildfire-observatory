@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Crown, Eye } from "lucide-react";
 import { Language } from "../../types";
-import { apiFetch } from "../../utils/adminApi"; // ARC-L21: one shared admin/staff fetch helper
+import { apiFetch } from "../../utils/adminApi";
+import { Button } from "../ui/Button";
+import { Card, CardDescription, CardTitle } from "../ui/Card";
+import { Input } from "../ui/Input";
 
 interface CommandLockProps {
   lang: Language;
@@ -15,20 +18,10 @@ export default function CommandLock({ lang, onUnlocked }: CommandLockProps) {
   const [validating, setValidating] = useState(false);
 
   const handleUnlock = async () => {
-    // Fix 33 (CLK-1): only the button was disabled while validating — the
-    // password field stayed live and Enter fired handleUnlock unconditionally,
-    // so repeated Enters stacked overlapping verification requests and burned
-    // the 5-per-15-min login limiter. The guard lives in the function now;
-    // the input mirrors the button's disabled state.
     if (validating) return;
     setValidating(true);
     setError("");
     try {
-      // Fix 33 (CLK-2): the unlock rode a raw fetch with no deadline — a
-      // stalled link pinned `validating` (and the disabled button) forever,
-      // since it only clears in `finally`. It now rides the shared 15 s
-      // ceiling; the abort surfaces in the existing catch as a connection
-      // failure.
       const res = await apiFetch("/api/auth/central-command", "POST", { password });
       const data = await res.json();
       if (data.valid) {
@@ -44,46 +37,52 @@ export default function CommandLock({ lang, onUnlocked }: CommandLockProps) {
   };
 
   return (
-    <div className="col-span-12 max-w-md mx-auto mt-12">
-      <div className="bg-zinc-900/70 border border-amber-500/20 rounded-2xl p-8 shadow-[0_8px_40px_rgba(0,0,0,0.6)] text-center space-y-6">
-        <div className="mx-auto w-16 h-16 bg-gradient-to-br from-amber-600 to-yellow-500 rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(251,191,36,0.2)]">
-          <Crown className="h-8 w-8 text-white" />
+    <section className="col-span-12 mx-auto mt-12 w-full max-w-md" aria-labelledby="command-lock-title">
+      <Card variant="status" className="space-y-6 text-center shadow-[0_8px_40px_rgba(0,0,0,0.6)]">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-card border border-warning bg-warning text-on-semantic">
+          <Crown className="size-8" aria-hidden="true" />
         </div>
-        <div>
-          <h2 className="text-xl font-black text-amber-400">
+        <div className="space-y-2">
+          <CardTitle id="command-lock-title" className="text-xl text-warning">
             {isArabic ? "القيادة المركزية" : "Commandement Central"}
-          </h2>
-          <p className="text-xs text-gray-400 mt-2">
+          </CardTitle>
+          <CardDescription>
             {isArabic
               ? "لوحة تحكم شاملة — يُسمح بالدخول فقط للمسؤولين المفوّضين"
               : "Tableau de bord central — Accès réservé aux responsables autorisés"}
-          </p>
+          </CardDescription>
         </div>
-        <div className="space-y-3">
-          <input
+        <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void handleUnlock(); }}>
+          <Input
             type="password"
+            label={isArabic ? "كلمة السر" : "Mot de passe"}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleUnlock()}
+            onChange={(event) => setPassword(event.target.value)}
             placeholder={isArabic ? "كلمة السر" : "Mot de passe"}
             disabled={validating}
-            className="w-full px-4 py-3 bg-black/60 border border-amber-500/30 rounded-xl text-sm text-center text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-amber-500 transition-all"
             autoFocus
+            dir={isArabic ? "rtl" : "ltr"}
+            error={error || undefined}
+            // Fix 33 (CLK-1): the pre-refactor input called handleUnlock
+            // directly on Enter. The form's onSubmit covers real browsers,
+            // but jsdom's fireEvent.keyDown does not trigger implicit form
+            // submission — without this handler an Enter never reaches the
+            // unlock flow at all. preventDefault stops the form from
+            // submitting a second time for the same Enter in real browsers;
+            // the validating guard dedupes any repeat.
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void handleUnlock();
+              }
+            }}
           />
-          {error && <p className="text-red-400 text-xs font-bold">{error}</p>}
-          <button
-            onClick={handleUnlock}
-            disabled={validating}
-            className="w-full px-6 py-3 bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 disabled:opacity-50 text-black font-black rounded-xl text-sm transition-all cursor-pointer flex items-center justify-center gap-2"
-          >
-            <Eye className="h-4 w-4" />
-            {validating
-              ? (isArabic ? "جارٍ التحقق..." : "Vérification...")
-              : (isArabic ? "الدخول إلى القيادة المركزية" : "Accéder au Commandement")
-            }
-          </button>
-        </div>
-      </div>
-    </div>
+          <Button type="submit" variant="secondary" size="lg" loading={validating} loadingLabel={isArabic ? "جارٍ التحقق..." : "Vérification..."}>
+            <Eye className="size-4" aria-hidden="true" />
+            {isArabic ? "الدخول إلى القيادة المركزية" : "Accéder au Commandement"}
+          </Button>
+        </form>
+      </Card>
+    </section>
   );
 }

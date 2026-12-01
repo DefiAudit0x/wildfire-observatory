@@ -3,6 +3,11 @@ import { Radio, Phone, MapPin, Check, Volume2, AlertTriangle, Clock } from "luci
 import { TrappedSOS } from "../../types";
 import { RegisteredTeam } from "./registeredTeams";
 import { useNowTick } from "../../hooks/useNowTick";
+import { Card, CardTitle } from "../ui/Card";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
+import { Select } from "../ui/Select";
 
 interface SosPanelProps {
   isArabic: boolean;
@@ -130,240 +135,138 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
   const waitingCount = teamsLoaded ? activeSos.filter((s) => activeDispatchTeams(s.id).length === 0).length : 0;
 
   return (
-    <div className="bg-zinc-900/60 border border-red-500/10 rounded-xl shadow-[0_4px_25px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden">
-      <div className="px-4 py-2.5 bg-red-950/20 border-b border-red-500/10 flex items-center justify-between">
+    <Card variant="status" className="flex flex-col overflow-hidden border-danger p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+      <div className="flex items-center justify-between border-b border-danger px-4 py-3">
         <div className="flex items-center gap-2">
-          <Radio className="h-3.5 w-3.5 text-red-500 animate-pulse" />
-          <span className="text-xs font-black text-red-400">
+          <Radio className="size-4 text-danger motion-safe:animate-pulse" aria-hidden="true" />
+          <CardTitle className="text-label text-danger-text">
             {isArabic ? "استغاثات SOS النشطة" : "Urgences SOS Actives"}
-          </span>
+          </CardTitle>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {teamsLoaded && waitingCount > 0 && (
-            <span className="bg-amber-500/20 text-amber-400 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-amber-500/30">
+            <Badge variant="status" tone="warning" className="text-[10px]">
               {isArabic ? `${waitingCount} بانتظار التوجيه` : `${waitingCount} sans dispatch`}
-            </span>
+            </Badge>
           )}
-          <span className="bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full animate-pulse">
-            {activeSos.length}
-          </span>
+          <Badge variant="severity" tone="danger" className="text-[10px]">{activeSos.length}</Badge>
         </div>
       </div>
 
-      <div className="p-3 space-y-2 overflow-y-auto max-h-[300px]">
+      <div className="max-h-[34rem] space-y-3 overflow-y-auto p-3">
         {activeSos.length === 0 ? (
-          <div className="text-center py-6 text-xs text-gray-500 font-bold">
+          <p className="py-6 text-center text-label font-bold text-muted">
             🎉 {isArabic ? "لا توجد استغاثات نشطة حالياً" : "Aucun SOS actif"}
-          </div>
+          </p>
         ) : (
           activeSos.map((sos) => {
             const matchingTeams = teamsLoaded ? activeDispatchTeams(sos.id) : [];
             const hasDispatch = matchingTeams.length > 0;
             const ageMin = Math.floor((now - new Date(sos.timestamp).getTime()) / 60000);
             return (
-              <div key={sos.id} className={`rounded-lg p-2.5 text-[11px] space-y-2 text-start relative overflow-hidden border ${
-                hasDispatch ? "bg-emerald-950/20 border-emerald-500/30" : "bg-red-950/10 border-red-500/20"
-              }`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-black text-slate-100 flex items-center gap-1.5">
-                    <span className={`h-2 w-2 rounded-full animate-ping inline-block ${hasDispatch ? "bg-emerald-500" : "bg-red-500"}`} />
-                    <span>{sos.name}</span>
+              <Card key={sos.id} variant={hasDispatch ? "elevated" : "status"} className="space-y-3 border-danger p-3 text-start">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className={`size-2 shrink-0 rounded-full ${hasDispatch ? "bg-success" : "bg-danger"} motion-safe:animate-pulse`} aria-hidden="true" />
+                    <span className="truncate font-bold text-foreground">{sos.name}</span>
                     {hasDispatch ? (
-                      <span className="text-[8px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-1 py-0.5 rounded font-bold">🚒 {isArabic ? "فريق موجّه" : "Dispatché"}</span>
+                      <Badge variant="status" tone="success" className="shrink-0 text-[10px]">🚒 {isArabic ? "فريق موجّه" : "Dispatché"}</Badge>
                     ) : teamsLoaded ? (
-                      <span className="text-[8px] bg-red-500/20 text-red-400 border border-red-500/30 px-1 py-0.5 rounded font-bold animate-pulse">⚠️ {isArabic ? "بانتظار التوجيه" : "En attente"}</span>
+                      <Badge variant="status" tone="danger" className="shrink-0 text-[10px]">⚠️ {isArabic ? "بانتظار التوجيه" : "En attente"}</Badge>
                     ) : (
-                      <span className="text-[8px] text-gray-400">{isArabic ? "جارٍ تحميل الفرق…" : "Chargement des équipes…"}</span>
+                      <span className="shrink-0 text-[10px] text-muted">{isArabic ? "جارٍ تحميل الفرق…" : "Chargement des équipes…"}</span>
                     )}
-                  </span>
-                  <span className="flex items-center gap-1 text-[9px] text-red-400/80 font-mono">
-                    {ageMin < 60 ? (
-                      <span className="flex items-center gap-0.5"><Clock className="h-2.5 w-2.5" />{ageMin} {isArabic ? "د" : "m"}</span>
-                    ) : (
-                      new Date(sos.timestamp).toLocaleTimeString()
-                    )}
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-danger-text">
+                    <Clock className="size-3" aria-hidden="true" />
+                    {ageMin < 60 ? `${ageMin} ${isArabic ? "د" : "m"}` : new Date(sos.timestamp).toLocaleTimeString()}
                   </span>
                 </div>
 
                 {sos.phone && (
-                  <div className="flex items-center gap-1 text-[10px] text-gray-400">
-                    <Phone className="h-3 w-3 text-red-400" />
-                    <a href={`tel:${sos.phone}`} className="font-bold font-mono hover:underline text-slate-200">
-                      {sos.phone}
-                    </a>
+                  <div className="flex items-center gap-2 text-label text-muted">
+                    <Phone className="size-3 text-danger-text" aria-hidden="true" />
+                    <a href={`tel:${sos.phone}`} className="font-mono font-bold text-foreground hover:underline">{sos.phone}</a>
                   </div>
                 )}
+                {sos.textMessage && <p className="whitespace-pre-wrap break-words text-label text-warning" dir="auto">{sos.textMessage}</p>}
 
-                {sos.textMessage && (
-                  <p className="whitespace-pre-wrap break-words text-xs text-amber-200" dir="auto">
-                    {sos.textMessage}
-                  </p>
-                )}
-
-                {/* SOS Audio Recording Player */}
                 {sos.audioUrl || audioUrls[sos.id] ? (
-                  <div className="bg-red-950/60 border border-red-500/30 rounded-lg p-2 space-y-1">
-                    <div className="flex items-center justify-between text-[9px] font-bold text-red-300">
+                  <div className="space-y-2 rounded-control border border-danger bg-page p-3">
+                    <div className="flex items-center justify-between text-label font-bold text-danger-text">
                       <span>{isArabic ? "🔊 الاستغاثة الصوتية المسجلة" : "🔊 Message vocal SOS"}</span>
-                      {sos.audioDuration && (
-                        <span className="font-mono text-gray-400">{sos.audioDuration}s</span>
-                      )}
+                      {sos.audioDuration && <span className="font-mono text-muted">{sos.audioDuration}s</span>}
                     </div>
-                    <audio controls src={sos.audioUrl || audioUrls[sos.id]} className="w-full h-8 rounded" />
+                    <audio controls src={sos.audioUrl || audioUrls[sos.id]} className="h-10 w-full rounded" />
                   </div>
                 ) : sos.hasAudio ? (
-                  <button
-                    type="button"
-                    onClick={() => fetchAudio(sos)}
-                    disabled={loadingAudio.has(sos.id)}
-                    className="w-full flex items-center justify-center gap-1 bg-red-950/60 border border-red-500/30 text-red-300 rounded-lg p-1.5 text-[9px] font-bold cursor-pointer hover:bg-red-950"
-                  >
-                    <Volume2 className="h-3 w-3" />
-                    {loadingAudio.has(sos.id)
-                      ? (isArabic ? "جاري التحميل..." : "Chargement...")
-                      : (isArabic ? "استماع للتسجيل الصوتي" : "Écouter le vocal")}
-                  </button>
+                  <Button type="button" variant="danger" size="sm" onClick={() => fetchAudio(sos)} disabled={loadingAudio.has(sos.id)} loading={loadingAudio.has(sos.id)} loadingLabel={isArabic ? "جاري التحميل..." : "Chargement..."}>
+                    <Volume2 className="size-4" aria-hidden="true" />
+                    {isArabic ? "استماع للتسجيل الصوتي" : "Écouter le vocal"}
+                  </Button>
                 ) : (
-                  <div className="text-[9px] text-gray-500 italic">
-                    {isArabic ? "بدون تسجيل صوتي" : "Pas de vocal"}
-                  </div>
+                  <p className="text-label italic text-muted">{isArabic ? "بدون تسجيل صوتي" : "Pas de vocal"}</p>
                 )}
 
-                {/* Dispatched Teams List */}
                 {hasDispatch && (
-                  <div className="space-y-1 text-start pt-1 border-t border-white/5">
-                    <span className="text-[9px] font-extrabold uppercase text-emerald-400 block">
-                      {isArabic ? "الفرق الموجهة:" : "Dépêchés:"}
-                    </span>
-                    {matchingTeams.map((team) => {
-                      return (
-                        <div key={team.teamId} className="bg-black/30 border border-white/5 rounded p-1 text-[10px] flex items-center justify-between gap-1">
-                          <span className="font-bold text-slate-300 truncate max-w-[130px]">
-                            {team.type === "protection_civile" ? "🚒 " : "💚 "}
-                            {isArabic ? team.nameAr : team.name}
-                          </span>
-                          <span className="text-[8px] font-extrabold border px-1 py-0.5 rounded shrink-0 bg-amber-500/10 text-amber-400 border-amber-500/20">
-                            {dispatchElapsedText(team.activeMission?.since, isArabic)}
-                          </span>
-                        </div>
-                      );
-                    })}
+                  <div className="space-y-2 border-t border-border-subtle pt-2">
+                    <span className="text-label font-bold text-success">{isArabic ? "الفرق الموجهة:" : "Dépêchés:"}</span>
+                    {matchingTeams.map((team) => (
+                      <div key={team.teamId} className="flex items-center justify-between gap-2 rounded-control border border-border-subtle bg-page p-2 text-label">
+                        <span className="truncate font-bold text-foreground">{team.type === "protection_civile" ? "🚒 " : "💚 "}{isArabic ? team.nameAr : team.name}</span>
+                        <Badge variant="status" tone="warning" className="shrink-0 text-[10px]">{dispatchElapsedText(team.activeMission?.since, isArabic)}</Badge>
+                      </div>
+                    ))}
                   </div>
                 )}
 
-                {/* Dispatch trigger & form */}
-                <div className="pt-1 border-t border-white/5">
+                <div className="border-t border-border-subtle pt-2">
                   {dispatchingSosId === sos.id ? (
-                    <div className="bg-black/40 border border-red-500/10 rounded p-1.5 space-y-1.5 text-start mt-1">
+                    <div className="space-y-3 rounded-control border border-danger bg-page p-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-bold text-red-400">{isArabic ? "توجيه سريع" : "Dispatch"}</span>
-                        <button
-                          type="button"
-                          onClick={() => { dispatchGenerationRef.current += 1; setDispatchError(null); setDispatchingSosId(null); }}
-                          className="text-gray-500 hover:text-slate-300 text-[9px] cursor-pointer"
-                        >
+                        <span className="text-label font-bold text-danger-text">{isArabic ? "توجيه سريع" : "Dispatch"}</span>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => { dispatchGenerationRef.current += 1; setDispatchError(null); setDispatchingSosId(null); }}>
                           {isArabic ? "إلغاء" : "Annuler"}
-                        </button>
+                        </Button>
                       </div>
-
-                      <div className="flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => { setDispatchType('protection_civile'); setSelectedTeam(''); }}
-                          className={`flex-1 py-0.5 px-1 rounded text-[8px] font-bold border transition-all cursor-pointer ${
-                            dispatchType === 'protection_civile' ? "bg-red-500/10 border-red-500/30 text-red-400" : "bg-black/20 border-white/5 text-gray-500"
-                          }`}
-                        >
-                          🚒 {isArabic ? "حماية" : "PC"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setDispatchType('volunteers'); setSelectedTeam(''); }}
-                          className={`flex-1 py-0.5 px-1 rounded text-[8px] font-bold border transition-all cursor-pointer ${
-                            dispatchType === 'volunteers' ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-black/20 border-white/5 text-gray-500"
-                          }`}
-                        >
-                          💚 {isArabic ? "متطوع" : "VOL"}
-                        </button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button type="button" variant={dispatchType === "protection_civile" ? "danger" : "ghost"} size="sm" onClick={() => { setDispatchType("protection_civile"); setSelectedTeam(""); }}>🚒 {isArabic ? "حماية" : "PC"}</Button>
+                        <Button type="button" variant={dispatchType === "volunteers" ? "secondary" : "ghost"} size="sm" onClick={() => { setDispatchType("volunteers"); setSelectedTeam(""); }}>💚 {isArabic ? "متطوع" : "VOL"}</Button>
                       </div>
-
-                      <select
-                        value={selectedTeam}
-                        onChange={(e) => setSelectedTeam(e.target.value)}
-                        className="w-full bg-zinc-950 border border-white/10 rounded p-1 text-[10px] text-slate-300 focus:outline-none"
-                      >
+                      <Select label={isArabic ? "اختر فريقًا مسجّلًا" : "Équipe enregistrée..."} value={selectedTeam} onChange={(event) => setSelectedTeam(event.target.value)}>
                         <option value="">{isArabic ? "اختر فريقًا مسجّلًا" : "Équipe enregistrée..."}</option>
-                        {selectableTeams.length === 0 && (
-                          <option value="" disabled>{isArabic ? "لا توجد فرق مسجلة من هذا النوع" : "Aucune équipe enregistrée"}</option>
-                        )}
-                        {selectableTeams.map((team) => (
-                          <option key={team.teamId} value={team.teamId}>
-                            {team.type === "protection_civile" ? "🚒 " : "💚 "}
-                            {isArabic ? team.nameAr : team.name}
-                            {team.activeMission ? (isArabic ? " — في مهمة" : " — en mission") : ""}
-                          </option>
-                        ))}
-                      </select>
-
-                      <input
-                        type="text"
-                        value={dispatchNotes}
-                        onChange={(e) => setDispatchNotes(e.target.value)}
-                        placeholder={isArabic ? "تعليمات (اختياري)..." : "Notes (optionnel)..."}
-                        className="w-full bg-zinc-950 border border-white/10 rounded p-1 text-[10px] text-slate-300 placeholder:text-gray-600 focus:outline-none"
-                      />
-
-                      {dispatchError && <p role="alert" className="text-[10px] text-red-300">{dispatchError}</p>}
-                      <button
-                        type="button"
-                        disabled={dispatchLoading || !selectedTeam}
-                        onClick={() => handleDispatchSubmit(sos.id)}
-                        className="w-full bg-red-600 hover:bg-red-500 disabled:bg-gray-800 disabled:text-gray-600 text-white font-bold rounded py-1 text-[9px] cursor-pointer"
-                      >
+                        {selectableTeams.length === 0 && <option value="" disabled>{isArabic ? "لا توجد فرق مسجلة من هذا النوع" : "Aucune équipe enregistrée"}</option>}
+                        {selectableTeams.map((team) => <option key={team.teamId} value={team.teamId}>{team.type === "protection_civile" ? "🚒 " : "💚 "}{isArabic ? team.nameAr : team.name}{team.activeMission ? (isArabic ? " — في مهمة" : " — en mission") : ""}</option>)}
+                      </Select>
+                      <Input label={isArabic ? "تعليمات (اختياري)..." : "Notes (optionnel)..."} value={dispatchNotes} onChange={(event) => setDispatchNotes(event.target.value)} placeholder={isArabic ? "تعليمات (اختياري)..." : "Notes (optionnel)..."} />
+                      {dispatchError && <p role="alert" className="text-label text-danger-text">{dispatchError}</p>}
+                      <Button type="button" variant="destructive" size="sm" disabled={dispatchLoading || !selectedTeam} onClick={() => void handleDispatchSubmit(sos.id)}>
                         {isArabic ? "إرسال الفرقة" : "Envoyer"}
-                      </button>
+                      </Button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        dispatchGenerationRef.current += 1;
-                        setDispatchError(null);
-                        setDispatchingSosId(sos.id);
-                        setDispatchType('protection_civile');
-                        setSelectedTeam('');
-                        setDispatchNotes('');
-                      }}
-                      className="w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded py-1 text-[9px] cursor-pointer flex items-center justify-center gap-1"
-                    >
-                      <Radio className="h-3 w-3 text-red-500 animate-pulse" />
-                      <span>{isArabic ? "توجيه نجدة للمحاصر" : "Dépêcher secours"}</span>
-                    </button>
+                    <Button type="button" variant="danger" size="sm" className="w-full" onClick={() => { dispatchGenerationRef.current += 1; setDispatchError(null); setDispatchingSosId(sos.id); setDispatchType("protection_civile"); setSelectedTeam(""); setDispatchNotes(""); }}>
+                      <Radio className="size-4 text-danger motion-safe:animate-pulse" aria-hidden="true" />
+                      {isArabic ? "توجيه نجدة للمحاصر" : "Dépêcher secours"}
+                    </Button>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 pt-1 border-t border-white/5">
-                  <button
-                    onClick={() => onFocusSos(sos)}
-                    className="flex-1 bg-black/40 hover:bg-zinc-800 text-slate-300 font-bold border border-white/10 rounded py-1 text-[9px] cursor-pointer flex items-center justify-center gap-0.5"
-                  >
-                    <MapPin className="h-2.5 w-2.5 text-red-500" />
-                    <span>{isArabic ? "تحديد" : "Cibler"}</span>
-                  </button>
-
-                  <button
-                    onClick={() => onResolve(sos)}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-600 text-white font-bold rounded py-1 text-[9px] cursor-pointer flex items-center justify-center gap-0.5"
-                  >
-                    <Check className="h-3 w-3" />
-                    <span>{isArabic ? "تم الإنقاذ" : "Sauvé"}</span>
-                  </button>
+                <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-2">
+                  <Button type="button" variant="secondary" size="sm" onClick={() => onFocusSos(sos)}>
+                    <MapPin className="size-4 text-danger" aria-hidden="true" />
+                    {isArabic ? "تحديد" : "Cibler"}
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" className="border-success bg-success text-on-semantic hover:bg-emerald-700" onClick={() => onResolve(sos)}>
+                    <Check className="size-4" aria-hidden="true" />
+                    {isArabic ? "تم الإنقاذ" : "Sauvé"}
+                  </Button>
                 </div>
-              </div>
+              </Card>
             );
           })
         )}
       </div>
-    </div>
+    </Card>
   );
 }

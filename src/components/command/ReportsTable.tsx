@@ -3,6 +3,11 @@ import { FileText, Filter, Check, X, CheckCircle2, ShieldAlert } from "lucide-re
 import { Report } from "../../types";
 import { useReportModeration } from "../../hooks/useReportModeration";
 import { ToastType } from "../ui/ToastStack";
+import { Card, CardTitle } from "../ui/Card";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "../ui/Table";
 
 interface ReportsTableProps {
   isArabic: boolean;
@@ -64,34 +69,25 @@ export default function ReportsTable({ isArabic, reports, onChanged, notify }: R
     return reports.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (!q) return true;
-      return (
-        r.locationName?.toLowerCase().includes(q) ||
-        r.wilaya?.toLowerCase().includes(q) ||
-        r.description?.toLowerCase().includes(q) ||
-        (r.reporterName || "").toLowerCase().includes(q)
-      );
+      return r.locationName?.toLowerCase().includes(q) || r.wilaya?.toLowerCase().includes(q) || r.description?.toLowerCase().includes(q) || (r.reporterName || "").toLowerCase().includes(q);
     });
   }, [reports, statusFilter, search]);
-
   const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
   useEffect(() => setPage((current) => Math.min(current, totalPages)), [totalPages]);
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
-
   const resetPage = () => setPage(1);
 
   return (
-    <div className="bg-zinc-900/60 border border-white/5 rounded-xl shadow-[0_4px_25px_rgba(0,0,0,0.3)] overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-white/5 flex items-center justify-between flex-wrap gap-2">
+    <Card variant="elevated" className="overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-3">
         <div className="flex items-center gap-2">
-          <FileText className="h-3.5 w-3.5 text-amber-400" />
-          <span className="text-xs font-bold text-slate-300">
-            {isArabic ? "سجل البلاغات الكامل" : "Registre complet des signalements"}
-          </span>
-          <span className="text-[10px] text-gray-500">({reports.length})</span>
+          <FileText className="size-4 text-warning" aria-hidden="true" />
+          <CardTitle className="text-label">{isArabic ? "سجل البلاغات الكامل" : "Registre complet des signalements"}</CardTitle>
+          <Badge variant="coverage" tone="neutral" className="text-[10px]">({reports.length})</Badge>
         </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <Filter className="h-3 w-3 text-gray-500" />
+        <div className="flex flex-wrap items-center gap-2" aria-label={isArabic ? "تصفية البلاغات" : "Filtres des signalements"}>
+          <Filter className="size-4 text-muted" aria-hidden="true" />
           {[
             ["all", isArabic ? "الكل" : "Tous"],
             ["pending", isArabic ? STATUS_META.pending.labelAr : STATUS_META.pending.labelFr],
@@ -99,155 +95,65 @@ export default function ReportsTable({ isArabic, reports, onChanged, notify }: R
             ["rejected", isArabic ? STATUS_META.rejected.labelAr : STATUS_META.rejected.labelFr],
             ["resolved", isArabic ? STATUS_META.resolved.labelAr : STATUS_META.resolved.labelFr],
           ].map(([val, label]) => (
-            <button
-              key={val}
-              onClick={() => { setStatusFilter(val); resetPage(); }}
-              className={`px-2 py-0.5 rounded-full text-[9px] font-bold border transition-all cursor-pointer ${
-                statusFilter === val
-                  ? "bg-amber-500/20 text-amber-400 border-amber-500/40"
-                  : "bg-black/30 text-gray-400 border-white/5 hover:text-slate-300"
-              }`}
-            >
+            <Button key={val} type="button" variant={statusFilter === val ? "secondary" : "ghost"} size="sm" aria-pressed={statusFilter === val} onClick={() => { setStatusFilter(val); resetPage(); }} className={statusFilter === val ? "border-warning text-warning" : "text-muted"}>
               {label} ({counts[val] || 0})
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
-      <div className="px-4 py-2 border-b border-white/5 flex items-center gap-2">
-        <input
-          type="text"
+      <div className="flex items-end gap-3 border-b border-border-subtle px-4 py-3">
+        <Input
+          label={isArabic ? "بحث بالموقع، الولاية، الوصف..." : "Rechercher lieu, wilaya, description..."}
           value={search}
-          onChange={(e) => { setSearch(e.target.value); resetPage(); }}
+          onChange={(event) => { setSearch(event.target.value); resetPage(); }}
           placeholder={isArabic ? "بحث بالموقع، الولاية، الوصف..." : "Rechercher lieu, wilaya, description..."}
-          className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-1.5 text-[11px] text-slate-300 placeholder:text-gray-600 focus:outline-none focus:border-amber-500/40"
+          wrapperClassName="min-w-0 flex-1"
         />
-        {totalPages > 1 && (
-          <span className="text-[10px] text-gray-500 font-mono shrink-0">
-            {safePage}/{totalPages}
-          </span>
-        )}
+        {totalPages > 1 && <span className="shrink-0 pb-2 font-mono text-label text-muted">{safePage}/{totalPages}</span>}
       </div>
 
-      <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-        <table className="w-full text-[11px]">
-          <thead className="sticky top-0 bg-zinc-950 z-10">
-            <tr className="text-[9px] uppercase tracking-wider text-gray-500 border-b border-white/5">
-              <th className="text-start px-3 py-2">{isArabic ? "الموقع" : "Lieu"}</th>
-              <th className="text-start px-2 py-2">{isArabic ? "الولاية" : "Wilaya"}</th>
-              <th className="text-start px-2 py-2">{isArabic ? "الشدة" : "Sévérité"}</th>
-              <th className="text-start px-2 py-2">{isArabic ? "الحالة" : "Statut"}</th>
-              <th className="text-start px-2 py-2">{isArabic ? "المُبلّغ" : "Auteur"}</th>
-              <th className="text-start px-2 py-2">{isArabic ? "الوقت" : "Heure"}</th>
-              <th className="text-start px-2 py-2">{isArabic ? "إجراء" : "Action"}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {paginated.map((rep) => {
-              const sMeta = STATUS_META[rep.status] || STATUS_META.pending;
-              const sevMeta = SEVERITY_META[rep.severity] || SEVERITY_META.low;
-              return (
-                <tr key={rep.id} className="border-b border-white/5 hover:bg-white/[0.02]">
-                  <td className="px-3 py-2 font-bold text-slate-200 max-w-[180px] truncate">
-                    <span className="flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
-                      {rep.locationName || rep.id}
-                    </span>
-                  </td>
-                  <td className="px-2 py-2 text-gray-400">{rep.wilaya}</td>
-                  <td className="px-2 py-2">
-                    <span className={`text-[8px] font-black px-1.5 py-0.5 rounded border ${sevMeta.cls}`}>
-                      {isArabic ? sevMeta.labelAr : sevMeta.labelFr}
-                    </span>
-                    {/* v2.15.0: community confirmations are an honest distinct
-                        state — never displayed as official verification. */}
-                    {rep.status === "pending" && rep.communityConfirmed && (
-                      <span
-                        className="ml-1 text-[8px] font-black px-1.5 py-0.5 rounded border bg-teal-500/10 text-teal-400 border-teal-500/20"
-                        title={isArabic ? `أكّده ${rep.consensusCount} من المجتمع` : `Confirmé par ${rep.consensusCount} citoyens`}
-                      >
-                        {isArabic ? "مؤكد مجتمعياً" : "Confirmé"}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-2 py-2">
-                    <span className={`text-[8px] font-black px-1.5 py-0.5 rounded border ${sMeta.cls}`}>
-                      {isArabic ? sMeta.labelAr : sMeta.labelFr}
-                    </span>
-                  </td>
-                  <td className="px-2 py-2 text-gray-400">
-                    {rep.reporterType === "official" ? "🛡️" : rep.reporterType === "volunteer" ? "💚" : "👤"} {rep.reporterName || "-"}
-                  </td>
-                  <td className="px-2 py-2 text-gray-500 font-mono text-[9px]">
-                    {new Date(rep.timestamp).toLocaleDateString()} {new Date(rep.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </td>
-                  <td className="px-2 py-2">
-                    {rep.status === "pending" && (
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => updateStatus(rep.id, { status: "verified" })}
-                          disabled={updatingIds.has(rep.id)}
-                          title={isArabic ? "تأكيد" : "Vérifier"}
-                          className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 rounded p-1 cursor-pointer"
-                        >
-                          <Check className="h-3 w-3" />
-                        </button>
-                        <button
-                          onClick={() => updateStatus(rep.id, { status: "rejected" })}
-                          disabled={updatingIds.has(rep.id)}
-                          title={isArabic ? "رفض" : "Rejeter"}
-                          className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded p-1 cursor-pointer"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    )}
-                    {rep.status === "verified" && (
-                      <button
-                        onClick={() => updateStatus(rep.id, { status: "resolved" })}
-                        disabled={updatingIds.has(rep.id)}
-                        title={isArabic ? "تم الإخماد" : "Marquer résolu"}
-                        className="bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 rounded p-1 cursor-pointer flex items-center gap-0.5"
-                      >
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span className="text-[8px] font-bold">{isArabic ? "إخماد" : "Résoudre"}</span>
-                      </button>
-                    )}
-                    {rep.status === "rejected" && <span className="text-gray-600 text-[9px]">-</span>}
-                    {rep.status === "resolved" && <ShieldAlert className="h-3 w-3 text-blue-500/50" />}
-                  </td>
-                </tr>
-              );
-            })}
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={7} className="text-center py-8 text-xs text-gray-600">
-                  {isArabic ? "لا توجد بلاغات مطابقة" : "Aucun signalement"}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {totalPages > 1 && (
-        <div className="px-4 py-2.5 border-t border-white/5 flex items-center justify-center gap-3">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={safePage <= 1}
-            className="px-3 py-1 bg-zinc-950 hover:bg-zinc-800 border border-white/10 rounded-lg text-[10px] font-bold text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
-          >
-            {isArabic ? "السابق" : "Précédent"}
-          </button>
-          <span className="text-[10px] text-gray-500 font-mono">{safePage} / {totalPages}</span>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={safePage >= totalPages}
-            className="px-3 py-1 bg-zinc-950 hover:bg-zinc-800 border border-white/10 rounded-lg text-[10px] font-bold text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
-          >
-            {isArabic ? "التالي" : "Suivant"}
-          </button>
-        </div>
-      )}
-    </div>
+      <Table responsive="list" aria-label={isArabic ? "البلاغات" : "Signalements"} containerClassName="max-h-[32rem] overflow-y-auto">
+        <TableCaption className="sr-only">{isArabic ? "سجل البلاغات الكامل" : "Registre complet des signalements"}</TableCaption>
+        <TableHeader className="bg-page">
+          <TableRow>
+            <TableHead>{isArabic ? "الموقع" : "Lieu"}</TableHead>
+            <TableHead>{isArabic ? "الولاية" : "Wilaya"}</TableHead>
+            <TableHead>{isArabic ? "الشدة" : "Sévérité"}</TableHead>
+            <TableHead>{isArabic ? "الحالة" : "Statut"}</TableHead>
+            <TableHead>{isArabic ? "المُبلّغ" : "Auteur"}</TableHead>
+            <TableHead>{isArabic ? "الوقت" : "Heure"}</TableHead>
+            <TableHead>{isArabic ? "إجراء" : "Action"}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {paginated.map((rep) => {
+            const sMeta = STATUS_META[rep.status] || STATUS_META.pending;
+            const sevMeta = SEVERITY_META[rep.severity] || SEVERITY_META.low;
+            return (
+              <TableRow key={rep.id} className="hover:bg-slate-800/40">
+                <TableCell data-label={isArabic ? "الموقع" : "Lieu"} className="max-w-[180px] truncate font-bold"><span className="flex items-center gap-2"><span className="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />{rep.locationName || rep.id}</span></TableCell>
+                <TableCell data-label={isArabic ? "الولاية" : "Wilaya"} className="text-muted">{rep.wilaya}</TableCell>
+                <TableCell data-label={isArabic ? "الشدة" : "Sévérité"}>
+                  <Badge variant="severity" tone={rep.severity === "critical" ? "danger" : rep.severity === "high" ? "warning" : rep.severity === "medium" ? "warning" : "info"} className="text-[10px]">{isArabic ? sevMeta.labelAr : sevMeta.labelFr}</Badge>
+                  {rep.status === "pending" && rep.communityConfirmed && <Badge variant="coverage" tone="info" className="ms-1 text-[10px]" title={isArabic ? `أكّده ${rep.consensusCount} من المجتمع` : `Confirmé par ${rep.consensusCount} citoyens`}>{isArabic ? "مؤكد مجتمعياً" : "Confirmé"}</Badge>}
+                </TableCell>
+                <TableCell data-label={isArabic ? "الحالة" : "Statut"}><Badge variant="status" tone={rep.status === "verified" ? "success" : rep.status === "rejected" ? "danger" : rep.status === "resolved" ? "info" : "warning"} className="text-[10px]">{isArabic ? sMeta.labelAr : sMeta.labelFr}</Badge></TableCell>
+                <TableCell data-label={isArabic ? "المُبلّغ" : "Auteur"} className="text-muted">{rep.reporterType === "official" ? "🛡️" : rep.reporterType === "volunteer" ? "💚" : "👤"} {rep.reporterName || "-"}</TableCell>
+                <TableCell data-label={isArabic ? "الوقت" : "Heure"} className="font-mono text-muted">{new Date(rep.timestamp).toLocaleDateString()} {new Date(rep.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</TableCell>
+                <TableCell data-label={isArabic ? "إجراء" : "Action"}>
+                  {rep.status === "pending" && <div className="flex items-center gap-2"><Button type="button" iconOnly aria-label={isArabic ? "تأكيد" : "Vérifier"} title={isArabic ? "تأكيد" : "Vérifier"} variant="secondary" size="icon" disabled={updatingIds.has(rep.id)} onClick={() => updateStatus(rep.id, { status: "verified" })}><Check className="size-4 text-success" aria-hidden="true" /></Button><Button type="button" iconOnly aria-label={isArabic ? "رفض" : "Rejeter"} title={isArabic ? "رفض" : "Rejeter"} variant="danger" size="icon" disabled={updatingIds.has(rep.id)} onClick={() => updateStatus(rep.id, { status: "rejected" })}><X className="size-4" aria-hidden="true" /></Button></div>}
+                  {rep.status === "verified" && <Button type="button" variant="secondary" size="sm" disabled={updatingIds.has(rep.id)} onClick={() => updateStatus(rep.id, { status: "resolved" })}><CheckCircle2 className="size-4 text-info" aria-hidden="true" />{isArabic ? "إخماد" : "Résoudre"}</Button>}
+                  {rep.status === "rejected" && <span className="text-muted">-</span>}
+                  {rep.status === "resolved" && <ShieldAlert className="size-4 text-info" aria-label={isArabic ? "تم الحل" : "Résolu"} />}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+          {filtered.length === 0 && <TableRow><TableCell data-label={isArabic ? "الحالة" : "Statut"} colSpan={7} className="py-8 text-center text-label text-muted">{isArabic ? "لا توجد بلاغات مطابقة" : "Aucun signalement"}</TableCell></TableRow>}
+        </TableBody>
+      </Table>
+      {totalPages > 1 && <div className="flex items-center justify-center gap-3 border-t border-border-subtle px-4 py-3"><Button type="button" variant="secondary" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}>{isArabic ? "السابق" : "Précédent"}</Button><span className="font-mono text-label text-muted">{safePage} / {totalPages}</span><Button type="button" variant="secondary" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}>{isArabic ? "التالي" : "Suivant"}</Button></div>}
+    </Card>
   );
 }
