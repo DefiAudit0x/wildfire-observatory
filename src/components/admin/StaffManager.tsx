@@ -303,7 +303,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
           </p>
         </div>
 
-        <form onKeyDown={(event) => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) { event.preventDefault(); void handleLogin(event); } }} onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} className="space-y-4">
           <div className="relative">
             <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <Input label={isArabic ? "معرف الوكيل (agentId)" : "Identifiant Agent"} wrapperClassName="min-w-0 [&>label]:sr-only"
