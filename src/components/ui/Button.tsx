@@ -3,7 +3,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../lib/cn";
 
-export const buttonVariants = cva("ui-focus inline-flex items-center justify-center gap-2 rounded-control border font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60", {
+const buttonVariants = cva("ui-focus inline-flex items-center justify-center gap-2 rounded-control border font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60", {
   variants: {
     variant: {
       primary: "border-danger bg-danger text-on-danger hover:bg-red-700",
