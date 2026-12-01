@@ -31,7 +31,7 @@ const PanelFallback = ({
   labelAr?: string;
   labelFr?: string;
 }) => (
-  <div role="status" aria-live="polite" className="col-span-12 flex items-center justify-center py-24 text-sm font-bold text-subtle animate-pulse">
+  <div role="status" aria-live="polite" className="col-span-12 flex items-center justify-center py-24 text-sm font-bold text-subtle">
     ⏳ {isArabic ? `جارٍ تحميل ${labelAr}...` : `Chargement de ${labelFr}...`}
   </div>
 );
@@ -254,7 +254,7 @@ export default function MainContent({
 
                 <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
                   {reports.length === 0 ? (
-                    <div className="text-center py-8 text-xs text-gray-500">
+                    <div className="text-center py-8 text-xs text-gray-400">
                       {isArabic ? "لا توجد بلاغات مرسلة حالياً في السجل." : "Aucun signalement dans le flux."}
                     </div>
                   ) : (
@@ -273,7 +273,7 @@ export default function MainContent({
                           {rep.hasImage && rep.id === selectedReportId ? (
                             <img loading="lazy" src={`/api/reports/${encodeURIComponent(rep.id)}/image`} className="w-16 h-12 object-cover rounded border border-white/5 mt-1" alt={isArabic ? `صورة بلاغ: ${rep.locationName}` : `Photo du signalement : ${rep.locationName}`} referrerPolicy="no-referrer" />
                           ) : (
-                            <div className="w-16 h-12 bg-black/40 rounded border border-white/5 flex items-center justify-center text-xs text-slate-500">
+                            <div className="w-16 h-12 bg-black/40 rounded border border-white/5 flex items-center justify-center text-xs text-slate-400">
                               🔥
                             </div>
                           )}
