@@ -26,8 +26,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const runtimeErrors = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));
-  const primitives = process.argv.includes("--shell-only") ? [] : ["Button", "Input", "Textarea", "Select", "Card", "Dialog", "Tabs", "Tooltip", "DropdownMenu", "Popover", "Skeleton", "Alert", "Table", "Badge", "Toast"];
+  const storyIndex = JSON.parse(await readFile(resolve(root, "index.json"), "utf8"));
   let scans = 0;
+  if (!process.argv.includes("--phase9-only")) {
+  const primitives = process.argv.includes("--shell-only") ? [] : ["Button", "Input", "Textarea", "Select", "Card", "Dialog", "Tabs", "Tooltip", "DropdownMenu", "Popover", "Skeleton", "Alert", "Table", "Badge", "Toast"];
   for (const dir of ["rtl", "ltr"]) {
     for (const name of primitives) {
       const story = `foundation-${name.toLowerCase()}--${dir === "rtl" ? "arabic-rtl" : "french-ltr"}`;
@@ -284,7 +286,6 @@ try {
   }
   // Phase 8: ids match ArabicLocked/FrenchLocked/ArabicUnlocked/FrenchUnlocked.
   // Verify them against the generated manifest before navigating, to fail fast.
-  const storyIndex = JSON.parse(await readFile(resolve(root, "index.json"), "utf8"));
   for (const dir of ["rtl", "ltr"]) {
     for (const unlocked of [false, true]) {
       const story = `observatory-central-command--${dir === "rtl" ? "arabic" : "french"}-${unlocked ? "unlocked" : "locked"}`;
@@ -332,6 +333,58 @@ try {
         await page.screenshot({ path: `/tmp/wildfire-phase8-${dir}-${unlocked ? "unlocked" : "locked"}-${width}.png`, fullPage: true });
       }
       console.log(`PASS Phase 8 ${story} (browser axe including contrast)`);
+    }
+  }
+  }
+  // Phase 9: match every exported story id against the built manifest first.
+  const managementStates = ["login", "admin", "roster-locked", "roster", "roster-reader", "staff", "badges", "zones", "audit"];
+  for (const dir of ["rtl", "ltr"]) {
+    for (const state of managementStates) {
+      const story = `observatory-management--${dir === "rtl" ? "arabic" : "french"}-${state}`;
+      assert(storyIndex.entries[story], `Missing Phase 9 story: ${story}`);
+      await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=${story}&viewMode=story`);
+      await page.locator("#storybook-root main").waitFor({ state: "visible" });
+      if (state === "login") {
+        await page.locator('#admin-auth-card input[type="password"]:visible').waitFor();
+        for (const input of await page.locator('input[type="password"]:visible').all()) assert.equal(await input.inputValue(), "", "no story passwords");
+      }
+      if (state === "admin") await page.getByText(dir === "rtl" ? "إجمالي البلاغات" : "Total signalements", { exact: true }).waitFor();
+      if (state === "roster" || state === "roster-reader") await page.getByText("منصب", { exact: true }).waitFor();
+      if (state === "staff") await page.getByText("AG-16", { exact: true }).waitFor();
+      if (state === "badges") await page.getByText("VOL-001", { exact: true }).waitFor();
+      if (state === "zones") await page.getByText(dir === "rtl" ? "مركز أ" : "Centre A", { exact: true }).waitFor();
+      if (state === "roster-locked") await page.getByText(dir === "rtl" ? "جدول مناوبة الوحدة" : "Tableau de Garde", { exact: true }).waitFor();
+      if (state === "audit") await page.getByText(dir === "rtl" ? "لا توجد إجراءات مسجلة بعد." : "Aucune action enregistrée pour l'instant.", { exact: true }).waitFor();
+      await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+      const audit = async label => {
+        const violations = await page.evaluate(async () => (await window.foundationAxe.run(document)).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+        assert.deepEqual(violations, [], `Phase 9 ${story} ${label}`);
+        scans++;
+      };
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await audit(`width=${width}`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `Phase 9 ${story} width=${width} fits viewport`);
+        if (["admin", "roster", "zones"].includes(state)) {
+          const title = state === "admin" ? "Delete Report Permanently" : state === "roster" ? (dir === "rtl" ? "إزالة المنصب" : "Retirer le poste") : (dir === "rtl" ? "حذف المركز" : "Supprimer le centre");
+          const trigger = page.getByTitle(title, { exact: true }).first();
+          await trigger.click();
+          const dialog = page.getByRole("dialog");
+          await dialog.waitFor({ state: "visible" });
+          await audit(`dialog width=${width}`);
+          for (let index = 0; index < 4; index++) {
+            await page.keyboard.press("Tab");
+            assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true, "management dialog traps focus");
+          }
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "detached" });
+          await trigger.waitFor({ state: "visible" });
+          const handle = await trigger.elementHandle();
+          await page.waitForFunction(element => element === document.activeElement, handle);
+        }
+        await page.screenshot({ path: `/tmp/wildfire-phase9-${dir}-${state}-${width}.png`, fullPage: true });
+      }
+      console.log(`PASS Phase 9 ${story} (browser axe including contrast)`);
     }
   }
   assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
