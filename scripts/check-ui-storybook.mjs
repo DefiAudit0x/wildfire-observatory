@@ -135,6 +135,18 @@ try {
         // dialog to leave the DOM before asserting focus, otherwise the check
         // races Radix's focus restoration (flaked once in verification).
         await page.getByRole("dialog").waitFor({ state: "detached" });
+        // Radix restores focus asynchronously after the unmount, so poll for
+        // the trigger to regain focus instead of asserting immediately —
+        // the immediate assert flaked twice in Phase 6 verification even
+        // though the dialog, the story and this section are unchanged.
+        // (trigger is a Locator; resolve the handle first — a Locator cannot
+        // be passed as a waitForFunction argument.)
+        const triggerHandle = await trigger.elementHandle();
+        await page.waitForFunction(
+          (el) => el === document.activeElement,
+          triggerHandle,
+          { timeout: 5000 },
+        );
         assert.equal(await trigger.evaluate(element => element === document.activeElement), true, "SOS restores trigger focus");
       }
       await page.screenshot({ path: `/tmp/wildfire-phase3-${component}-${dir}.png` });
@@ -206,6 +218,46 @@ try {
         scans++;
       }
       console.log(`PASS ReportForm ${dir} ${state || "empty queue"} (browser axe including contrast)`);
+    }
+  }
+  // Phase 6 screens: guides speech/keyboard surface, real radar scope and
+  // keyboard target readout, evacuation map shell, and volunteer fields.
+  // These ids are copied from storybook-static/index.json after the build;
+  // keep the exact export names in sync with GuidesRadarEvacuation.stories.tsx.
+  const phase6Stories = [
+    ["safety-guides", "observatory-guides-radar-evacuation-volunteer--safety-guides"],
+    ["evacuation-radar", "observatory-guides-radar-evacuation-volunteer--evacuation-radar"],
+    ["safe-evacuation", "observatory-guides-radar-evacuation-volunteer--safe-evacuation"],
+    ["volunteer", "observatory-guides-radar-evacuation-volunteer--volunteer"],
+  ];
+  for (const dir of ["rtl", "ltr"]) {
+    for (const [screen, baseId] of phase6Stories) {
+      const story = `${baseId}-${dir === "rtl" ? "arabic-rtl" : "french-ltr"}`;
+      await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=${story}&viewMode=story`);
+      await page.locator("#storybook-root").waitFor();
+      if (screen === "evacuation-radar") {
+        await page.getByRole("img", { name: dir === "rtl" ? "رادار تكتيكي" : "Radar tactique" }).waitFor();
+        await page.locator("button[aria-pressed]").first().waitFor();
+      } else if (screen === "safe-evacuation") {
+        await page.locator(".leaflet-container").waitFor({ timeout: 15000 });
+        await page.getByText(dir === "rtl" ? "مركز أ" : "Centre A").waitFor();
+      } else if (screen === "volunteer") {
+        // The form's first <input> in DOM order is the hidden honeypot
+        // (name="website", tabindex -1), so wait for the first VISIBLE one.
+        await page.locator("input:visible").first().waitFor();
+      } else {
+        await page.getByRole("tab").first().waitFor();
+      }
+      await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const violations = await page.evaluate(async () => (await window.foundationAxe.run(document, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+        assert.deepEqual(violations, [], `Phase 6 ${screen} ${dir} width=${width} browser axe violations`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `Phase 6 ${screen} must fit mobile viewport`);
+        scans++;
+        if (screen === "evacuation-radar" && width === 1280) await page.screenshot({ path: `/tmp/wildfire-phase6-radar-${dir}.png`, fullPage: true });
+      }
+      console.log(`PASS Phase 6 ${screen} ${dir} (browser axe including contrast)`);
     }
   }
   assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
