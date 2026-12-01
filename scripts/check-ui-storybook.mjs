@@ -282,6 +282,58 @@ try {
     }
     console.log(`PASS TeamPanel ${dir} ${activeSession ? "session" : "join"} (browser axe including contrast)`);
   }
+  // Phase 8: ids match ArabicLocked/FrenchLocked/ArabicUnlocked/FrenchUnlocked.
+  // Verify them against the generated manifest before navigating, to fail fast.
+  const storyIndex = JSON.parse(await readFile(resolve(root, "index.json"), "utf8"));
+  for (const dir of ["rtl", "ltr"]) {
+    for (const unlocked of [false, true]) {
+      const story = `observatory-central-command--${dir === "rtl" ? "arabic" : "french"}-${unlocked ? "unlocked" : "locked"}`;
+      assert(storyIndex.entries[story], `Missing Phase 8 story: ${story}`);
+      await page.goto(`http://127.0.0.1:${address.port}/iframe.html?id=${story}&viewMode=story`);
+      await page.locator("#storybook-root main").waitFor();
+      if (unlocked) {
+        await page.getByText("SUPER ADMIN", { exact: true }).waitFor();
+        await page.getByText(dir === "rtl" ? "وحدة بجاية" : "Unité Béjaïa", { exact: true }).waitFor();
+        await page.locator(".leaflet-container").waitFor();
+      } else {
+        const password = page.getByLabel(dir === "rtl" ? "كلمة السر" : "Mot de passe", { exact: true });
+        await password.waitFor();
+        assert.equal(await password.inputValue(), "", "lock story carries no password");
+        assert.equal(await page.getByText("SUPER ADMIN", { exact: true }).count(), 0);
+      }
+      await page.addScriptTag({ content: axe.source.replaceAll("window.axe", "window.foundationAxe") });
+      const audit = async state => {
+        const violations = await page.evaluate(async () => (await window.foundationAxe.run(document)).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target), summary: nodes.map(node => node.failureSummary) })));
+        assert.deepEqual(violations, [], `Phase 8 ${story} ${state}`);
+        scans++;
+      };
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await audit(`width=${width}`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `Phase 8 ${story} width=${width} fits viewport`);
+        if (unlocked) {
+          const resolve = page.getByRole("button", { name: dir === "rtl" ? "تم الإنقاذ" : "Sauvé", exact: true });
+          await resolve.hover();
+          await audit(`resolve hover width=${width}`);
+          await resolve.click();
+          const dialog = page.getByRole("dialog", { name: dir === "rtl" ? "تأكيد الإثبات" : "Confirmer le sauvetage" });
+          await dialog.waitFor();
+          await audit(`resolve dialog width=${width}`);
+          for (let index = 0; index < 4; index++) {
+            await page.keyboard.press("Tab");
+            assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true, "resolve dialog traps focus");
+          }
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "detached" });
+          await resolve.waitFor();
+          const handle = await resolve.elementHandle();
+          await page.waitForFunction(element => element === document.activeElement, handle);
+        }
+        await page.screenshot({ path: `/tmp/wildfire-phase8-${dir}-${unlocked ? "unlocked" : "locked"}-${width}.png`, fullPage: true });
+      }
+      console.log(`PASS Phase 8 ${story} (browser axe including contrast)`);
+    }
+  }
   assert.deepEqual(runtimeErrors, [], "Storybook runtime errors");
   console.log(`${scans} browser axe scans passed; screenshots saved under /tmp/wildfire-phase*.png`);
 } finally {
