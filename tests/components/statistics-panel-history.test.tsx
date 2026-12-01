@@ -11,9 +11,13 @@ function stubHistory(payload: unknown) {
 }
 
 function barTitles(): string[] {
-  return [...document.querySelectorAll("div[title]")]
-    .map((el) => el.getAttribute("title") || "")
+  return [...document.querySelectorAll("svg.recharts-surface rect > title")]
+    .map((el) => el.textContent || "")
     .filter((t) => /^\d{4}-\d{2}-\d{2} — /.test(t));
+}
+
+function historyBars(): SVGRectElement[] {
+  return [...document.querySelectorAll("svg.recharts-surface rect")].filter((rect) => rect.querySelector("title")) as SVGRectElement[];
 }
 
 describe("StatisticsPanel history chart (Fix 12c)", () => {
@@ -92,8 +96,9 @@ describe("StatisticsPanel history chart (Fix 12c)", () => {
     await waitFor(() => expect(barTitles()).toHaveLength(2));
     expect(barTitles()[1]).toContain(lang === "ar" ? "أقمار: 4 (جزئي)" : "Satellites: 4 (partiel)");
     expect(screen.getByText(lang === "ar" ? /بيانات الأقمار جزئية حالياً/ : /Données satellites actuellement partielles/)).toBeInTheDocument();
-    expect((document.querySelectorAll("div[title]")[1] as HTMLElement).style.height).toBe("100%");
-    expect((document.querySelectorAll("div[title]")[0] as HTMLElement).style.height).toBe("50%");
+    const heights = historyBars().map((bar) => Number(bar.getAttribute("height")));
+    expect(heights[1]).toBeGreaterThan(heights[0]);
+    expect(heights[1]).toBeCloseTo(heights[0] * 2, 0);
   });
 });
 

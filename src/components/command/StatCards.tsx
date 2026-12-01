@@ -1,5 +1,7 @@
 import { Radio, AlertTriangle, Shield, Users, Truck, HeartHandshake } from "lucide-react";
 import { Report, SatelliteHotspot, TrappedSOS } from "../../types";
+import { Card } from "../ui/Card";
+import { Badge } from "../ui/Badge";
 import { RegisteredTeam } from "./registeredTeams";
 
 export interface UserLocationData {
@@ -17,145 +19,98 @@ interface StatCardsProps {
   satellites: SatelliteHotspot[];
   sosCalls: TrappedSOS[];
   activeUsers: UserLocationData[];
-  /** v2.3.0: the REAL registered-team roster (was: simulated TeamStatus[]). */
   registeredTeams: RegisteredTeam[];
 }
 
-export default function StatCards({ isArabic, reports, satellites, sosCalls, activeUsers, registeredTeams }: StatCardsProps) {
-  // ARC-M30 fix: rejected reports were counted as active fires (they are
-  // declared invalid) and verified critical fires were invisible in the
-  // critical card (only "pending" was counted). Align with the SOS proximity
-  // active filter and count every ACTIVE critical fire.
-  const totalFires = reports.filter(r => r.status !== "resolved" && r.status !== "rejected").length;
-  const criticalFires = reports.filter(r => (r.status === "pending" || r.status === "verified") && r.severity === "critical").length;
-  const verifiedReports = reports.filter(r => r.status === "verified").length;
-  const totalVolunteers = activeUsers.filter(u => u.role === "volunteer").length;
-  const totalOfficials = activeUsers.filter(u => u.role === "official").length;
-  // Fix 34 (CSTAT-1): the Admins card is removed, not relabelled. Its count
-  // filtered activeUsers for "admin"/"superadmin", but no code path ever
-  // writes those roles into the /api/locations map the prop comes from (the
-  // heartbeat writer starts at "citizen" and only ever sets "official" or
-  // "volunteer" through a bound badge), so the card permanently showed 0
-  // labelled as live admin presence. Admin sessions are stateless JWTs — a
-  // real "admins online" count needs new presence infrastructure (follow-up).
-  const satelliteHotspots = satellites.length;
-  const activeSosCount = sosCalls.filter(s => s.status === "active").length;
+type Metric = {
+  label: string;
+  count: string | number;
+  detail: string;
+  tone: "danger" | "warning" | "success" | "info" | "neutral";
+  icon: typeof Radio;
+  urgent?: boolean;
+};
 
-  // v2.3.0: mission counts come from the live roster's activeMission — real
-  // server-side mission locks, not a 2-minute animation timer.
-  const pcTeams = registeredTeams.filter(t => t.type === "protection_civile" && t.active !== false);
-  const volTeams = registeredTeams.filter(t => t.type === "volunteers" && t.active !== false);
-  const pcEnRoute = pcTeams.filter(t => t.activeMission).length;
-  const volEnRoute = volTeams.filter(t => t.activeMission).length;
+export default function StatCards({ isArabic, reports, satellites, sosCalls, activeUsers, registeredTeams }: StatCardsProps) {
+  const totalFires = reports.filter((r) => r.status !== "resolved" && r.status !== "rejected").length;
+  const criticalFires = reports.filter((r) => (r.status === "pending" || r.status === "verified") && r.severity === "critical").length;
+  const verifiedReports = reports.filter((r) => r.status === "verified").length;
+  const totalVolunteers = activeUsers.filter((u) => u.role === "volunteer").length;
+  const totalOfficials = activeUsers.filter((u) => u.role === "official").length;
+  const activeSosCount = sosCalls.filter((s) => s.status === "active").length;
+  const pcTeams = registeredTeams.filter((t) => t.type === "protection_civile" && t.active !== false);
+  const volTeams = registeredTeams.filter((t) => t.type === "volunteers" && t.active !== false);
+  const pcEnRoute = pcTeams.filter((t) => t.activeMission).length;
+  const volEnRoute = volTeams.filter((t) => t.activeMission).length;
+
+  const metrics: Metric[] = [
+    {
+      label: isArabic ? "استغاثات SOS" : "SOS Actifs",
+      count: activeSosCount,
+      detail: isArabic ? "نداءات محاصرين جارية" : "Appels citoyens piégés",
+      tone: "danger",
+      icon: Radio,
+      urgent: activeSosCount > 0,
+    },
+    {
+      label: isArabic ? "حرائق نشطة" : "Feux actifs",
+      count: totalFires,
+      detail: criticalFires > 0 ? `${criticalFires} ${isArabic ? "حرجة" : "critiques"}` : "",
+      tone: "danger",
+      icon: AlertTriangle,
+    },
+    {
+      label: isArabic ? "مؤكدة" : "Vérifiés",
+      count: verifiedReports,
+      detail: reports.length > 0 ? `${((verifiedReports / reports.length) * 100).toFixed(0)}% ${isArabic ? "من المجموع" : "du total"}` : "",
+      tone: "success",
+      icon: Shield,
+    },
+    {
+      label: isArabic ? "أقمار صناعية" : "Satellites",
+      count: satellites.length,
+      detail: isArabic ? "بؤرة رصدتها ناسا" : "Hotspots NASA FIRMS",
+      tone: "warning",
+      icon: Radio,
+    },
+    {
+      label: isArabic ? "متصل الآن" : "En ligne",
+      count: activeUsers.length,
+      detail: [
+        totalVolunteers > 0 ? `${totalVolunteers} ${isArabic ? "متطوع" : "bénévoles"}` : "",
+        totalOfficials > 0 ? `${totalOfficials} ${isArabic ? "رسمي" : "officiels"}` : "",
+      ].filter(Boolean).join(" | "),
+      tone: "info",
+      icon: Users,
+    },
+    {
+      label: isArabic ? "الحماية المدنية" : "Protection Civile",
+      count: `${pcEnRoute}/${pcTeams.length}`,
+      detail: pcEnRoute > 0 ? `${pcEnRoute} ${isArabic ? "في مهمة" : "en mission"}` : isArabic ? "لا توجد مهمة نشطة" : "Aucune mission active",
+      tone: "danger",
+      icon: Truck,
+    },
+    {
+      label: isArabic ? "فرق المتطوعين" : "Équipes Volontaires",
+      count: `${volEnRoute}/${volTeams.length}`,
+      detail: volEnRoute > 0 ? `${volEnRoute} ${isArabic ? "في مهمة" : "en mission"}` : isArabic ? "لا توجد مهمة نشطة" : "Aucune mission active",
+      tone: "success",
+      icon: HeartHandshake,
+    },
+  ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
-      {/* SOS Alerts Card */}
-      <div className={`border rounded-xl p-3 transition-all duration-300 ${
-        activeSosCount > 0
-          ? "bg-red-950/40 border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.25)] animate-pulse col-span-2 md:col-span-1"
-          : "bg-zinc-900/60 border-white/5 col-span-2 md:col-span-1"
-      }`}>
-        <div className="flex items-center gap-2 text-red-500 mb-1">
-          <Radio className={`h-4 w-4 ${activeSosCount > 0 ? "text-red-500 animate-spin font-black" : "text-gray-500"}`} />
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-400">
-            {isArabic ? "استغاثات SOS" : "SOS Actifs"}
-          </span>
-        </div>
-        <p className={`text-2xl font-black ${activeSosCount > 0 ? "text-red-500 font-extrabold" : "text-slate-100"}`}>
-          {activeSosCount}
-        </p>
-        <p className="text-[10px] text-gray-500 mt-1">
-          {isArabic ? "نداءات محاصرين جارية" : "Appels citoyens piégés"}
-        </p>
-      </div>
-
-      <div className="bg-zinc-900/60 border border-white/5 rounded-xl p-3">
-        <div className="flex items-center gap-2 text-red-400 mb-1">
-          <AlertTriangle className="h-4 w-4" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-            {isArabic ? "حرائق نشطة" : "Feux actifs"}
-          </span>
-        </div>
-        <p className="text-2xl font-black text-slate-100">{totalFires}</p>
-        <p className="text-[10px] text-red-400/80 mt-1">
-          {criticalFires > 0 ? `${criticalFires} ${isArabic ? "حرجة" : "critiques"}` : ""}
-        </p>
-      </div>
-
-      <div className="bg-zinc-900/60 border border-white/5 rounded-xl p-3">
-        <div className="flex items-center gap-2 text-emerald-400 mb-1">
-          <Shield className="h-4 w-4" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-            {isArabic ? "مؤكدة" : "Vérifiés"}
-          </span>
-        </div>
-        <p className="text-2xl font-black text-slate-100">{verifiedReports}</p>
-        <p className="text-[10px] text-emerald-400/80 mt-1">
-          {reports.length > 0 ? `${((verifiedReports / reports.length) * 100).toFixed(0)}% ${isArabic ? "من المجموع" : "du total"}` : ""}
-        </p>
-      </div>
-
-      <div className="bg-zinc-900/60 border border-white/5 rounded-xl p-3">
-        <div className="flex items-center gap-2 text-amber-400 mb-1">
-          <Radio className="h-4 w-4" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-            {isArabic ? "أقمار صناعية" : "Satellites"}
-          </span>
-        </div>
-        <p className="text-2xl font-black text-slate-100">{satelliteHotspots}</p>
-        <p className="text-[10px] text-amber-400/80 mt-1">
-          {isArabic ? "بؤرة رصدتها ناسا" : "Hotspots NASA FIRMS"}
-        </p>
-      </div>
-
-      <div className="bg-zinc-900/60 border border-white/5 rounded-xl p-3">
-        <div className="flex items-center gap-2 text-sky-400 mb-1">
-          <Users className="h-4 w-4" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-            {isArabic ? "متصل الآن" : "En ligne"}
-          </span>
-        </div>
-        <p className="text-2xl font-black text-slate-100">{activeUsers.length}</p>
-        <p className="text-[10px] text-sky-400/80 mt-1">
-          {totalVolunteers > 0 ? `${totalVolunteers} ${isArabic ? "متطوع" : "bénévoles"}` : ""}
-          {totalVolunteers > 0 && totalOfficials > 0 ? " | " : ""}
-          {totalOfficials > 0 ? `${totalOfficials} ${isArabic ? "رسمي" : "officiels"}` : ""}
-        </p>
-      </div>
-
-      <div className="bg-zinc-900/60 border border-white/5 rounded-xl p-3">
-        <div className="flex items-center gap-2 text-red-500 mb-1">
-          <Truck className="h-4 w-4" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-            {isArabic ? "الحماية المدنية" : "Protection Civile"}
-          </span>
-        </div>
-        <p className="text-2xl font-black text-slate-100">
-          <span className="text-red-400">{pcEnRoute}</span>
-          <span className="text-gray-600 text-sm">/{pcTeams.length}</span>
-        </p>
-        <p className="text-[10px] text-red-400/80 mt-1">
-          {pcEnRoute > 0 ? `${pcEnRoute} ${isArabic ? "في مهمة" : "en mission"}` : isArabic ? "لا توجد مهمة نشطة" : "Aucune mission active"}
-        </p>
-      </div>
-
-      <div className="bg-zinc-900/60 border border-white/5 rounded-xl p-3">
-        <div className="flex items-center gap-2 text-emerald-400 mb-1">
-          <HeartHandshake className="h-4 w-4" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-            {isArabic ? "فرق المتطوعين" : "Équipes Volontaires"}
-          </span>
-        </div>
-        <p className="text-2xl font-black text-slate-100">
-          <span className="text-emerald-400">{volEnRoute}</span>
-          <span className="text-gray-600 text-sm">/{volTeams.length}</span>
-        </p>
-        <p className="text-[10px] text-emerald-400/80 mt-1">
-          {volEnRoute > 0 ? `${volEnRoute} ${isArabic ? "في مهمة" : "en mission"}` : isArabic ? "لا توجد مهمة نشطة" : "Aucune mission active"}
-        </p>
-      </div>
-
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7" aria-label={isArabic ? "إحصاءات القيادة" : "Statistiques de commandement"}>
+      {metrics.map(({ label, count, detail, tone, icon: Icon, urgent }) => (
+        <Card key={label} variant={urgent ? "status" : "elevated"} className="min-w-0 p-3">
+          <div className="mb-1 flex items-center gap-2">
+            <Icon className={`size-4 shrink-0 ${urgent ? "text-danger motion-safe:animate-pulse" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : tone === "info" ? "text-info" : "text-danger-text"}`} aria-hidden="true" />
+            <span className="min-w-0 text-[10px] font-extrabold uppercase tracking-wider text-muted">{label}</span>
+          </div>
+          <p className="text-2xl font-black text-foreground">{count}</p>
+          {detail && <Badge variant="coverage" tone={tone} className="mt-1 text-[10px]">{detail}</Badge>}
+        </Card>
+      ))}
     </div>
   );
 }

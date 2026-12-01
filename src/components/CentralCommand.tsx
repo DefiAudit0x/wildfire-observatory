@@ -9,9 +9,12 @@ import ActivityFeed from "./command/ActivityFeed";
 import RegisteredTeams from "./command/RegisteredTeams";
 import ActiveUsersTable from "./command/ActiveUsersTable";
 import ReportsTable from "./command/ReportsTable";
-import ConfirmDialog from "./ui/ConfirmDialog";
-import ToastStack from "./ui/ToastStack";
-import useToasts from "../hooks/useToasts";
+import { Button } from "./ui/Button";
+import { Card, CardDescription } from "./ui/Card";
+import { Badge } from "./ui/Badge";
+import { Dialog } from "./ui/Dialog";
+import { ToastStackAdapter, useToasts } from "./ui/Toast";
+import { cn } from "../lib/cn";
 import { RegisteredTeam, MapTeamMember } from "./command/registeredTeams";
 import { apiFetch, isSessionExpiry } from "../utils/adminApi";
 
@@ -411,7 +414,7 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
         <div class="text-xs font-mono p-1 text-slate-100" dir="${isArabic ? "rtl" : "ltr"}">
           <strong class="text-amber-400">⌖ ${esc(member.name)}</strong><br/>
           <span class="text-slate-300">${esc(isArabic ? team.nameAr : team.name)}</span><br/>
-          <span class="text-gray-500 text-[10px]">GPS: ${member.lat.toFixed(5)}, ${member.lng.toFixed(5)}</span>
+          <span class="text-gray-400 text-[10px]">GPS: ${member.lat.toFixed(5)}, ${member.lng.toFixed(5)}</span>
         </div>
       `,
     });
@@ -476,12 +479,12 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
   if (authChecking) {
     return (
       <div className="col-span-12 max-w-md mx-auto mt-12">
-        <div className="bg-zinc-900/70 border border-amber-500/20 rounded-2xl p-8 shadow-[0_8px_40px_rgba(0,0,0,0.6)] text-center space-y-4">
+        <Card variant="status" role="status" className="p-8 shadow-[0_8px_40px_rgba(0,0,0,0.6)] text-center space-y-4">
           <div className="mx-auto w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center">
-            <RefreshCw className="h-6 w-6 text-amber-400 animate-spin" />
+            <RefreshCw aria-hidden="true" className="h-6 w-6 text-warning animate-spin" />
           </div>
-          <p className="text-sm text-slate-300">{isArabic ? "جارٍ التحقق من الجلسة..." : "Vérification de la session..."}</p>
-        </div>
+          <CardDescription>{isArabic ? "جارٍ التحقق من الجلسة..." : "Vérification de la session..."}</CardDescription>
+        </Card>
       </div>
     );
   }
@@ -491,36 +494,38 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
   }
 
   return (
-    <div className="col-span-12 space-y-4">
+    <section className="col-span-12 min-w-0 space-y-4" aria-labelledby="central-command-title">
       {/* Header */}
-      <div className="bg-gradient-to-r from-amber-950/40 via-zinc-950 to-amber-950/40 border border-amber-500/10 rounded-2xl p-4 md:p-6 shadow-[0_4px_30px_rgba(0,0,0,0.5)]">
+      <Card variant="page" className="bg-gradient-to-r from-amber-950/40 via-zinc-950 to-amber-950/40 border-amber-500/10 md:p-6 shadow-[0_4px_30px_rgba(0,0,0,0.5)]">
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 bg-gradient-to-br from-amber-600 to-yellow-500 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(251,191,36,0.15)]">
-              <Crown className="h-6 w-6 text-white" />
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="shrink-0 h-10 w-10 bg-gradient-to-br from-amber-600 to-yellow-500 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(251,191,36,0.15)]">
+              <Crown aria-hidden="true" className="h-6 w-6 text-zinc-950" />
             </div>
-            <div>
-              <h2 className="font-extrabold text-lg text-amber-400 flex items-center gap-2">
+            <div className="min-w-0">
+              <h2 id="central-command-title" className="font-extrabold text-lg text-warning flex flex-wrap items-center gap-2">
                 {isArabic ? "القيادة المركزية" : "Commandement Central"}
-                <span className="bg-amber-500/10 text-amber-400 text-[9px] px-1.5 py-0.5 rounded-full border border-amber-500/20 font-bold">
+                <Badge variant="role" tone="warning" className="bg-amber-500/10 text-[9px] px-1.5 py-0.5 rounded-full border-amber-500/20">
                   SUPER ADMIN
-                </span>
+                </Badge>
               </h2>
-              <p className="text-[10px] text-gray-500">
+              <CardDescription className="text-[10px]">
                 {isArabic ? "رؤية شاملة — كل المستخدمين، كل البلاغات، كل البؤر" : "Vision globale — Tous les utilisateurs, tous les signalements, tous les foyers"}
-              </p>
+              </CardDescription>
             </div>
           </div>
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={refreshAll}
             disabled={loadingUsers}
-            className="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-400 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+            className="bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/20 text-warning text-xs"
           >
-            <RefreshCw className={`h-3 w-3 ${loadingUsers ? "animate-spin" : ""}`} />
+            <RefreshCw aria-hidden="true" className={cn("h-3 w-3", loadingUsers && "animate-spin")} />
             {isArabic ? "تحديث" : "Rafraîchir"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       <StatCards
         isArabic={isArabic}
@@ -592,23 +597,35 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
 
       {/* User Locations Table */}
       <ActiveUsersTable isArabic={isArabic} activeUsers={activeUsers} />
-      <ConfirmDialog
+      <Dialog
         open={confirmResolve !== null}
         title={isArabic ? "تأكيد الإثبات" : "Confirmer le sauvetage"}
-        message={confirmResolve
+        description={confirmResolve
           ? (isArabic ? `هل تم إنقاذ ${confirmResolve.name} وحل الاستغاثة؟` : `Marquer ${confirmResolve.name} comme secouru ?`)
           : ""}
-        confirmLabel={isArabic ? "تم الإنقاذ" : "Secouru"}
-        danger={false}
-        confirmDisabled={resolvingId !== null}
-        onConfirm={() => {
-          const sos = confirmResolve;
-          if (sos) handleResolveSos(sos);   // no longer clears first
-        }}
+        closeLabel={isArabic ? "إلغاء" : "Annuler"}
+        hideClose
+        dir={isArabic ? "rtl" : "ltr"}
         onCancel={() => setConfirmResolve(null)}
-        lang={lang}
-      />
-      <ToastStack toasts={toasts} />
-    </div>
+      >
+        <div className="flex flex-wrap justify-end gap-2.5">
+          <Button variant="secondary" onClick={() => setConfirmResolve(null)}>
+            {isArabic ? "إلغاء" : "Annuler"}
+          </Button>
+          <Button
+            variant="secondary"
+            className="border-emerald-500/20 bg-emerald-600/15 text-emerald-400 hover:bg-emerald-600/25"
+            disabled={resolvingId !== null}
+            onClick={() => {
+              const sos = confirmResolve;
+              if (sos) handleResolveSos(sos);
+            }}
+          >
+            {isArabic ? "تم الإنقاذ" : "Secouru"}
+          </Button>
+        </div>
+      </Dialog>
+      <ToastStackAdapter toasts={toasts} />
+    </section>
   );
 }

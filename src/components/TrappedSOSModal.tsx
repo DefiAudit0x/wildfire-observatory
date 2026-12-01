@@ -2,7 +2,11 @@ import { EMERGENCY_CONTACTS } from "../utils/emergency";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { AlertTriangle, MapPin, Mic, RadioReceiver, ShieldAlert, X, Volume2, Activity, ShieldCheck, RefreshCw } from "lucide-react";
 import { getDeviceId } from "../utils/device";
-import { useModalA11y } from "../hooks/useModalA11y";
+import { Dialog, DialogTitle } from "./ui/Dialog";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
+import { Alert } from "./ui/Alert";
+import { Card } from "./ui/Card";
 
 interface TrappedSOSModalProps {
   lang: "ar" | "fr";
@@ -65,13 +69,6 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
   // closing over stale state — and the stop must not live inside a state
   // updater (StrictMode double-invokes updaters in dev).
   const recordingTimeRef = useRef(0);
-  // W-H3: full modal a11y contract (dialog role, focus trap, Escape, focus
-  // restore). Escape is suppressed while RECORDING — a stray keystroke must
-  // never discard a trapped person's voice note — and while SENDING.
-  const overlayRef = useModalA11y<HTMLDivElement>({
-    onCancel: onClose,
-    suppressEscape: step === "recording" || isSending,
-  });
   const audioCtxRef = useRef<AudioContext | null>(null);
   const soundTestGenerationRef = useRef(0);
   // W-H1: the recording visualizer minted its OWN AudioContext per recording
@@ -662,30 +659,31 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
   };
 
   return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label={isArabic ? "نداء استغاثة طارئ" : "SOS Urgence"}
-      tabIndex={-1}
-      className="fixed inset-0 z-[2000] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 outline-none"
+    <Dialog open onCancel={onClose}
+      title={isArabic ? "نداء استغاثة طارئ (شخص محاصر)" : "SOS Urgence (Personne Piégée)"}
+      description={isArabic ? "نداء استغاثة طارئ" : "SOS Urgence"}
+      closeLabel={isArabic ? "إغلاق" : "Fermer"}
+      dir={isArabic ? "rtl" : "ltr"}
+      suppressEscape={step === "recording" || isSending}
+      customHeader hideClose preventOutsideDismiss
+      className="max-w-md max-h-[88dvh] p-0 bg-panel border border-red-500/50 shadow-[0_0_50px_rgba(220,38,38,0.2)] overscroll-contain"
     >
       {/* v1.0.4 field fix: the panel MUST scroll — the recording step alone is
           taller than a small phone viewport (mic animation + timer + warning
           block + 20-bar visualizer + send button), and with items-center +
           overflow-hidden both ends were CLIPPED, so the send button was
           unreachable (the owner could see "recording" but never send). */}
-      <div className="bg-zinc-900 border border-red-500/50 rounded-2xl w-full max-w-md shadow-[0_0_50px_rgba(220,38,38,0.2)] max-h-[88dvh] overflow-y-auto overscroll-contain">
+      <div>
         
         {/* Header */}
         <div className="bg-red-600 p-4 flex justify-between items-center text-white">
-          <h2 className="font-bold text-lg flex items-center gap-2">
+          <DialogTitle asChild><h2 className="font-bold text-lg flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 animate-pulse" />
             {isArabic ? "نداء استغاثة طارئ (شخص محاصر)" : "SOS Urgence (Personne Piégée)"}
-          </h2>
-          <button onClick={onClose} className="p-1 hover:bg-white/20 rounded-lg transition-colors">
+          </h2></DialogTitle>
+          <Button variant="ghost" iconOnly aria-label={isArabic ? "إغلاق" : "Fermer"} onClick={onClose} className="p-1 hover:bg-white/20 rounded-lg transition-colors">
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         <div className="p-6">
@@ -723,11 +721,11 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     : "Impossible d'identifier votre position. Activez le GPS pour transmettre votre localisation."}
                 </p>
               </div>
-              <input aria-label={isArabic ? "الاسم" : "Nom"} value={name} onChange={(e) => handleNameChange(e.target.value)} className="w-full bg-zinc-900 p-3 rounded-xl" />
-              <input type="tel" aria-label={isArabic ? "الهاتف" : "Téléphone"} value={phone} onChange={(e) => handlePhoneChange(e.target.value)} className="w-full bg-zinc-900 p-3 rounded-xl" />
-              <button onClick={startRecording} className="w-full py-3 rounded-xl bg-red-700 text-white font-bold">
+              <Input label={isArabic ? "الاسم" : "Nom"} wrapperClassName="w-full [&>label]:sr-only" value={name} onChange={(e) => handleNameChange(e.target.value)} className="w-full bg-zinc-900 p-3 rounded-xl" />
+              <Input type="tel" label={isArabic ? "الهاتف" : "Téléphone"} wrapperClassName="w-full [&>label]:sr-only" value={phone} onChange={(e) => handlePhoneChange(e.target.value)} className="w-full bg-zinc-900 p-3 rounded-xl" />
+              <Button onClick={startRecording} className="w-full py-3 rounded-xl bg-red-700 text-white font-bold">
                 {isArabic ? "إرسال استغاثة بدون موقع GPS" : "Envoyer un SOS sans position GPS"}
-              </button>
+              </Button>
               <div className="w-full space-y-2">
                 <p className="text-xs font-bold text-amber-200">
                   {isArabic ? "إذا كنت في خطر مباشر، اتصل الآن:" : "En danger immédiat, appelez maintenant :"}
@@ -740,12 +738,12 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     </a>
                   ))}
                 </div>
-                <button
+                <Button
                   onClick={onClose}
                   className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold transition-colors cursor-pointer"
                 >
                   {isArabic ? "إغلاق" : "Fermer"}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -765,43 +763,37 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     : "Les données disponibles ne confirment pas de feu actif à proximité et peuvent être incomplètes. Si vous êtes en danger, vous pouvez continuer l'alerte."}
                 </p>
               </div>
-              <div className="w-full space-y-3 bg-black/40 p-4 rounded-xl border border-white/5" dir={isArabic ? "rtl" : "ltr"}>
+              <Card className="w-full space-y-3 bg-black/40 p-4 rounded-xl border border-white/5" dir={isArabic ? "rtl" : "ltr"}>
                 <h4 className="text-xs font-bold text-slate-300 border-b border-white/5 pb-1.5 flex items-center gap-1.5 justify-start">
                   <span>🚨</span>
                   <span>{isArabic ? "معلومات تحديد الهوية للإنقاذ" : "Informations d'identification pour secours"}</span>
                 </h4>
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-gray-400 text-start">
-                    {isArabic ? "الاسم الكامل (اختياري)" : "Nom Complet (Optionnel)"}
-                  </label>
-                  <input
+                  <Input label={isArabic ? "الاسم الكامل (اختياري)" : "Nom Complet (Optionnel)"}
                     type="text"
                     value={name}
                     onChange={(e) => handleNameChange(e.target.value)}
                     placeholder={isArabic ? "مثال: أحمد بوعلام" : "Ex: Ahmed Boualam"}
-                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder-gray-600 focus:outline-none focus:border-red-500/50 text-start"
+                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder:text-subtle focus:outline-none focus:border-red-500/50 text-start"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-gray-400 text-start">
-                    {isArabic ? "رقم الهاتف للاتصال المباشر" : "Numéro téléphone direct"}
-                  </label>
-                  <input
+                  <Input label={isArabic ? "رقم الهاتف للاتصال المباشر" : "Numéro téléphone direct"}
                     type="tel"
                     value={phone}
                     onChange={(e) => handlePhoneChange(e.target.value)}
                     placeholder={isArabic ? "مثال: 0661234567" : "Ex: 0661234567"}
-                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder-gray-600 focus:outline-none focus:border-red-500/50 text-left font-mono"
+                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder:text-subtle focus:outline-none focus:border-red-500/50 text-left font-mono"
                   />
                 </div>
-              </div>
-              <button
+              </Card>
+              <Button
                 onClick={startRecording}
                 className="w-full py-4 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95 shadow-xl cursor-pointer"
               >
                 <Mic className="h-5 w-5" />
                 {isArabic ? "أنا في خطر — متابعة الاستغاثة" : "Je suis en danger — Continuer"}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -833,62 +825,56 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
               </div>
 
               {/* Name & Phone Info Inputs */}
-              <div className="w-full space-y-3 bg-black/40 p-4 rounded-xl border border-white/5" dir={isArabic ? "rtl" : "ltr"}>
+              <Card className="w-full space-y-3 bg-black/40 p-4 rounded-xl border border-white/5" dir={isArabic ? "rtl" : "ltr"}>
                 <h4 className="text-xs font-bold text-slate-300 border-b border-white/5 pb-1.5 flex items-center gap-1.5 justify-start">
                   <span>🚨</span>
                   <span>{isArabic ? "معلومات تحديد الهوية للإنقاذ" : "Informations d'identification pour secours"}</span>
                 </h4>
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-gray-400 text-start">
-                    {isArabic ? "الاسم الكامل (اختياري)" : "Nom Complet (Optionnel)"}
-                  </label>
-                  <input
+                  <Input label={isArabic ? "الاسم الكامل (اختياري)" : "Nom Complet (Optionnel)"}
                     type="text"
                     value={name}
                     onChange={(e) => handleNameChange(e.target.value)}
                     placeholder={isArabic ? "مثال: أحمد بوعلام" : "Ex: Ahmed Boualam"}
-                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder-gray-600 focus:outline-none focus:border-red-500/50 text-start"
+                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder:text-subtle focus:outline-none focus:border-red-500/50 text-start"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-gray-400 text-start">
-                    {isArabic ? "رقم الهاتف للاتصال المباشر" : "Numéro de téléphone direct"}
-                  </label>
-                  <input
+                  <Input label={isArabic ? "رقم الهاتف للاتصال المباشر" : "Numéro de téléphone direct"}
                     type="tel"
                     value={phone}
                     onChange={(e) => handlePhoneChange(e.target.value)}
                     placeholder={isArabic ? "مثال: 0661234567" : "Ex: 0661234567"}
-                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder-gray-600 focus:outline-none focus:border-red-500/50 text-left font-mono"
+                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder:text-subtle focus:outline-none focus:border-red-500/50 text-left font-mono"
                   />
                 </div>
-              </div>
+              </Card>
 
               {/* Siren Test Button */}
-              <button
+              <Button
                 type="button"
                 onClick={playSOSTestSound}
                 className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
                   isTestingSound
-                    ? "bg-amber-500/20 border-amber-500 text-amber-300 animate-pulse shadow-lg shadow-amber-500/20"
+                    ? "bg-amber-500/20 border-amber-500 text-amber-300 shadow-lg shadow-amber-500/20"
                     : "bg-black/50 border-white/10 hover:border-white/20 text-gray-300 hover:text-white"
                 }`}
               >
-                <Volume2 className={`h-4 w-4 ${isTestingSound ? "text-amber-400 animate-bounce" : "text-gray-400"}`} />
+                <Volume2 className={`h-4 w-4 ${isTestingSound ? "text-amber-400 animate-bounce" : "text-muted"}`} />
                 <span>
                   {isTestingSound
                     ? (isArabic ? "🔊 جاري تجربة صفارة الإنذار... (اضغط للإيقاف)" : "🔊 Sirène en cours d'essai...")
                     : (isArabic ? "🔊 اختبار وتجربة صوت صفارة الاستغاثة الميدانية" : "🔊 Tester le son de la sirène d'urgence")}
                 </span>
-              </button>
+              </Button>
 
-              <button
+              <Button
                 onClick={startRecording}
                 className="w-full py-4 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95 shadow-xl cursor-pointer"
               >
                 <Mic className="h-5 w-5" />
                 {isArabic ? "اضغط لبدء تسجيل الاستغاثة الصوتية" : "Commencer l'enregistrement vocal"}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -909,7 +895,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     {isArabic ? "انتهى التسجيل (20 ثانية) — اضغط لإرسال الصوت والموقع فوراً" : "Enregistrement terminé (20 s) — envoyez le message et la position"}
                   </p>
                 ) : (
-                  <p className="text-sm text-red-400 animate-pulse font-bold flex items-center justify-center gap-1">
+                  <p className="text-sm text-red-400 font-bold flex items-center justify-center gap-1">
                     <Activity className="h-4 w-4" />
                     {isArabic ? "تحدث الآن لتسجيل استغاثتك الصوتية المباشرة..." : "Parlez pour enregistrer votre message vocal..."}
                   </p>
@@ -941,7 +927,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                 })}
               </div>
 
-              <button
+              <Button
                 onClick={stopRecordingAndSend}
                 disabled={isSending}
                 className={`w-full py-4 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-xl shadow-red-600/30 transition-all cursor-pointer ${isSending ? "opacity-60 cursor-wait" : ""}`}
@@ -950,7 +936,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                 {isSending
                   ? (isArabic ? "جاري الإرسال..." : "Envoi en cours...")
                   : (isArabic ? "إنهاء التسجيل وإرسال الصوت والموقع فوراً 🚨" : "Arrêter et envoyer le SOS vocal 🚨")}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -959,20 +945,17 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
               <div className="h-16 w-16 bg-red-500/20 text-red-400 rounded-full flex items-center justify-center border border-red-500/50">
                 <AlertTriangle className="h-8 w-8" />
               </div>
-              <div>
-                <h3 className="text-lg font-bold text-red-400 mb-2">
-                  {isArabic ? "فشل إرسال الاستغاثة!" : "Échec de l'envoi du SOS !"}
-                </h3>
+              <Alert variant="danger" className="w-full text-red-400" title={isArabic ? "فشل إرسال الاستغاثة!" : "Échec de l'envoi du SOS !"}>
                 <p className="text-sm text-slate-300">{sendError}</p>
-              </div>
-              <button
+              </Alert>
+              <Button
                 onClick={stopRecordingAndSend}
                 disabled={isSending}
                 className="w-full py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <RefreshCw className={`h-4 w-4 ${isSending ? "animate-spin" : ""}`} />
                 {isSending ? (isArabic ? "جاري إعادة المحاولة..." : "Nouvelle tentative...") : (isArabic ? "إعادة المحاولة الآن" : "Réessayer maintenant")}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -1000,17 +983,17 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     : "Conseil : Restez près du sol, couvrez votre bouche avec un tissu humide. Gardez votre téléphone allumé."}
                 </p>
               </div>
-              <button
+              <Button
                 onClick={onClose}
                 className="w-full mt-2 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-bold transition-colors cursor-pointer"
               >
                 {isArabic ? "إغلاق" : "Fermer"}
-              </button>
+              </Button>
             </div>
           )}
 
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

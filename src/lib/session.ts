@@ -128,6 +128,16 @@ export function getStaffSessionSnapshot(): StaffSession {
   return sharedSession;
 }
 
+/** Restores a captured session-store state after an isolated story fixture. */
+export function restoreStaffSessionSnapshot(session: StaffSession, loading: boolean): void {
+  fetchGeneration += 1;
+  sharedFetch = null;
+  sharedFetchForced = false;
+  sharedSession = { ...session };
+  sharedLoading = loading;
+  notifySessionSubscribers();
+}
+
 export function isStaffSessionLoading(): boolean {
   return sharedLoading;
 }

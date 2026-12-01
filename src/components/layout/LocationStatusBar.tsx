@@ -1,5 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import { GeoPoint } from "../../hooks/useProximityAlerts";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
 
 interface LocationStatusBarProps {
   isArabic: boolean;
@@ -44,18 +46,30 @@ function LocationStatusBar({
     return () => window.clearInterval(timer);
   }, []);
 
+  const gpsStatus = isLocating
+    ? (isArabic ? "📍 جاري تحديث الموقع..." : "📍 Actualisation GPS...")
+    : userLocation
+      ? (isLocationStale
+        ? (isArabic ? "⚠️ آخر موقع معروف: " : "⚠️ Dernière position connue : ")
+        : (isArabic ? "🌐 GPS حقيقي: " : "🌐 GPS Réel : ")) + `${userLocation.lat.toFixed(3)}, ${userLocation.lng.toFixed(3)}`
+      : geoError
+        ? "⚠️ " + geoError
+        : (isArabic ? "📍 جاري تحديد الموقع..." : "📍 Localisation GPS...");
+
   return (
     <div className="bg-black/70 border-b border-white/10 text-slate-300 px-4 py-1.5 md:px-8 z-[1000]">
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 text-[10px] font-bold">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1.5 text-[10px] font-bold sm:flex-row">
         {/* GPS status indicator: clicking re-requests a FRESH location fix
             (getCurrentPosition with maximumAge 0) — it does not navigate.
             A failed fix surfaces the ACTIONABLE reason (permission blocked,
             no signal, timeout) instead of a forever-spinning "locating…". */}
         <div className="flex items-center gap-2 flex-wrap">
-          <button
+          <Button
             onClick={onRequestLocation}
             disabled={isLocating}
-            className={`px-2.5 py-1 rounded border transition-all cursor-pointer max-w-[340px] truncate ${
+            size="sm"
+            variant="secondary"
+            className={`min-h-0 max-w-[340px] truncate rounded px-2.5 py-1 text-[10px] transition-all ${
               userLocation && !isLocationStale
                 ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
                 : geoError
@@ -63,33 +77,27 @@ function LocationStatusBar({
                   : "bg-amber-500/20 text-amber-400 border-amber-500/30"
             } ${isLocating ? "opacity-70 cursor-wait" : ""}`}
             title={geoError || (isArabic ? "حالة تحديد الموقع — اضغط لإعادة تحديد الموقع الآن" : "État de la localisation — cliquer pour réacquérir la position")}
-            aria-label={isArabic ? "إعادة تحديد الموقع الحالي" : "Réacquérir la position actuelle"}
+            aria-label={`${isArabic ? "إعادة تحديد الموقع الحالي" : "Réacquérir la position actuelle"} — ${gpsStatus}`}
           >
-            {isLocating
-              ? (isArabic ? "📍 جاري تحديث الموقع..." : "📍 Actualisation GPS...")
-              : userLocation
-                ? (isLocationStale
-                  ? (isArabic ? "⚠️ آخر موقع معروف: " : "⚠️ Dernière position connue : ")
-                  : (isArabic ? "🌐 GPS حقيقي: " : "🌐 GPS Réel : ")) + `${userLocation.lat.toFixed(3)}, ${userLocation.lng.toFixed(3)}`
-                : geoError
-                  ? "⚠️ " + geoError
-                  : (isArabic ? "📍 جاري تحديد الموقع..." : "📍 Localisation GPS...")}
-          </button>
+            {gpsStatus}
+          </Button>
           {(userLocation && lastFixAt) && (
-            <span className={isLocationStale ? "text-amber-300" : "text-slate-500"}>
+            <Badge variant="status" tone={isLocationStale ? "warning" : "neutral"} className={`border-0 bg-transparent p-0 text-[10px] ${isLocationStale ? "text-amber-300" : "text-subtle"}`}>
               {isLocationStale
                 ? (isArabic ? "إشارة GPS مفقودة" : "Signal GPS perdu")
                 : `${isArabic ? "تحديث" : "Fix"} ${Math.max(0, Math.round((now - lastFixAt) / 1000))}s${lastFixAccuracy !== null ? ` · ±${Math.round(lastFixAccuracy)}m` : ""}`}
-            </span>
+            </Badge>
           )}
 
           {/* Location-sharing consent (PII audit): the heartbeat NEVER runs
               without explicit opt-in; this toggle — always visible, so it can
               be revoked at any moment, not just while alerts are showing —
               is the visible control. */}
-          <button
+          <Button
             onClick={() => onToggleLocationConsent(!locationSharingConsent)}
-            className={`px-2.5 py-1 rounded border transition-all cursor-pointer ${
+            size="sm"
+            variant="secondary"
+            className={`min-h-0 rounded px-2.5 py-1 text-[10px] transition-all ${
               locationSharingConsent
                 ? "bg-sky-500/20 text-sky-300 border-sky-500/30"
                 : "bg-black/55 text-slate-300 border-white/10"
@@ -104,7 +112,7 @@ function LocationStatusBar({
             {locationSharingConsent
               ? (isArabic ? "📡 مشاركة الموقع: مفعّلة" : "📡 Partage de position : activé")
               : (isArabic ? "📡 مشاركة الموقع: مُعطّلة" : "📡 Partage de position : désactivé")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -1,8 +1,11 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useId } from "react";
 import { Compass, Wind, AlertTriangle, ShieldCheck, HelpCircle } from "lucide-react";
 import { Report, SatelliteHotspot } from "../types";
 import { haversineKm } from "../utils/geo";
 import { isFreshThreatTimestamp } from "../utils/threats";
+import { Card } from "./ui/Card";
+import { Badge } from "./ui/Badge";
+import { Button } from "./ui/Button";
 
 interface EvacuationRadarProps {
   reports: Report[];
@@ -29,6 +32,9 @@ interface EvacuationRadarProps {
  */
 export default function EvacuationRadar({ reports, satellites = [], userLocation, lang }: EvacuationRadarProps) {
   const isArabic = lang === "ar";
+  const radarId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const [selectedBlipKey, setSelectedBlipKey] = useState<string | null>(null);
+  const [hoveredBlipKey, setHoveredBlipKey] = useState<string | null>(null);
   // Fix 25 (RAD-1): a wind reading is live for exactly one refresh cycle.
   // The state carries its observation time; every consumer below keys off
   // `windFresh`, never off the mere presence of a reading.
@@ -191,7 +197,15 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
     bearing: number;
     label: string;
     detail: string;
+    opacity: number;
   }
+
+  const threatOpacity = (timestamp: string) => {
+    const timestampMs = Date.parse(timestamp);
+    if (!Number.isFinite(timestampMs)) return 1;
+    const ageMs = Math.max(0, nowMs - timestampMs);
+    return Math.max(0.28, 1 - (ageMs / (30 * 60 * 1000)) * 0.72);
+  };
 
   const blips = useMemo<Blip[]>(() => {
     if (!userLocation) return [];
@@ -211,6 +225,7 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
           bearing: getBearing(userLocation.lat, userLocation.lng, r.lat, r.lng),
           label: r.locationName || (isArabic ? "بلاغ" : "signalement"),
           detail: `${dist.toFixed(1)} km`,
+          opacity: threatOpacity(r.timestamp),
         };
       });
     const satelliteBlips: Blip[] = satellites
@@ -228,6 +243,7 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
           bearing: getBearing(userLocation.lat, userLocation.lng, s.lat, s.lng),
           label: `${isArabic ? "نقطة ساخنة" : "Point chaud"} (${s.satellite})`,
           detail: `${dist.toFixed(1)} km • ${s.confidence}%`,
+          opacity: threatOpacity(s.scanTime),
         };
       });
     return [...reportBlips, ...satelliteBlips]
@@ -235,6 +251,11 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
       .sort((a, b) => a.distance - b.distance);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reports, satellites, userLocation, nowMs, isArabic]);
+
+  useEffect(() => {
+    if (selectedBlipKey && !blips.some((blip) => blip.key === selectedBlipKey)) setSelectedBlipKey(null);
+    if (hoveredBlipKey && !blips.some((blip) => blip.key === hoveredBlipKey)) setHoveredBlipKey(null);
+  }, [blips, hoveredBlipKey, selectedBlipKey]);
 
   const closestFire = blips[0];
   const oppositeFireHeading = closestFire ? (closestFire.bearing + 180) % 360 : null;
@@ -247,6 +268,8 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
   // Date.now() — the memo and the badge then agree on the same clock.
   const windFresh = wind !== null && nowMs - wind.fetchedAtMs <= WIND_MAX_AGE_MS;
   const driftHeading = wind !== null && windFresh ? (wind.direction + 180) % 360 : null;
+  const sweepActive = userLocation !== null && windFresh;
+  const focusedBlip = blips.find((blip) => blip.key === (hoveredBlipKey ?? selectedBlipKey)) ?? null;
 
   // Spread sector path: a ±22° cone from the center toward driftHeading.
   const spreadSectorPath = (() => {
@@ -274,15 +297,15 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
     : [{ l: "N", b: 0 }, { l: "E", b: 90 }, { l: "S", b: 180 }, { l: "O", b: 270 }];
 
   return (
-    <div className="bg-zinc-900/60 border border-red-500/10 rounded-xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)] font-mono text-slate-200">
+    <Card variant="page" className="bg-zinc-900/60 border-red-500/10 p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)] font-mono text-slate-200" dir={isArabic ? "rtl" : "ltr"}>
       <style>{sweepKeyframes}</style>
       <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-white/5 pb-4 mb-4 gap-3">
         <div className="flex items-center gap-2">
           <Compass className="h-5 w-5 text-red-500 animate-spin" style={{ animationDuration: "12s" }} />
           <div>
-            <h3 className="font-bold text-base text-slate-100">
+            <h2 className="font-bold text-base text-slate-100">
               {isArabic ? "رادار التوجيه الذكي ومكافحة الانتشار" : "Radar d'Évacuation Tactique & Propagation"}
-            </h3>
+            </h2>
             <p className="text-[10px] text-slate-400 mt-0.5">
               {isArabic
                 ? "بلاغات موثقة + نقاط الأقمار الصناعية + الرياح الحية في نطاق 30 كم"
@@ -299,13 +322,13 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
               {wind && windFresh ? `${wind.speed} km/h • ${getDirectionName(wind.direction)} (${wind.temperature}°C)` : (isArabic ? "البيانات غير متاحة" : "Données indisponibles")}
             </p>
           </div>
-          <span className={`text-[8px] border border-white/10 rounded px-1 py-0.5 ${windFresh ? "text-emerald-400" : "text-slate-500"}`}
+          <Badge tone={windFresh ? "success" : "neutral"} className="text-[8px] px-1 py-0.5"
             title={windFresh
               ? (isArabic ? "بيانات جوية حية من Open-Meteo" : "Données météo live Open-Meteo")
               : (isArabic ? "بيانات الرياح الحية غير متاحة؛ لا يتم حساب اتجاه الانتشار" : "Données de vent live indisponibles; aucune propagation n'est calculée")}
           >
             {windFresh ? (isArabic ? "مباشر" : "Live") : (isArabic ? "غير متاح" : "Indisponible")}
-          </span>
+          </Badge>
         </div>
       </div>
 
@@ -313,20 +336,24 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
 
         {/* SVG TACTICAL RADAR */}
         <div className="md:col-span-5 flex flex-col items-center justify-center bg-black/40 border border-white/5 p-3 rounded-xl relative overflow-hidden">
-          <svg viewBox="0 0 400 400" className="w-full max-w-[340px]" role="img" aria-label={isArabic ? "رادار تكتيكي" : "Radar tactique"}>
+          <svg viewBox="0 0 400 400" className="w-full max-w-[340px]" role="img" aria-label={isArabic ? "رادار تكتيكي" : "Radar tactique"} aria-describedby={`${radarId}-description`}>
             <defs>
-              <radialGradient id="sweepGrad" cx="50%" cy="50%" r="50%">
+              <radialGradient id={`${radarId}-sweepGrad`} cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor="rgb(239,68,68)" stopOpacity="0.30" />
                 <stop offset="100%" stopColor="rgb(239,68,68)" stopOpacity="0.02" />
               </radialGradient>
-              <linearGradient id="spreadGrad" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={`${radarId}-spreadGrad`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="rgb(249,115,22)" stopOpacity="0.28" />
                 <stop offset="100%" stopColor="rgb(249,115,22)" stopOpacity="0.04" />
               </linearGradient>
-              <radialGradient id="coreGrad">
+              <radialGradient id={`${radarId}-coreGrad`}>
                 <stop offset="0%" stopColor="rgb(56,189,248)" stopOpacity="0.9" />
                 <stop offset="100%" stopColor="rgb(56,189,248)" stopOpacity="0" />
               </radialGradient>
+              <filter id={`${radarId}-glow`} x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
             </defs>
 
             {/* dark dial */}
@@ -336,7 +363,8 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
             {ringKm.map((km) => (
               <g key={km}>
                 <circle cx={CX} cy={CY} r={kmToPx(km)} fill="none" stroke="rgb(239,68,68)" strokeOpacity="0.16" strokeDasharray={km === 30 ? "none" : "3 5"} />
-                <text x={CX + 4} y={CY - kmToPx(km) + 11} fill="rgb(148,163,184)" fontSize="9" opacity="0.75">{km}km</text>
+                <rect x={CX + 1} y={CY - kmToPx(km) + 1} width="35" height="13" rx="3" fill="rgb(9,9,11)" fillOpacity="0.82" />
+                <text x={CX + 5} y={CY - kmToPx(km) + 11} fill="rgb(203,213,225)" fontSize="9" opacity="0.9" direction="ltr" unicodeBidi="plaintext">{km}km</text>
               </g>
             ))}
 
@@ -344,7 +372,7 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
             <line x1={CX - R_PX} y1={CY} x2={CX + R_PX} y2={CY} stroke="rgb(239,68,68)" strokeOpacity="0.12" />
             <line x1={CX} y1={CY - R_PX} x2={CX} y2={CY + R_PX} stroke="rgb(239,68,68)" strokeOpacity="0.12" />
             {/* 45° ticks */}
-            {[45, 135, 225, 315].map((b) => {
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((b) => {
               const [x1, y1] = polar(b, R_PX - 6);
               const [x2, y2] = polar(b, R_PX + 2);
               return <line key={b} x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgb(148,163,184)" strokeOpacity="0.35" strokeWidth="1.5" />;
@@ -359,15 +387,22 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
 
             {/* spread sector (wind reference, NOT a fire model) */}
             {spreadSectorPath && (
-              <path d={spreadSectorPath} fill="url(#spreadGrad)" stroke="rgb(249,115,22)" strokeOpacity="0.35" strokeDasharray="4 4" />
+              <path d={spreadSectorPath} fill={`url(#${radarId}-spreadGrad)`} stroke="rgb(249,115,22)" strokeOpacity="0.35" strokeDasharray="4 4" />
             )}
 
-            {/* rotating sweep */}
-            <g style={{ transformOrigin: `${CX}px ${CY}px`, animation: "radar-sweep-svg 9s linear infinite" }}>
-              <path
-                d={`M ${CX} ${CY} L ${CX} ${CY - R_PX} A ${R_PX} ${R_PX} 0 0 1 ${polar(52, R_PX)[0]} ${polar(52, R_PX)[1]} Z`}
-                fill="url(#sweepGrad)"
-              />
+            {/* phosphor sweep with a fading trail; it pauses when the live
+                wind/location reference is unavailable instead of implying a
+                live scan. */}
+            <g style={{ transformOrigin: `${CX}px ${CY}px`, animation: sweepActive ? "radar-sweep-svg 9s linear infinite" : "none" }} opacity={sweepActive ? 1 : 0.42}>
+              {[-18, -12, -6, 0].map((offset, index) => (
+                <path
+                  key={offset}
+                  d={`M ${CX} ${CY} L ${CX} ${CY - R_PX} A ${R_PX} ${R_PX} 0 0 1 ${polar(52, R_PX)[0]} ${polar(52, R_PX)[1]} Z`}
+                  transform={`rotate(${offset} ${CX} ${CY})`}
+                  fill={`url(#${radarId}-sweepGrad)`}
+                  opacity={(index + 1) / 10}
+                />
+              ))}
               <line x1={CX} y1={CY} x2={polar(0, R_PX)[0]} y2={polar(0, R_PX)[1]} stroke="rgb(239,68,68)" strokeOpacity="0.5" strokeWidth="1.2" />
             </g>
 
@@ -384,31 +419,31 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
               const [x, y] = polar(b.bearing, kmToPx(b.distance));
               if (b.kind === "satellite") {
                 return (
-                  <g key={b.key}>
+                  <g key={b.key} opacity={b.opacity} onMouseEnter={() => setHoveredBlipKey(b.key)} onMouseLeave={() => setHoveredBlipKey(null)} onClick={() => setSelectedBlipKey(b.key)} style={{ cursor: "pointer" }}>
                     <title>{`${b.label} — ${b.detail}`}</title>
-                    <rect x={x - 4} y={y - 4} width="8" height="8" fill="rgb(251,146,60)" stroke="rgb(255,237,213)" strokeWidth="1" transform={`rotate(45 ${x} ${y})`} />
+                    <rect x={x - 4} y={y - 4} width="8" height="8" fill="rgb(251,146,60)" stroke={selectedBlipKey === b.key ? "white" : "rgb(255,237,213)"} strokeWidth={selectedBlipKey === b.key ? 2 : 1} transform={`rotate(45 ${x} ${y})`} />
                   </g>
                 );
               }
               if (b.kind === "pending") {
                 return (
-                  <g key={b.key}>
+                  <g key={b.key} opacity={b.opacity} onMouseEnter={() => setHoveredBlipKey(b.key)} onMouseLeave={() => setHoveredBlipKey(null)} onClick={() => setSelectedBlipKey(b.key)} style={{ cursor: "pointer" }}>
                     <title>{`${b.label} — ${b.detail}`}</title>
-                    <circle cx={x} cy={y} r="4.5" fill="none" stroke="rgb(251,191,36)" strokeWidth="2" />
+                    <circle cx={x} cy={y} r="4.5" fill="none" stroke={selectedBlipKey === b.key ? "white" : "rgb(251,191,36)"} strokeWidth={selectedBlipKey === b.key ? 3 : 2} />
                   </g>
                 );
               }
               return (
-                <g key={b.key}>
+                <g key={b.key} opacity={b.opacity} onMouseEnter={() => setHoveredBlipKey(b.key)} onMouseLeave={() => setHoveredBlipKey(null)} onClick={() => setSelectedBlipKey(b.key)} style={{ cursor: "pointer" }}>
                   <title>{`${b.label} — ${b.detail}`}</title>
-                  <circle cx={x} cy={y} r="5" fill="rgb(239,68,68)" stroke="rgb(254,226,226)" strokeWidth="1.5" />
+                  <circle cx={x} cy={y} r="5" fill="rgb(239,68,68)" stroke={selectedBlipKey === b.key ? "white" : "rgb(254,226,226)"} strokeWidth={selectedBlipKey === b.key ? 2.5 : 1.5} filter={selectedBlipKey === b.key ? `url(#${radarId}-glow)` : undefined} />
                   <circle cx={x} cy={y} r="5" fill="none" stroke="rgb(239,68,68)" strokeWidth="2" style={{ animation: "radar-blip-ping 2.2s ease-out infinite" }} />
                 </g>
               );
             })}
 
             {/* observer core */}
-            <circle cx={CX} cy={CY} r="26" fill="url(#coreGrad)" />
+            <circle cx={CX} cy={CY} r="26" fill={`url(#${radarId}-coreGrad)`} />
             <circle cx={CX} cy={CY} r="5" fill="rgb(14,165,233)" stroke="white" strokeWidth="2" />
 
             {/* opposite-bearing hint marker */}
@@ -424,6 +459,36 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
             })()}
           </svg>
 
+          <p id={`${radarId}-description`} className="sr-only">
+            {isArabic ? "النطاقات بالأميال الكيلومترية، والأهداف قابلة للتحديد من قائمة معلومات الهدف أسفل الرادار." : "Les anneaux sont gradués en kilomètres; les cibles sont sélectionnables depuis la liste d'informations sous le radar."}
+          </p>
+
+          {focusedBlip ? (
+            <div role="status" aria-live="polite" className="mt-2 w-full max-w-[340px] rounded-lg border border-sky-500/30 bg-sky-950/40 p-2 text-[10px] text-sky-100">
+              <p className="font-bold text-sky-300">{isArabic ? "معلومات الهدف المحدد" : "Informations de la cible"}</p>
+              <p>{focusedBlip.label} • {focusedBlip.distance.toFixed(1)} km • {focusedBlip.bearing.toFixed(0)}° ({getDirectionName(focusedBlip.bearing)})</p>
+            </div>
+          ) : blips.length > 0 ? (
+            <p className="mt-2 w-full max-w-[340px] text-[9px] text-slate-400">{isArabic ? "اختر هدفًا لعرض المسافة والسمت." : "Sélectionnez une cible pour afficher la distance et le relèvement."}</p>
+          ) : null}
+
+          {blips.length > 0 && (
+            <div className="mt-2 grid w-full max-w-[340px] gap-1" aria-label={isArabic ? "أهداف الرادار" : "Cibles du radar"}>
+              {blips.map((blip) => (
+                <Button
+                  key={`target-${blip.key}`}
+                  variant={selectedBlipKey === blip.key ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setSelectedBlipKey(blip.key)}
+                  className="justify-start border-white/10 px-2 py-1 text-left text-[9px]"
+                  aria-pressed={selectedBlipKey === blip.key}
+                >
+                  <span className="truncate">{blip.label}</span><span className="ms-auto shrink-0">{blip.detail} • {blip.bearing.toFixed(0)}°</span>
+                </Button>
+              ))}
+            </div>
+          )}
+
           {/* legend */}
           <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[9px] text-slate-400 w-full max-w-[340px] px-1">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-500 inline-block"></span>{isArabic ? "بلاغ مؤكد" : "Signalement vérifié"}</span>
@@ -431,10 +496,13 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 bg-orange-400 inline-block rotate-45"></span>{isArabic ? "نقطة ساخنة (قمر صناعي)" : "Point chaud satellite"}</span>
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-sky-500 inline-block"></span>{isArabic ? "موقعك" : "Votre position"}</span>
           </div>
-          <div className="mt-1 flex justify-between w-full text-[9px] text-slate-500 font-semibold uppercase">
+          <div className="mt-1 flex justify-between w-full text-[9px] text-slate-400 font-semibold uppercase">
             <span>{isArabic ? "النطاق 30 كم" : "Range: 30 km"}</span>
             <span>{blips.length} {isArabic ? "هدف" : "cibles"}</span>
           </div>
+          {!sweepActive && userLocation && (
+            <p role="status" className="mt-1 text-[9px] text-amber-400">{isArabic ? "المسح متوقف: البيانات الحية غير متاحة." : "Balayage en pause : données live indisponibles."}</p>
+          )}
         </div>
 
         {/* TELEMETRY DATA PANEL */}
@@ -477,8 +545,10 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
                   </span>
                 </div>
 
+                {/* No animate-pulse on this text badge: mid-pulse the compass
+                    letter drops below AA contrast (axe caught 3.43:1). */}
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center font-black animate-pulse">
+                  <div className="h-10 w-10 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center font-black">
                     {getBearingDirection(oppositeFireHeading ?? 0)}
                   </div>
                   <div className="flex-1 text-[11px] text-slate-300 leading-normal">
@@ -531,6 +601,6 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
         </div>
 
       </div>
-    </div>
+    </Card>
   );
 }

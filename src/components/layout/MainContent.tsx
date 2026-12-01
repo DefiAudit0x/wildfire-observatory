@@ -13,6 +13,9 @@ import SafeEvacuation from "../SafeEvacuation";
 import HomeHub from "../HomeHub";
 import EmergencyContactsCard from "./EmergencyContactsCard";
 import { DatasetHealth, SyncState } from "../../utils/datasetHealth";
+import { Card } from "../ui/Card";
+import { Button } from "../ui/Button";
+import { Badge } from "../ui/Badge";
 
 const CentralCommand = lazy(() => import("../CentralCommand"));
 const InteractiveMap = lazy(() => import("../InteractiveMap"));
@@ -28,7 +31,7 @@ const PanelFallback = ({
   labelAr?: string;
   labelFr?: string;
 }) => (
-  <div role="status" aria-live="polite" className="col-span-12 py-24 flex items-center justify-center text-sm text-gray-500 font-bold animate-pulse">
+  <div role="status" aria-live="polite" className="col-span-12 flex items-center justify-center py-24 text-sm font-bold text-subtle">
     ⏳ {isArabic ? `جارٍ تحميل ${labelAr}...` : `Chargement de ${labelFr}...`}
   </div>
 );
@@ -87,15 +90,19 @@ export default function MainContent({
   onClearMapPin,
 }: MainContentProps) {
   return (
-    <main className="flex-1 px-4 py-5 md:px-8 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-start gap-6 bg-page px-4 py-5 text-foreground md:px-8 lg:grid-cols-12">
       {satellitesPartial && (
-        <div role="status" className="col-span-12 rounded-lg border border-amber-500/30 px-3 py-2 text-sm text-amber-300">
+        <Card
+          role="status"
+          variant="status"
+          className="col-span-full rounded-control border-amber-500/30 bg-amber-950/20 px-3 py-2 text-sm text-amber-300"
+        >
           {isArabic ? "بيانات الأقمار جزئية حالياً — تُعرض رصدات المصدر المتاح فقط." : "Données satellites partielles — seules les détections de la source disponible sont affichées."}
-        </div>
+        </Card>
       )}
       {/* Simple Emergency-First Home Screen */}
       {activeTab === "home" && (
-        <div className="col-span-12 animate-fadeIn">
+        <div id="panel-home" role="tabpanel" aria-labelledby="tab-trigger-home" className="col-span-12 animate-fadeIn">
           <HomeHub
             onNavigate={onNavigate}
             onTriggerSOS={onTriggerSOS}
@@ -113,7 +120,7 @@ export default function MainContent({
 
       {/* Safe Evacuation Radar View */}
       {activeTab === "radar" && (
-        <div className="col-span-12">
+        <div id="panel-radar" role="tabpanel" aria-labelledby="tab-trigger-radar" className="col-span-12">
           <EvacuationRadar reports={reports} satellites={satellites} userLocation={userLocation} lang={lang} />
         </div>
       )}
@@ -121,7 +128,7 @@ export default function MainContent({
       {/* Admin Moderation Panel View */}
       {/* AdminPanel owns its login/session gate; keep this route reachable for unauthenticated login. */}
       {activeTab === "admin" && (
-        <div className="col-span-12">
+        <div id="panel-admin" role="tabpanel" aria-labelledby="tab-trigger-admin" className="col-span-12">
           <Suspense fallback={<PanelFallback isArabic={isArabic} labelAr="لوحة المشرف" labelFr="espace admin" />}>
             <AdminPanel reports={reports} onRefresh={onRefresh} lang={lang} />
           </Suspense>
@@ -130,26 +137,28 @@ export default function MainContent({
 
       {/* Volunteer Registration full page */}
       {activeTab === "volunteer" && (
-        <div className="col-span-12 max-w-2xl mx-auto">
+        <div id="panel-volunteer" role="tabpanel" aria-labelledby="tab-trigger-volunteer" className="col-span-12 max-w-2xl mx-auto">
           <VolunteerRegistration lang={lang} />
         </div>
       )}
 
       {/* Team member panel (Phase 2): join by code, GPS heartbeat, mission state */}
-      <div hidden={activeTab !== "team"} className="col-span-12 animate-fadeIn">
+      <div id="panel-team" role="tabpanel" aria-labelledby="tab-trigger-team" hidden={activeTab !== "team"} className="col-span-12 animate-fadeIn">
           <TeamPanel lang={lang} />
       </div>
 
       {/* Central Command - full-screen command dashboard */}
       {activeTab === "command" && privilegedTabVisible && (
-        <Suspense fallback={<PanelFallback isArabic={isArabic} labelAr="غرفة القيادة" labelFr="commandement central" />}>
-          <CentralCommand reports={reports} satellites={satellites} sosCalls={sosCalls} userLocation={userLocation} lang={lang} onRefresh={onRefresh} />
-        </Suspense>
+        <div id="panel-command" role="tabpanel" aria-labelledby="tab-trigger-command" className="col-span-full">
+          <Suspense fallback={<PanelFallback isArabic={isArabic} labelAr="غرفة القيادة" labelFr="commandement central" />}>
+            <CentralCommand reports={reports} satellites={satellites} sosCalls={sosCalls} userLocation={userLocation} lang={lang} onRefresh={onRefresh} />
+          </Suspense>
+        </div>
       )}
 
       {/* Staff duty roster */}
       {activeTab === "roster" && rosterVisible && (
-        <div className="col-span-12 animate-fadeIn">
+        <div id="panel-roster" role="tabpanel" aria-labelledby="tab-trigger-roster" className="col-span-12 animate-fadeIn">
           <Suspense fallback={<PanelFallback isArabic={isArabic} labelAr="جدول المناوبة" labelFr="tableau de garde" />}>
             <RosterBoard lang={lang} />
           </Suspense>
@@ -158,14 +167,14 @@ export default function MainContent({
 
       {/* Safe Evacuation View */}
       {activeTab === "evac" && (
-        <div className="col-span-12 animate-fadeIn">
+        <div id="panel-evac" role="tabpanel" aria-labelledby="tab-trigger-evac" className="col-span-12 animate-fadeIn">
           <SafeEvacuation lang={lang} userLocation={userLocation} reports={reports} satellites={satellites} />
         </div>
       )}
 
       {/* Report is a focused full-width workflow, not a sidebar widget. */}
       {activeTab === "report" && (
-        <div className="col-span-12 max-w-3xl mx-auto w-full animate-fadeIn">
+        <div id="panel-report" role="tabpanel" aria-labelledby="tab-trigger-report" className="col-span-12 max-w-3xl mx-auto w-full animate-fadeIn">
           <ReportForm
             mapClickedCoords={mapClickedCoords}
             onSubmit={onCreateReport}
@@ -180,10 +189,10 @@ export default function MainContent({
 
       {/* Normal layout columns */}
       {activeTab !== "radar" && activeTab !== "admin" && activeTab !== "volunteer" && activeTab !== "command" && activeTab !== "evac" && activeTab !== "home" && activeTab !== "roster" && activeTab !== "report" && activeTab !== "team" && (
-        <>
+        <div id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-trigger-${activeTab}`} className="col-span-full grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Live statistics summary cards */}
           {activeTab === "map" && (
-            <div className="col-span-12">
+            <div className="col-span-full">
               <StatisticsPanel reports={reports} satellites={satellites} wilayas={wilayas} lang={lang} />
             </div>
           )}
@@ -203,12 +212,14 @@ export default function MainContent({
                     </span>
                   </h2>
                   {mapClickedCoords && (
-                    <button
+                    <Button
                       onClick={onClearMapPin}
-                      className="text-xs text-red-400 hover:text-red-300 font-bold"
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-0 px-2 py-1 text-xs font-bold text-danger-text hover:text-red-300"
                     >
                       {isArabic ? "إلغاء التثبيت" : "Réinitialiser l'épingle"}
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -228,11 +239,15 @@ export default function MainContent({
 
             {/* Active Community Reports Feed */}
             {activeTab === "map" && (
-              <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
+              <Card variant="elevated" className="rounded-card border-white/5 bg-zinc-900/50 p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
                 {(reportsHealth.lastSuccess && (!reportsHealth.lastAttemptOk || syncState === "stale" || syncState === "offline")) && (
-                  <div role="status" className="mb-3 rounded-lg border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-[10px] font-bold text-amber-300">
+                  <Card
+                    role="status"
+                    variant="status"
+                    className="mb-3 rounded-control border-amber-500/30 bg-amber-950/20 px-3 py-2 text-[10px] font-bold text-amber-300"
+                  >
                     {isArabic ? "آخر بيانات البلاغات المتاحة قد تكون قديمة — تحقق من وقت آخر مزامنة." : "Les derniers signalements disponibles peuvent être anciens — vérifiez la dernière synchronisation."}
-                  </div>
+                  </Card>
                 )}
                 <h3 className="font-bold text-base text-slate-100 mb-3 flex items-center gap-2">
                   <MessageSquare className="h-4 w-4 text-orange-500" />
@@ -241,16 +256,18 @@ export default function MainContent({
 
                 <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
                   {reports.length === 0 ? (
-                    <div className="text-center py-8 text-xs text-gray-500">
+                    <div className="text-center py-8 text-xs text-gray-400">
                       {isArabic ? "لا توجد بلاغات مرسلة حالياً في السجل." : "Aucun signalement dans le flux."}
                     </div>
                   ) : (
                     reports.map((rep) => (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         key={rep.id}
                         onClick={() => onSelectReport(rep.id)}
-                        className={`w-full text-start bg-black/40 hover:bg-black/60 p-3.5 rounded-lg border transition-all cursor-pointer flex flex-col md:flex-row gap-3 items-start md:items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 ${
+                        aria-pressed={selectedReportId === rep.id}
+                        className={`w-full min-h-0 text-start bg-black/40 hover:bg-black/60 p-3.5 rounded-lg border transition-all cursor-pointer flex flex-col md:flex-row gap-3 items-start md:items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 ${
                           selectedReportId === rep.id ? "border-red-600 bg-red-950/10 shadow-[0_0_15px_rgba(220,38,38,0.15)]" : "border-white/5"
                         }`}
                       >
@@ -258,22 +275,22 @@ export default function MainContent({
                           {rep.hasImage && rep.id === selectedReportId ? (
                             <img loading="lazy" src={`/api/reports/${encodeURIComponent(rep.id)}/image`} className="w-16 h-12 object-cover rounded border border-white/5 mt-1" alt={isArabic ? `صورة بلاغ: ${rep.locationName}` : `Photo du signalement : ${rep.locationName}`} referrerPolicy="no-referrer" />
                           ) : (
-                            <div className="w-16 h-12 bg-black/40 rounded border border-white/5 flex items-center justify-center text-xs text-slate-500">
+                            <div className="w-16 h-12 bg-black/40 rounded border border-white/5 flex items-center justify-center text-xs text-slate-400">
                               🔥
                             </div>
                           )}
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="font-bold text-xs text-slate-200">{rep.locationName}</h4>
+                              <p className="font-bold text-xs text-slate-200">{rep.locationName}</p>
                               {rep.status === "verified" && rep.reporterType === "official" && (
-                                <span className="bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[9px] px-1.5 py-0.5 rounded font-black">
+                                <Badge variant="role" tone="warning" className="bg-amber-500/10 border-amber-500/30 text-amber-400 text-[9px] px-1.5 py-0.5 rounded font-black">
                                   🛡️ {isArabic ? "جهة رسمية" : "Officiel"}
-                                </span>
+                                </Badge>
                               )}
                               {rep.status === "verified" && rep.reporterType === "volunteer" && (
-                                <span className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded font-bold">
+                                <Badge variant="role" tone="success" className="bg-emerald-500/10 border-emerald-500/30 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded font-bold">
                                   💚 {isArabic ? "متطوع" : "Bénévole"}
-                                </span>
+                                </Badge>
                               )}
                             </div>
                             <p className="text-[10px] text-gray-400 mt-0.5">{rep.wilaya} | {new Date(rep.timestamp).toLocaleTimeString(isArabic ? "ar-DZ" : "fr-DZ")}</p>
@@ -283,24 +300,24 @@ export default function MainContent({
 
                         <div className="flex flex-wrap items-center gap-2 self-end md:self-auto mt-2 md:mt-0">
                           {rep.clusterSize && rep.clusterSize > 1 && (
-                            <span className="bg-orange-500/10 text-orange-400 border border-orange-500/20 text-[9px] px-2 py-0.5 rounded-full font-bold">
+                            <Badge variant="coverage" tone="warning" className="bg-orange-500/10 text-orange-400 border-orange-500/20 text-[9px] px-2 py-0.5 rounded-full font-bold">
                               📍 {isArabic ? `بؤرة مشتركة (${rep.clusterSize})` : `Cluster (${rep.clusterSize})`}
-                            </span>
+                            </Badge>
                           )}
                           {rep.aiVerification && (
-                            <span className="bg-emerald-950 text-emerald-400 border border-emerald-500/20 text-[9px] px-2 py-0.5 rounded-full font-bold">
+                            <Badge variant="status" tone="success" className="bg-emerald-950 text-emerald-400 border border-emerald-500/20 text-[9px] px-2 py-0.5 rounded-full font-bold">
                               🤖 {isArabic ? "فحص ذكاء اصطناعي" : "Analyse IA"}
-                            </span>
+                            </Badge>
                           )}
-                          <span className="bg-black/50 text-gray-400 border border-white/5 text-[10px] px-2 py-0.5 rounded font-mono font-semibold">
+                          <Badge variant="status" tone="neutral" className="bg-black/50 text-gray-400 border border-white/5 text-[10px] px-2 py-0.5 rounded font-mono font-semibold">
                             {isArabic ? `تأكيدات: ${rep.consensusCount}` : `Confirmations: ${rep.consensusCount}`}
-                          </span>
+                          </Badge>
                         </div>
-                      </button>
+                      </Button>
                     ))
                   )}
                 </div>
-              </div>
+              </Card>
             )}
 
             {/* Guides Section */}
@@ -327,7 +344,7 @@ export default function MainContent({
             {/* Printable Emergency Call Card */}
             <EmergencyContactsCard isArabic={isArabic} />
           </section>
-        </>
+        </div>
       )}
     </main>
   );

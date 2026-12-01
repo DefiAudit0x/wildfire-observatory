@@ -3,6 +3,11 @@ import { Shield, HeartHandshake, KeyRound, MapPin, Plus, Radio, Search, Truck, U
 import { TrappedSOS } from "../../types";
 import { apiFetch, isSessionExpiry } from "../../utils/adminApi";
 import { RegisteredTeam, JoinCodeIssued } from "./registeredTeams";
+import { Card, CardTitle } from "../ui/Card";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
+import { Select } from "../ui/Select";
 
 /**
  * Team Mode (Phase 1) — registered field teams and their live GPS members.
@@ -374,16 +379,16 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
   const activeSos = sosCalls.filter((s) => s.status === "active");
 
   return (
-    <div className="bg-zinc-900/60 border border-white/5 rounded-xl shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
-      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-2">
+    <Card variant="elevated" className="overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-3">
         <div className="flex items-center gap-2">
-          <Radio className="h-4 w-4 text-amber-500" />
-          <span className="text-sm font-extrabold text-slate-200">
+          <Radio className="size-4 text-warning" aria-hidden="true" />
+          <CardTitle className="text-label">
             {isArabic ? "الفرق الميدانية المسجلة — تتبع GPS حقيقي" : "Équipes de terrain enregistrées — GPS réel"}
-          </span>
-          <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-2 py-0.5 rounded-full text-[10px] font-bold">
+          </CardTitle>
+          <Badge variant="coverage" tone="success" className="text-[10px]">
             {onlineMembers} {isArabic ? "عضو متصل" : "en ligne"}
-          </span>
+          </Badge>
           {/* W4: roster freshness — a spinning indicator while the fetch is in
               flight plus the time the current data landed. */}
           {refreshing && <RefreshCw className="h-3 w-3 animate-spin text-amber-400" data-testid="teams-refreshing" />}
@@ -393,79 +398,87 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
-            <input
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-1 basis-40 items-end gap-2">
+            <Search className="mb-3 size-4 shrink-0 text-muted" aria-hidden="true" />
+            <Input
+              label={isArabic ? "بحث في الفرق المسجلة" : "Recherche des équipes"}
               type="text"
               value={teamSearch}
               onChange={(e) => setTeamSearch(e.target.value)}
               placeholder={isArabic ? "ابحث عن فريق..." : "Rechercher..."}
-              aria-label={isArabic ? "بحث في الفرق المسجلة" : "Recherche des équipes"}
-              className="w-40 bg-zinc-950 border border-white/10 rounded-lg py-1.5 pl-9 pr-3 text-[11px] text-slate-300 placeholder:text-gray-600 focus:outline-none focus:border-amber-500/40"
+              wrapperClassName="w-full min-w-0"
             />
           </div>
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={() => onToggleInactive?.()}
             aria-pressed={showInactive}
-            className={`flex items-center gap-1 px-2 py-1.5 border text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
+            variant={showInactive ? "secondary" : "ghost"}
+            className={`text-[10px] ${
               showInactive ? "bg-amber-600/20 border-amber-500/50 text-amber-300" : "bg-zinc-900 border-white/10 text-gray-400 hover:text-slate-200"
             }`}
             title={isArabic ? "عرض الفرق المعطلة" : "Afficher les équipes désactivées"}
           >
             <Power className="h-3 w-3" />
             {isArabic ? "المعطلة" : "Désactivées"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            size="sm"
             onClick={() => setShowCreate((v) => !v)}
-            className="flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-black text-[11px] font-extrabold rounded-lg transition-all cursor-pointer border border-amber-500"
+            variant="secondary"
+            className="border-warning bg-warning text-on-semantic hover:bg-amber-500 text-[11px]"
           >
             {showCreate ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
             {isArabic ? "تسجيل فريق" : "Nouvelle équipe"}
-          </button>
+          </Button>
         </div>
       </div>
 
       {showCreate && (
         <div className="px-4 py-3 border-b border-white/5 bg-zinc-950/60 flex flex-wrap items-center gap-2">
-          <input
+          <Input
             type="text"
+            label={isArabic ? "الاسم بالفرنسية (Unité Béjaïa)" : "Nom (Unité Béjaïa)"}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={isArabic ? "الاسم بالفرنسية (Unité Béjaïa)" : "Nom (Unité Béjaïa)"}
-            className="flex-1 min-w-[160px] bg-zinc-950 border border-white/10 rounded px-2 py-1.5 text-[11px] text-slate-300 focus:outline-none focus:border-amber-500/40"
+            wrapperClassName="min-w-[160px] flex-1"
           />
-          <input
+          <Input
             type="text"
+            label={isArabic ? "الاسم بالعربية" : "Nom en arabe"}
             value={newNameAr}
             onChange={(e) => setNewNameAr(e.target.value)}
             placeholder={isArabic ? "الاسم بالعربية" : "Nom en arabe"}
-            className="flex-1 min-w-[160px] bg-zinc-950 border border-white/10 rounded px-2 py-1.5 text-[11px] text-slate-300 focus:outline-none focus:border-amber-500/40"
+            wrapperClassName="min-w-[160px] flex-1"
           />
-          <select
+          <Select
+            label={isArabic ? "نوع الفريق" : "Type d'équipe"}
             value={newType}
             onChange={(e) => setNewType(e.target.value === "volunteers" ? "volunteers" : "protection_civile")}
-            className="bg-zinc-950 border border-white/10 rounded px-2 py-1.5 text-[11px] text-slate-300 focus:outline-none"
           >
             <option value="protection_civile">{isArabic ? "حماية مدنية" : "Protection Civile"}</option>
             <option value="volunteers">{isArabic ? "متطوعون" : "Volontaires"}</option>
-          </select>
-          <button
+          </Select>
+          <Button
             type="button"
+            size="sm"
             disabled={creating || !newName.trim() || !newNameAr.trim()}
             onClick={handleCreateTeam}
-            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 disabled:bg-zinc-800 disabled:text-gray-500 text-black text-[11px] font-extrabold rounded transition-all cursor-pointer"
+            variant="secondary"
+            className="border-warning bg-warning text-on-semantic hover:bg-amber-500 text-[11px]"
           >
             {creating ? (isArabic ? "جارٍ التسجيل..." : "...") : isArabic ? "تسجيل" : "Créer"}
-          </button>
+          </Button>
         </div>
       )}
 
       {filtered.length === 0 ? (
         <div className="px-4 py-8 text-center">
-          <Users className="h-8 w-8 mx-auto text-gray-600 mb-2" />
+          <Users className="h-8 w-8 mx-auto text-slate-400 mb-2" />
           <p className="text-xs text-gray-400 max-w-md mx-auto leading-relaxed">
             {isArabic
               ? "لا توجد فرق مسجلة بعد. سجّل فريقًا، ثم ولّد رمز انضمام وأدخله في جهاز الفريق الميداني — سيظهر موقعه هنا مباشرة عبر GPS."
@@ -488,7 +501,7 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
                     <span className="text-lg">{isPC ? "🚒" : "💚"}</span>
                     <div>
                       <p className="font-extrabold text-slate-100 text-xs">{isArabic ? team.nameAr : team.name}</p>
-                      <p className="text-[10px] text-gray-500 font-mono">{team.teamId}</p>
+                      <p className="text-[10px] text-slate-400 font-mono">{team.teamId}</p>
                     </div>
                     <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                       isPC ? "bg-red-500/10 text-red-400 border-red-500/20" : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
@@ -507,7 +520,7 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
                       type="button"
                       disabled={leverBusy !== null}
                       onClick={() => handleRenameTeam(team)}
-                      className="text-gray-500 hover:text-amber-300 cursor-pointer disabled:opacity-40"
+                      className="text-slate-400 hover:text-amber-300 cursor-pointer disabled:opacity-40"
                       aria-label={isArabic ? "إعادة تسمية الفريق" : "Renommer l'équipe"}
                       title={isArabic ? "إعادة تسمية الفريق" : "Renommer l'équipe"}
                     >
@@ -517,7 +530,7 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
                       type="button"
                       disabled={leverBusy !== null}
                       onClick={() => handleSetTeamActive(team.teamId, team.active === false)}
-                      className={`cursor-pointer disabled:opacity-40 ${team.active === false ? "text-emerald-400 hover:text-emerald-300" : "text-gray-500 hover:text-red-400"}`}
+                      className={`cursor-pointer disabled:opacity-40 ${team.active === false ? "text-emerald-400 hover:text-emerald-300" : "text-slate-400 hover:text-red-400"}`}
                       aria-label={team.active === false ? (isArabic ? "تفعيل الفريق" : "Activer l'équipe") : (isArabic ? "تعطيل الفريق" : "Désactiver l'équipe")}
                       title={team.active === false ? (isArabic ? "تفعيل الفريق" : "Activer l'équipe") : (isArabic ? "تعطيل الفريق" : "Désactiver l'équipe")}
                     >
@@ -578,7 +591,7 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
                         type="button"
                         onClick={() => handleRemoveMember(team.teamId, m.memberId, m.name)}
                         disabled={removingFor !== null}
-                        className="text-gray-500 hover:text-red-400 cursor-pointer disabled:opacity-40"
+                        className="text-slate-400 hover:text-red-400 cursor-pointer disabled:opacity-40"
                         aria-label={isArabic ? `إزالة العضو ${m.name}` : `Retirer le membre ${m.name}`}
                         title={isArabic ? "إزالة العضو" : "Retirer le membre"}
                       >
@@ -634,20 +647,20 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
                         ))}
                       </select>
                       {activeSos.length === 0 && (
-                        <span className="text-[10px] text-gray-500">{isArabic ? "لا استغاثات نشطة حاليًا" : "Aucun SOS actif"}</span>
+                        <span className="text-[10px] text-slate-400">{isArabic ? "لا استغاثات نشطة حاليًا" : "Aucun SOS actif"}</span>
                       )}
                       <input
                         type="text"
                         value={dispatchNotes[team.teamId] || ""}
                         onChange={(e) => setDispatchNotes((prev) => ({ ...prev, [team.teamId]: e.target.value }))}
                         placeholder={isArabic ? "تعليمات (اختياري)..." : "Notes..."}
-                        className="w-36 bg-zinc-950 border border-white/10 rounded px-2 py-1 text-[11px] text-slate-300 placeholder:text-gray-600 focus:outline-none"
+                        className="w-36 bg-zinc-950 border border-white/10 rounded px-2 py-1 text-[11px] text-slate-300 placeholder:text-slate-400 focus:outline-none"
                       />
                       <button
                         type="button"
                         disabled={dispatchLoading || dispatchingTeam !== null || !selectedSosId}
                         onClick={() => handleDispatch(team)}
-                        className="bg-amber-600 hover:bg-amber-500 disabled:bg-zinc-800 disabled:text-gray-500 border border-amber-500 text-black font-extrabold rounded px-3 py-1 text-[11px] transition-all cursor-pointer flex items-center gap-1"
+                        className="bg-amber-600 hover:bg-amber-500 disabled:bg-zinc-800 disabled:text-slate-400 border border-amber-500 text-black font-extrabold rounded px-3 py-1 text-[11px] transition-all cursor-pointer flex items-center gap-1"
                       >
                         <Truck className={`h-3 w-3 ${dispatchingTeam === team.teamId ? "animate-pulse" : ""}`} />
                         {dispatchingTeam === team.teamId ? (isArabic ? "جارٍ التوجيه..." : "Envoi...") : isArabic ? "توجيه" : "Dépêcher"}
@@ -676,7 +689,7 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
                           type="button"
                           disabled={leverBusy !== null}
                           onClick={() => handleUnblockPrincipal(team.teamId, principal)}
-                          className="text-gray-500 hover:text-emerald-300 cursor-pointer disabled:opacity-40"
+                          className="text-slate-400 hover:text-emerald-300 cursor-pointer disabled:opacity-40"
                           aria-label={isArabic ? "فك الحجب" : "Débloquer"}
                           title={isArabic ? "فك الحجب" : "Débloquer"}
                         >
@@ -704,6 +717,6 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
           })}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
