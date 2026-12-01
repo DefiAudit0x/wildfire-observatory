@@ -1,3 +1,9 @@
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/Tabs";
+import { Input } from "./ui/Input";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
+import { Badge } from "./ui/Badge";
+import { Select } from "./ui/Input";
 import { useState, useEffect, useRef } from "react";
 import { Lock, Unlock, Shield, Trash2, Check, X, AlertTriangle, RefreshCw, Layers, MapPin, Phone, User, Clock, Search, Download, ScrollText, Building2, BadgeCheck } from "lucide-react";
 import { Report, Language } from "../types";
@@ -5,9 +11,9 @@ import AuditLog from "./admin/AuditLog";
 import SafeZonesManager from "./admin/SafeZonesManager";
 import StaffManager from "./admin/StaffManager";
 import BadgeManager from "./admin/BadgeManager";
-import ConfirmDialog from "./ui/ConfirmDialog";
-import ToastStack from "./ui/ToastStack";
-import useToasts from "../hooks/useToasts";
+import ConfirmDialog from "./ui/ManagementConfirmDialog";
+import { ToastStackAdapter as ToastStack } from "./ui/Toast";
+import { useToasts } from "./ui/Toast";
 import { apiFetch } from "../utils/adminApi";
 import { csvCell } from "../utils/export";
 import { useReportModeration } from "../hooks/useReportModeration";
@@ -265,12 +271,12 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
 
   if (authChecking) {
     return (
-      <div id="admin-auth-card" className="max-w-md mx-auto my-12 bg-zinc-950/80 border border-white/5 rounded-2xl p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
-        <div className="mx-auto w-16 h-16 bg-red-600/10 border border-red-500/20 rounded-2xl flex items-center justify-center text-red-500">
+      <Card id="admin-auth-card" className="max-w-md mx-auto my-12 bg-zinc-950/80 border border-white/5 rounded-2xl p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
+        <div className="mx-auto w-16 h-16 bg-red-600/10 border border-red-500/20 rounded-2xl flex items-center justify-center text-red-400">
           <RefreshCw className="h-8 w-8 animate-spin" />
         </div>
         <p className="text-sm text-slate-300">{isArabic ? "جارٍ التحقق من الجلسة..." : "Vérification de la session..."}</p>
-      </div>
+      </Card>
     );
   }
 
@@ -278,9 +284,9 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
     return (
       <>
       <StaffManager lang={lang} />
-      <div id="admin-auth-card" className="max-w-md mx-auto my-12 bg-zinc-950/80 border border-white/5 rounded-2xl p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
-        <div className="mx-auto w-16 h-16 bg-red-600/10 border border-red-500/20 rounded-2xl flex items-center justify-center text-red-500">
-          <Shield className="h-8 w-8 animate-pulse" />
+      <Card id="admin-auth-card" className="max-w-md mx-auto my-12 bg-zinc-950/80 border border-white/5 rounded-2xl p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
+        <div className="mx-auto w-16 h-16 bg-red-600/10 border border-red-500/20 rounded-2xl flex items-center justify-center text-red-400">
+          <Shield className="h-8 w-8 " />
         </div>
 
         <div>
@@ -294,30 +300,30 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onKeyDown={(event) => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) { event.preventDefault(); void handleLogin(event); } }} onSubmit={handleLogin} className="space-y-4">
           <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-            <input
+            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Input label={isArabic ? "كلمة المرور" : "Mot de passe"} wrapperClassName="min-w-0 [&>label]:sr-only"
               type="password"
               placeholder={isArabic ? "كلمة المرور" : "Mot de passe"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full bg-black/50 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-200 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-red-600 transition-all font-mono text-center"
+              className="w-full bg-black/50 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 transition-all font-mono text-center"
             />
           </div>
 
           {error && (
-            <p className="text-xs font-bold text-red-500 flex items-center gap-1.5 justify-center bg-red-500/5 py-2 rounded-lg border border-red-500/10">
+            <p className="text-xs font-bold text-red-400 flex items-center gap-1.5 justify-center bg-red-500/5 py-2 rounded-lg border border-red-500/10">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span>{error}</span>
             </p>
           )}
 
-          <button
+          <Button variant="secondary"
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-black tracking-wider uppercase shadow-lg shadow-red-600/10 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-black tracking-wider uppercase shadow-lg shadow-red-600/10 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             {loading ? (
               <RefreshCw className="h-4 w-4 animate-spin" />
@@ -327,13 +333,13 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
                 <span>{isArabic ? "ولوج المشرف" : "S'authentifier"}</span>
               </>
             )}
-          </button>
+          </Button>
         </form>
 
-        <p className="text-[10px] text-gray-600 font-mono">
+        <p className="text-[10px] text-gray-400 font-mono">
           {isArabic ? "الوصول مخصص للمشرفين المعتمدين" : "Accès réservé aux administrateurs autorisés"}
         </p>
-      </div>
+      </Card>
       </>
     );
   }
@@ -380,7 +386,7 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
       {identityIncomplete && <p role="alert" className="text-amber-300 text-sm">{isArabic ? "بعض بيانات المبلغين غير متاحة؛ التصدير غير مكتمل." : "Certaines identités sont indisponibles ; export incomplet."}</p>}
       
       {/* Admin header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-zinc-900/50 border border-white/5 p-5 rounded-2xl shadow-xl">
+      <Card className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-zinc-900/50 border border-white/5 p-5 rounded-2xl shadow-xl">
         <div className="flex items-center gap-3">
           <div className="h-12 w-12 bg-emerald-600/10 border border-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400">
             <Shield className="h-6 w-6" />
@@ -390,9 +396,9 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
               <h2 className="text-lg font-black text-slate-100">
                 {isArabic ? "لوحة تحكم المشرف والتدخل الميداني" : "Console d'Administration & Gestion"}
               </h2>
-              <span className="bg-emerald-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">
+              <Badge className="bg-emerald-700 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">
                 {isArabic ? "أدمن نشط" : "Admin Connecté"}
-              </span>
+              </Badge>
             </div>
             <p className="text-xs text-gray-400 mt-1">
               {isArabic 
@@ -403,27 +409,28 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
         </div>
 
         <div className="flex items-center gap-2.5 self-end md:self-auto">
-          <button
+          <Button variant="secondary" type="button" aria-label={"Refresh Data"}
             onClick={onRefresh}
             className="p-2.5 bg-black/40 hover:bg-zinc-800 text-gray-400 hover:text-white rounded-xl border border-white/5 transition-colors cursor-pointer"
             title="Refresh Data"
           >
             <RefreshCw className="h-4 w-4" />
-          </button>
+          </Button>
           
-          <button
+          <Button variant="secondary" type="button"
             onClick={handleLogout}
             disabled={loggingOut}
             className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Lock className="h-3.5 w-3.5" />
             <span>{isArabic ? "خروج" : "Déconnexion"}</span>
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Section Tabs */}
-      <div className="flex items-center gap-2 flex-wrap">
+      <Tabs onValueChange={(value) => setActiveSection(value as typeof activeSection)} value={activeSection} dir={isArabic ? "rtl" : "ltr"}>
+      <TabsList aria-label={isArabic ? "لوحة تحكم المشرفين الأمنية" : "Console de Modération Sécurisée"} className="flex items-center gap-2 flex-wrap">
         {([
           { id: "reports" as const, labelAr: "إدارة البلاغات", labelFr: "Signalements", icon: <Layers className="h-3.5 w-3.5" /> },
           { id: "badges" as const, labelAr: "رموز الاعتماد", labelFr: "Badges", icon: <BadgeCheck className="h-3.5 w-3.5" /> },
@@ -431,7 +438,7 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
           { id: "zones" as const, labelAr: "المراكز الآمنة", labelFr: "Centres sûrs", icon: <MapPin className="h-3.5 w-3.5" /> },
           { id: "staff" as const, labelAr: "الكادر والوحدات", labelFr: "Personnel & Unités", icon: <Building2 className="h-3.5 w-3.5" /> },
         ]).map((tab) => (
-          <button
+          <TabsTrigger value={tab.id}
             key={tab.id}
             onClick={() => setActiveSection(tab.id)}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
@@ -442,61 +449,52 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
           >
             {tab.icon}
             <span>{isArabic ? tab.labelAr : tab.labelFr}</span>
-          </button>
+          </TabsTrigger>
         ))}
-      </div>
+      </TabsList>
 
-      {activeSection === "audit" && (
-        <AuditLog lang={lang} onAuthError={handleAuthError} />
-      )}
+      <TabsContent value="audit"><AuditLog lang={lang} onAuthError={handleAuthError} /></TabsContent>
 
-      {activeSection === "badges" && (
-        <BadgeManager lang={lang} onAuthError={handleAuthError} />
-      )}
+      <TabsContent value="badges"><BadgeManager lang={lang} onAuthError={handleAuthError} /></TabsContent>
 
-      {activeSection === "zones" && (
-        <SafeZonesManager lang={lang} onAuthError={handleAuthError} />
-      )}
+      <TabsContent value="zones"><SafeZonesManager lang={lang} onAuthError={handleAuthError} /></TabsContent>
 
-      {activeSection === "staff" && (
-        <StaffManager lang={lang} />
-      )}
+      <TabsContent value="staff"><StaffManager lang={lang} /></TabsContent>
 
-      {activeSection === "reports" && (
-      <>
+      <TabsContent value="reports" className="space-y-6">
       {/* Admin Quick Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-zinc-950/40 border border-white/5 p-4 rounded-xl space-y-1">
+        <Card className="bg-zinc-950/40 border border-white/5 p-4 rounded-xl space-y-1">
           <p className="text-[11px] text-gray-400">{isArabic ? "إجمالي البلاغات" : "Total signalements"}</p>
           <p className="text-2xl font-black text-white">{reports.length}</p>
-        </div>
-        <div className="bg-zinc-950/40 border border-white/5 p-4 rounded-xl space-y-1">
+        </Card>
+        <Card className="bg-zinc-950/40 border border-white/5 p-4 rounded-xl space-y-1">
           <p className="text-[11px] text-amber-500 font-bold">{isArabic ? "بلاغات قيد المراجعة" : "En attente"}</p>
           <p className="text-2xl font-black text-amber-500">{pendingReports.length}</p>
-        </div>
-        <div className="bg-zinc-950/40 border border-white/5 p-4 rounded-xl space-y-1">
+        </Card>
+        <Card className="bg-zinc-950/40 border border-white/5 p-4 rounded-xl space-y-1">
           <p className="text-[11px] text-emerald-400 font-bold">{isArabic ? "بلاغات موثقة رسمياً" : "Vérifiés"}</p>
           <p className="text-2xl font-black text-emerald-400">{verifiedReports.length}</p>
-        </div>
-        <div className="bg-zinc-950/40 border border-white/5 p-4 rounded-xl space-y-1">
+        </Card>
+        <Card className="bg-zinc-950/40 border border-white/5 p-4 rounded-xl space-y-1">
           <p className="text-[11px] text-blue-400 font-bold">{isArabic ? "بلاغات تم إخمادها" : "Éteints / Résolus"}</p>
           <p className="text-2xl font-black text-blue-400">{resolvedReports.length}</p>
-        </div>
+        </Card>
       </div>
 
       {/* Search / Filter / Export Toolbar */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-          <input
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input label={isArabic ? "ابحث عن ولاية، موقع، وصف، أو مُبلغ..." : "Rechercher wilaya, lieu, description, rapporteur..."} wrapperClassName="min-w-0 [&>label]:sr-only"
             type="text"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             placeholder={isArabic ? "ابحث عن ولاية، موقع، وصف، أو مُبلغ..." : "Rechercher wilaya, lieu, description, rapporteur..."}
-            className="w-full bg-black/50 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-xs text-slate-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-red-500/40 transition-all"
+            className="w-full bg-black/50 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-red-500/40 transition-all"
           />
         </div>
-        <select
+        <Select label="" aria-label={isArabic ? "جميع الحالات" : "Tous les états"} wrapperClassName="min-w-0 [&>label]:sr-only"
           value={statusFilter}
           onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
           className="bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-300 font-bold focus:ring-1 focus:ring-red-500/40 focus:outline-none cursor-pointer"
@@ -506,31 +504,31 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
           <option value="verified">{isArabic ? "موثق رسمي" : "Vérifié"}</option>
           <option value="resolved">{isArabic ? "تم الحل / خمد" : "Résolu"}</option>
           <option value="rejected">{isArabic ? "مرفوض" : "Rejeté"}</option>
-        </select>
-        <button
+        </Select>
+        <Button variant="secondary" type="button"
           onClick={exportToCSV}
           disabled={reporterIdentitiesLoading || reports.some((report) => !reporterIdentities[report.id])}
           className="px-4 py-2.5 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Download className="h-4 w-4" />
           <span>{isArabic ? "تصدير CSV" : "Exporter CSV"}</span>
-        </button>
+        </Button>
       </div>
 
       {/* Moderation List */}
-      <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-4">
+      <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h3 className="font-extrabold text-sm text-slate-200">
             {isArabic ? "إدارة وتعديل بلاغات المواطنين" : "Gestion active des signalements"}
           </h3>
-          <span className="text-[10px] text-gray-500 font-mono">
+          <span className="text-[10px] text-gray-400 font-mono">
             {isArabic ? `${filteredReports.length} بلاغ (صفحة ${safePage}/${totalPages})` : `${filteredReports.length} signalements (page ${safePage}/${totalPages})`}
           </span>
         </div>
 
         <div className="space-y-4 max-h-[600px] overflow-y-auto pr-1">
           {paginatedReports.length === 0 ? (
-            <div className="text-center py-12 text-xs text-gray-500">
+            <div className="text-center py-12 text-xs text-gray-400">
               {isArabic
                 ? (searchQuery || statusFilter !== "all"
                     ? "لا توجد بلاغات مطابقة لمعايير البحث."
@@ -539,12 +537,12 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
             </div>
           ) : (
             paginatedReports.map((rep) => (
-              <div
+              <Card
                 key={rep.id}
                 className={`bg-black/50 p-4 rounded-xl border transition-all flex flex-col xl:flex-row gap-4 items-start xl:items-center justify-between ${
-                  updatingIds.has(rep.id) || deletingIds.has(rep.id) ? "opacity-50 pointer-events-none" : ""
+                  updatingIds.has(rep.id) || deletingIds.has(rep.id) ? "pointer-events-none" : ""
                 } ${
-                  rep.status === "rejected" ? "border-red-950/40 opacity-70" : "border-white/5"
+                  rep.status === "rejected" ? "border-red-950/40" : "border-white/5"
                 }`}
               >
                 {/* Left Side: Report info */}
@@ -565,47 +563,47 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="font-extrabold text-sm text-white truncate">{rep.locationName}</h4>
-                      <span className="bg-zinc-800 text-gray-300 text-[10px] px-2 py-0.5 rounded font-bold">
+                      <Badge className="bg-zinc-800 text-gray-300 text-[10px] px-2 py-0.5 rounded font-bold">
                         {rep.wilaya}
-                      </span>
+                      </Badge>
                       
                       {/* Status Badges */}
                       {rep.status === "pending" && (
-                        <span className="bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">
+                        <Badge className="bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">
                           {isArabic ? "قيد المراجعة" : "En attente"}
-                        </span>
+                        </Badge>
                       )}
                       {rep.status === "verified" && (
-                        <span className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase animate-pulse">
+                        <Badge className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ">
                           {isArabic ? "موثق رسمي" : "Vérifié"}
-                        </span>
+                        </Badge>
                       )}
                       {rep.status === "resolved" && (
-                        <span className="bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">
+                        <Badge className="bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">
                           {isArabic ? "تم الحل / خمد" : "Résolu / Éteint"}
-                        </span>
+                        </Badge>
                       )}
                       {rep.status === "rejected" && (
-                        <span className="bg-red-500/10 border border-red-500/30 text-red-400 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">
+                        <Badge className="bg-red-500/10 border border-red-500/30 text-red-400 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">
                           {isArabic ? "بلاغ مضلل / مرفوض" : "Rejeté / Spam"}
-                        </span>
+                        </Badge>
                       )}
 
                       {/* Severity Badges */}
-                      <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
+                      <Badge className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
                         rep.severity === "critical" ? "bg-red-600 text-white" :
                         rep.severity === "high" ? "bg-orange-500/20 text-orange-400 border border-orange-500/30" :
                         rep.severity === "medium" ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" :
                         "bg-zinc-800 text-gray-400"
                       }`}>
                         {rep.severity}
-                      </span>
+                      </Badge>
                     </div>
 
                     <p className="text-xs text-gray-300 leading-relaxed font-sans">{rep.description}</p>
                     
                     {/* Reporter Metadata */}
-                    <div className="flex flex-wrap items-center gap-3 text-[10px] text-gray-500 font-mono">
+                    <div className="flex flex-wrap items-center gap-3 text-[10px] text-gray-400 font-mono">
                       <span className="flex items-center gap-1">
                         <User className="h-3 w-3" />
                         <span>{rep.reporterName || (isArabic ? "مواطن مجهول" : "Anonyme")} ({rep.reporterType})</span>
@@ -620,23 +618,23 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
                         <Clock className="h-3 w-3" />
                         <span>{new Date(rep.timestamp).toLocaleString()}</span>
                       </span>
-                      <span className="bg-black/40 px-1.5 py-0.5 rounded border border-white/5">
+                      <Badge className="bg-black/40 px-1.5 py-0.5 rounded border border-white/5">
                         ID: {rep.id}
-                      </span>
+                      </Badge>
                     </div>
 
                     {/* AI Verification Overlay if any */}
                     {rep.aiVerification && (
-                      <div className="bg-purple-950/10 border border-purple-500/20 p-2.5 rounded-lg text-[11px] text-purple-300 space-y-1">
+                      <Card className="bg-purple-950/10 border border-purple-500/20 p-2.5 rounded-lg text-[11px] text-purple-300 space-y-1">
                         <span className="font-bold flex items-center gap-1 text-purple-400">
                           🤖 {isArabic ? "التحليل الذكي للذكاء الاصطناعي:" : "Analyse de Vision IA :"}
                         </span>
                         <p className="italic">{rep.aiVerification.aiComments}</p>
-                        <p className="text-[10px] text-purple-400/80 font-mono">
+                        <p className="text-[10px] text-purple-300 font-mono">
                           {isArabic ? "درجة ثقة الذكاء الاصطناعي: " : "Indice de confiance : "}{rep.aiVerification.confidence}% | 
                           {isArabic ? " العلامات المكتشفة: " : " Signes détectés : "}{rep.aiVerification.detectedSigns.join(", ")}
                         </p>
-                      </div>
+                      </Card>
                     )}
                   </div>
                 </div>
@@ -646,8 +644,8 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
                   
                   {/* Severity Adjuster */}
                   <div className="flex items-center gap-1">
-                    <span className="text-[10px] text-gray-500 hidden xl:inline">{isArabic ? "الخطورة:" : "Gravité:"}</span>
-                    <select
+                    <span className="text-[10px] text-gray-400 hidden xl:inline">{isArabic ? "الخطورة:" : "Gravité:"}</span>
+                    <Select label="" aria-label={isArabic ? "الخطورة:" : "Gravité:"} wrapperClassName="min-w-0 [&>label]:sr-only"
                       value={rep.severity}
                       onChange={(e) => updateReportSeverity(rep.id, e.target.value)}
                       className="bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-slate-300 font-bold focus:ring-1 focus:ring-red-500 focus:outline-none"
@@ -656,84 +654,84 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
                       <option value="medium">Medium</option>
                       <option value="high">High</option>
                       <option value="critical">Critical</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {/* Verify button */}
                     {rep.status !== "verified" && (
-                      <button
+                      <Button variant="secondary" type="button"
                         onClick={() => updateReportStatus(rep.id, "verified")}
                         className="p-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/20 text-emerald-400 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
                         title="Verify Report"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>{isArabic ? "توثيق" : "Valider"}</span>
-                      </button>
+                      </Button>
                     )}
 
                     {/* Resolve button */}
                     {rep.status !== "resolved" && (
-                      <button
+                      <Button variant="secondary" type="button"
                         onClick={() => updateReportStatus(rep.id, "resolved")}
                         className="p-1.5 bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/20 text-blue-400 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
                         title="Mark as Resolved"
                       >
                         <Layers className="h-3.5 w-3.5" />
                         <span>{isArabic ? "خمدت" : "Résoudre"}</span>
-                      </button>
+                      </Button>
                     )}
 
                     {/* Reject button */}
                     {rep.status !== "rejected" && (
-                      <button
+                      <Button variant="secondary" type="button"
                         onClick={() => updateReportStatus(rep.id, "rejected")}
                         className="p-1.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
                         title="Reject / Mark as Spam"
                       >
                         <X className="h-3.5 w-3.5" />
                         <span>{isArabic ? "رفض" : "Rejeter"}</span>
-                      </button>
+                      </Button>
                     )}
 
                     {/* Delete button */}
-                    <button
+                    <Button variant="secondary" type="button"
                       onClick={() => deleteReport(rep.id)}
                       className="p-1.5 bg-zinc-900 hover:bg-red-600/25 border border-white/5 hover:border-red-500/30 text-gray-400 hover:text-red-400 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
                       title="Delete Report Permanently"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>{isArabic ? "حذف" : "Supprimer"}</span>
-                    </button>
+                    </Button>
                   </div>
                 </div>
-              </div>
+              </Card>
             ))
           )}
         </div>
 
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-3 pt-1">
-            <button
+            <Button variant="secondary" type="button"
               onClick={() => setPage((p) => Math.max(1, Math.min(p, totalPages) - 1))}
               disabled={safePage <= 1}
               className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-xs font-bold text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
             >
               {isArabic ? "السابق" : "Précédent"}
-            </button>
+            </Button>
             <span className="text-xs text-gray-400 font-mono">{safePage} / {totalPages}</span>
-            <button
+            <Button variant="secondary" type="button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={safePage >= totalPages}
               className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-xs font-bold text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
             >
               {isArabic ? "التالي" : "Suivant"}
-            </button>
+            </Button>
           </div>
         )}
-      </div>
-      </>
-      )}
+      </Card>
+      </TabsContent>
+      </Tabs>
       <ConfirmDialog
         open={confirm !== null}
         title={confirm?.title || ""}
