@@ -32,7 +32,7 @@ const SEVERITY_META: Record<string, { labelAr: string; labelFr: string; cls: str
   low: { labelAr: "منخفض", labelFr: "Faible", cls: "bg-sky-500/10 text-sky-400 border-sky-500/20" },
   medium: { labelAr: "متوسط", labelFr: "Moyen", cls: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
   high: { labelAr: "مرتفع", labelFr: "Haut", cls: "bg-orange-500/10 text-orange-400 border-orange-500/20" },
-  critical: { labelAr: "حرج", labelFr: "Critique", cls: "bg-red-600/20 text-red-400 border-red-500/30 animate-pulse" },
+  critical: { labelAr: "حرج", labelFr: "Critique", cls: "bg-red-600/20 text-red-400 border-red-500/30" },
 };
 
 export default function ReportsTable({ isArabic, reports, onChanged, notify }: ReportsTableProps) {

@@ -203,7 +203,7 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
             background:#dc2626;
             border:3px solid #ffffff;
             box-shadow:0 0 20px #ef4444;
-          " class="animate-pulse">🚨</div>`,
+          " >🚨</div>`,
           iconSize: [32, 32],
           iconAnchor: [16, 16],
         }),
