@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Users, Radio, Navigation, LogOut, MapPin, ShieldAlert, Smartphone, CheckCircle2 } from "lucide-react";
 import { Language } from "../types";
+import { Badge } from "./ui/Badge";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
+import { Input } from "./ui/Input";
 import {
   ARRIVAL_RADIUS_M,
   ARRIVAL_STREAK_NEEDED,
@@ -534,15 +538,15 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
     : (session?.teamName || session?.teamNameAr || "Équipe de terrain");
 
   return (
-    <div className="col-span-12 max-w-2xl mx-auto w-full space-y-5 animate-fadeIn">
+    <section className="col-span-12 max-w-2xl mx-auto w-full space-y-5 animate-fadeIn" aria-labelledby="team-panel-title">
       {/* Panel header */}
-      <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
+      <Card variant="page" className="shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
             <Users className="h-5 w-5 text-emerald-400" />
           </div>
           <div>
-            <h2 className="font-bold text-slate-100 text-base">
+            <h2 id="team-panel-title" className="font-bold text-slate-100 text-base">
               {isArabic ? "فريقي الميداني" : "Mon Équipe Terrain"}
             </h2>
             <p className="text-[11px] text-gray-400 mt-0.5">
@@ -552,11 +556,11 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
             </p>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* RESUMING */}
       {session && resuming && (
-        <div role="status" aria-live="polite" className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 text-sm text-gray-400 font-bold animate-pulse">
+        <div role="status" aria-live="polite" className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 text-sm text-gray-400 font-bold">
           {isArabic ? "جارٍ استئناف جلسة الفريق..." : "Reprise de la session d'équipe..."}
         </div>
       )}
@@ -571,16 +575,14 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
 
       {/* JOIN FORM (guest) */}
       {!session && (
-        <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 space-y-4">
+        <Card variant="page" className="space-y-4">
           <h3 className="font-bold text-sm text-slate-200">
             {isArabic ? "الانضمام إلى فريق" : "Rejoindre une équipe"}
           </h3>
           <div>
-            <label htmlFor="team-code" className="block text-[11px] font-black text-gray-400 mb-1.5">
-              {isArabic ? "رمز الفريق (8 أحرف من قيادة الحملة)" : "Code d'équipe (fourni par le commandement)"}
-            </label>
-            <input
+            <Input
               id="team-code"
+              label={isArabic ? "رمز الفريق (8 أحرف من قيادة الحملة)" : "Code d'équipe (fourni par le commandement)"}
               type="text"
               inputMode="text"
               autoComplete="off"
@@ -593,16 +595,14 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^0-9A-Z\s-]/g, ""))}
               placeholder="A2B4C6D8"
-              className="w-full bg-black/40 border border-white/10 rounded-lg px-3.5 py-3 text-sm font-mono font-black tracking-[0.3em] text-slate-100 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 text-left"
+              className="w-full bg-black/40 border border-white/10 rounded-lg px-3.5 py-3 text-sm font-mono font-black tracking-[0.3em] text-slate-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 text-left"
               dir="ltr"
             />
           </div>
           <div>
-            <label htmlFor="team-name" className="block text-[11px] font-black text-gray-400 mb-1.5">
-              {isArabic ? "الاسم الظاهر (مثال: عارة 1 — قائد)" : "Nom affiché (ex. Équipage 1 — chef)"}
-            </label>
-            <input
+            <Input
               id="team-name"
+              label={isArabic ? "الاسم الظاهر (مثال: عارة 1 — قائد)" : "Nom affiché (ex. Équipage 1 — chef)"}
               type="text"
               autoComplete="off"
               maxLength={40}
@@ -621,23 +621,24 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
               {joinError}
             </div>
           )}
-          <button
+          <Button
             type="button"
             onClick={handleJoin}
             disabled={joining}
-            className="w-full py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+            variant="secondary"
+            className="w-full min-h-12 border-emerald-700 bg-emerald-700 py-3 text-white hover:bg-emerald-600"
           >
             <CheckCircle2 className="h-4 w-4" />
             <span>{joining ? (isArabic ? "جارٍ الانضمام..." : "Adhésion...") : (isArabic ? "انضمام إلى الفريق" : "Rejoindre l'équipe")}</span>
-          </button>
-        </div>
+          </Button>
+        </Card>
       )}
 
       {/* ACTIVE SESSION */}
       {session && !resuming && (
         <>
           {/* Team identity */}
-          <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5">
+          <Card variant="page">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
@@ -651,20 +652,12 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
                   </p>
                 </div>
               </div>
-              <span
+              <Badge
+                variant="status"
+                tone={nativeActive || beat === "live" ? "success" : beat === "transient" ? "warning" : beat === "waiting-gps" ? "info" : "neutral"}
                 role="status"
                 aria-live="polite"
-                className={`text-[10px] font-black px-2.5 py-1.5 rounded-full border flex items-center gap-1.5 ${
-                  nativeActive
-                    ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                    : beat === "live"
-                      ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                      : beat === "transient"
-                        ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
-                        : beat === "waiting-gps"
-                          ? "bg-sky-500/10 text-sky-300 border-sky-500/30"
-                          : "bg-zinc-500/10 text-gray-400 border-white/10"
-                }`}
+                className="rounded-full px-2.5 py-1.5 text-[10px]"
               >
                 <Radio className={`h-3 w-3 ${beat === "live" ? "animate-pulse" : ""}`} />
                 {nativeActive
@@ -676,20 +669,20 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
                       : beat === "waiting-gps"
                         ? (isArabic ? "بانتظار إشارة GPS" : "Attente du signal GPS")
                         : (isArabic ? "جاهز" : "Prêt")}
-              </span>
+              </Badge>
             </div>
             {lastBeatAt && beat !== "transient" && (
-              <p className="text-[10px] text-gray-500 mt-2">
+              <p className="text-[10px] text-gray-400 mt-2">
                 {isArabic ? "آخر نبضة: " : "Dernier battement : "}
                 {new Date(lastBeatAt).toLocaleTimeString(isArabic ? "ar-DZ" : "fr-DZ")}
                 {" · "}
                 {isArabic ? `كل ${Math.round(intervalMs / 1000)} ثانية` : `toutes les ${Math.round(intervalMs / 1000)} s`}
               </p>
             )}
-          </div>
+          </Card>
 
           {/* Mission card */}
-          <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5 space-y-4">
+          <Card variant="page" className="space-y-4">
             <div className="flex items-center gap-2.5">
               <MapPin className={`h-4 w-4 ${mission?.phase === "on_scene" ? "text-emerald-400" : mission ? "text-amber-400" : "text-gray-500"}`} />
               <h3 className="font-bold text-sm text-slate-100">
@@ -708,33 +701,35 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
                   }`}
                 >
                   {missionLabel(mission.phase, isArabic)}
-                  <span className="block text-[10px] font-mono text-gray-500 mt-1" dir="ltr">
+                  <span className="block text-[10px] font-mono text-gray-400 mt-1" dir="ltr">
                     SOS #{mission.sosId.slice(-8)} · {mission.since ? new Date(mission.since).toLocaleTimeString(isArabic ? "ar-DZ" : "fr-DZ") : ""}
                   </span>
                 </div>
                 {mission.phase === "en_route" && (
-                  <button
+                  <Button
                     type="button"
                     onClick={handleFlipOnScene}
                     disabled={flipBusy}
-                    className="w-full py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+                    variant="secondary"
+                    className="w-full min-h-12 border-emerald-700 bg-emerald-700 py-3 text-white hover:bg-emerald-600"
                   >
                     <Navigation className="h-4 w-4" />
                     <span>{flipBusy ? (isArabic ? "جارٍ الإرسال..." : "Envoi...") : (isArabic ? "وصلت إلى الموقع" : "Arrivé sur les lieux")}</span>
-                  </button>
+                  </Button>
                 )}
                 {mission.sosLat !== null && mission.sosLng !== null && (
                   <div className="space-y-2">
-                    <button
+                    <Button
                       type="button"
                       onClick={handleOpenNavigation}
-                      className="w-full py-2.5 rounded-lg bg-sky-600/80 hover:bg-sky-500 text-white font-black text-xs transition-all cursor-pointer flex items-center justify-center gap-2"
+                      variant="secondary"
+                      className="w-full border-sky-700 bg-sky-700 py-2.5 text-white hover:bg-sky-600"
                     >
                       <Navigation className="h-3.5 w-3.5" />
                       <span>{isArabic ? "فتح الملاحة إلى الموقع" : "Ouvrir la navigation"}</span>
-                    </button>
+                    </Button>
                     {mission.phase === "en_route" && (
-                      <p className="text-[10px] text-gray-500 text-center">
+                      <p className="text-[10px] text-gray-400 text-center">
                         {isArabic
                           ? `يُؤكَّد الوصول تلقائياً بعد نبضتين داخل ${ARRIVAL_RADIUS_M}م من الموقع — الزر أعلاه للتأكيد اليدوي عند الحاجة.`
                           : `Arrivée confirmée automatiquement après deux battements dans un rayon de ${ARRIVAL_RADIUS_M} m — le bouton ci-dessus reste pour une confirmation manuelle.`}
@@ -755,11 +750,11 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
                   : "Aucune mission assignée — elle apparaîtra dès que le commandement dirigera votre équipe."}
               </p>
             )}
-          </div>
+          </Card>
 
           {/* Native FGS card (Android only — bridge feature-detected) */}
           {getTeamTrackingBridge() && (
-            <div className="bg-zinc-900/50 border border-emerald-500/20 rounded-xl p-5 space-y-3">
+            <Card variant="page" className="space-y-3 border-emerald-500/30">
               <div className="flex items-center gap-2.5">
                 <Smartphone className="h-4 w-4 text-emerald-400" />
                 <h3 className="font-bold text-sm text-slate-100">
@@ -772,41 +767,44 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
                   : "Maintient les battements actifs écran éteint ou app en arrière-plan — indispensable pour les longues opérations. Une notification permanente s'affiche."}
               </p>
               {nativeActive ? (
-                <button
+                <Button
                   type="button"
                   onClick={handleNativeStop}
-                  className="w-full py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-slate-200 font-black text-xs transition-all cursor-pointer border border-white/10"
+                  variant="secondary"
+                  className="w-full py-2.5 text-slate-200"
                 >
                   {isArabic ? "إيقاف التتبع الخلفي (العودة للنبضات داخل التطبيق)" : "Arrêter le suivi natif (retour au suivi intégré)"}
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
                   onClick={handleNativeStart}
-                  className="w-full py-2.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-black text-xs transition-all cursor-pointer"
+                  variant="secondary"
+                  className="w-full border-emerald-700 bg-emerald-700 py-2.5 text-white hover:bg-emerald-600"
                 >
                   {isArabic ? "تشغيل التتبع الخلفي" : "Activer le suivi en arrière-plan"}
-                </button>
+                </Button>
               )}
               {nativeHint && (
                 <p role="alert" className="text-[11px] font-bold text-amber-300 bg-amber-950/20 border border-amber-500/20 rounded-lg px-3 py-2">
                   {nativeHint}
                 </p>
               )}
-            </div>
+            </Card>
           )}
 
           {/* Leave */}
-          <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-5">
+          <Card variant="page">
             {!confirmingLeave ? (
-              <button
+              <Button
                 type="button"
                 onClick={() => { setConfirmingLeave(true); setLeaveError(false); }}
-                className="text-xs font-black text-red-400 hover:text-red-300 transition-colors cursor-pointer flex items-center gap-2"
+                variant="danger"
+                className="border-0 bg-transparent p-0 text-xs text-red-400 hover:bg-transparent hover:text-red-300"
               >
                 <LogOut className="h-4 w-4" />
                 <span>{isArabic ? "الانسحاب من الفريق" : "Quitter l'équipe"}</span>
-              </button>
+              </Button>
             ) : (
               <div className="space-y-3">
                 <p className="text-xs font-bold text-slate-300">
@@ -822,27 +820,29 @@ export default function TeamPanel({ lang }: TeamPanelProps) {
                   </p>
                 )}
                 <div className="flex gap-2">
-                  <button
+                  <Button
                     type="button"
                     onClick={handleLeave}
                     disabled={leaving}
-                    className="flex-1 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-black text-xs transition-all cursor-pointer"
+                    variant="danger"
+                    className="flex-1 border-red-700 bg-red-700 py-2.5 text-xs text-white hover:bg-red-600"
                   >
                     {leaving ? (isArabic ? "جارٍ الانسحاب..." : "Départ...") : (isArabic ? "نعم، انسحاب" : "Oui, quitter")}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => setConfirmingLeave(false)}
-                    className="flex-1 py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-slate-300 font-black text-xs transition-all cursor-pointer"
+                    variant="secondary"
+                    className="flex-1 py-2.5 text-xs text-slate-300"
                   >
                     {isArabic ? "تراجع" : "Annuler"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
-          </div>
+          </Card>
         </>
       )}
-    </div>
+    </section>
   );
 }
