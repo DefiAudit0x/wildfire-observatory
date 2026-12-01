@@ -2,7 +2,7 @@ import type { HTMLAttributes, TableHTMLAttributes, TdHTMLAttributes, ThHTMLAttri
 import { cn } from "../../lib/cn";
 export type TableProps = TableHTMLAttributes<HTMLTableElement> & { responsive?: "scroll" | "list"; containerClassName?: string };
 /** list mode requires data-label on every TableCell; retain real table roles on mobile. */
-export function Table({ responsive = "scroll", containerClassName, className, ...props }: TableProps) { return <div tabIndex={responsive === "scroll" ? 0 : undefined} className={cn("ui-table-scroll ui-focus", containerClassName)}><table role="table" {...props} data-responsive={responsive} className={cn("ui-table text-label", className)} /></div>; }
+export function Table({ responsive = "scroll", containerClassName, className, ...props }: TableProps) { return <div tabIndex={responsive === "scroll" ? 0 : undefined} className={cn("ui-table-scroll ui-focus", containerClassName)}><table role="table" {...props} data-responsive={responsive} className={cn("ui-table bg-panel text-label", className)} /></div>; }
 export function TableHeader(props: HTMLAttributes<HTMLTableSectionElement>) { return <thead role="rowgroup" {...props} />; }
 export function TableBody(props: HTMLAttributes<HTMLTableSectionElement>) { return <tbody role="rowgroup" {...props} />; }
 export function TableRow(props: HTMLAttributes<HTMLTableRowElement>) { return <tr role="row" {...props} />; }
