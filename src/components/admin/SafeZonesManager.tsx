@@ -9,6 +9,7 @@ import { apiFetch } from "../../utils/adminApi"; // ARC-L21: one shared admin/st
 import { useLiveEvents } from "../../utils/live";
 import ConfirmDialog from "../ui/ManagementConfirmDialog";
 import { ToastStackAdapter as ToastStack } from "../ui/Toast";
+import { ADMIN_CONNECTION_ERROR } from "./adminStrings";
 import { useToasts } from "../ui/Toast";
 
 interface SafeZoneItem {
@@ -148,7 +149,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
       }
     } catch (err) {
       console.error(err);
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setSaving(false);
     }
@@ -168,7 +169,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
         push(isArabic ? "فشل تحديث المركز الآمن" : "Échec de la mise à jour du centre", "error");
       }
     } catch {
-      push(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.", "error");
+      push(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr, "error");
     } finally {
       setBusyZoneIds((prev) => {
         const next = new Set(prev);
@@ -191,7 +192,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
         push(isArabic ? "فشل حذف المركز الآمن" : "Échec de la suppression du centre", "error");
       }
     } catch {
-      push(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.", "error");
+      push(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr, "error");
     } finally {
       setBusyZoneIds((prev) => {
         const next = new Set(prev);

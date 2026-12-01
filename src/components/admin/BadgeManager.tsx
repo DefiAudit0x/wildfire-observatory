@@ -8,6 +8,7 @@ import { BadgeCheck, Plus, Trash2, RefreshCw, ToggleLeft, ToggleRight, Save, X, 
 import { Language } from "../../types";
 import { apiFetch } from "../../utils/adminApi"; // ARC-L21: one shared admin/staff fetch helper
 import ConfirmDialog from "../ui/ManagementConfirmDialog";
+import { ADMIN_CONNECTION_ERROR } from "./adminStrings";
 
 interface Badge {
   code: string;
@@ -164,7 +165,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
         setMsg(isArabic ? (data.error || "فشل الإنشاء") : (data.error || "Échec de la création"));
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }
@@ -181,7 +182,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
         setMsg(isArabic ? "فشل التبديل" : "Échec du changement d'état");
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }
@@ -199,7 +200,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
         setMsg(isArabic ? "فشل الحذف" : "Échec de la suppression");
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }
@@ -262,7 +263,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
         setMsg(isArabic ? "فشل التحديث" : "Échec de la mise à jour");
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }

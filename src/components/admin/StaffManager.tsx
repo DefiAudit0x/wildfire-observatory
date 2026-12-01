@@ -9,6 +9,7 @@ import { Language } from "../../types";
 import { useStaffSession } from "../../hooks/useAuth";
 import { apiFetch, isSessionExpiry } from "../../utils/adminApi"; // ARC-L21/M33: shared helper + one session truth
 import ConfirmDialog from "../ui/ManagementConfirmDialog";
+import { ADMIN_CONNECTION_ERROR } from "./adminStrings";
 
 interface ConfirmState {
   title: string;
@@ -183,7 +184,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
         setMsg(isArabic ? (data.error || "فشل الإضافة") : (data.error || "Échec de l'ajout"));
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }
@@ -203,7 +204,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
         setMsg(isArabic ? (data.error || "فشل الحذف") : (data.error || "Échec de la suppression"));
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }
@@ -231,7 +232,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
         setMsg(isArabic ? (data.error || "فشل الإنشاء") : (data.error || "Échec de la création"));
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }
@@ -250,7 +251,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
         setMsg(isArabic ? (data.error || "فشل التحديث") : (data.error || "Échec de la mise à jour"));
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }
@@ -270,7 +271,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
         setMsg(isArabic ? (data.error || "فشل الحذف") : (data.error || "Échec de la suppression"));
       }
     } catch {
-      setMsg(isArabic ? "خطأ في الاتصال." : "Erreur de connexion.");
+      setMsg(isArabic ? ADMIN_CONNECTION_ERROR.ar : ADMIN_CONNECTION_ERROR.fr);
     } finally {
       setBusy(false);
     }
