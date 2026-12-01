@@ -80,7 +80,7 @@ describe.each([
           onToggleLocationConsent={() => {}}
         />
         <TabBar isArabic={isArabic} activeTab="home" privilegedTabVisible={false} rosterVisible={false} onSelectTab={() => {}} />
-        <section aria-label={isArabic ? "المحتوى الرئيسي" : "Contenu principal"} />
+        <section id="panel-home" role="tabpanel" aria-labelledby="tab-trigger-home" aria-label={isArabic ? "المحتوى الرئيسي" : "Contenu principal"} />
         <SosFab isArabic={isArabic} onTrigger={() => {}} />
         <AppFooter isArabic={isArabic} />
       </main>,
