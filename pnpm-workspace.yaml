@@ -21,7 +21,8 @@ overrides:
   'stream-json': 3.9.0
   'csv-parse': 7.0.2
   'minimatch@>=7': 11.0.1
-  'glob': 14.0.2
+  'cross-spawn': 7.1.0
+  'glob': 14.0.6
   'qs@<6.16.1': 6.16.1
   'fast-copy': 4.1.0
   '@fastify/busboy': 3.2.2
