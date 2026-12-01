@@ -398,16 +398,16 @@ export default function RegisteredTeams({ isArabic, teams, sosCalls, dispatchLoa
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-end gap-2">
-            <Search className="mb-3 size-4 text-muted" aria-hidden="true" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-1 basis-40 items-end gap-2">
+            <Search className="mb-3 size-4 shrink-0 text-muted" aria-hidden="true" />
             <Input
               label={isArabic ? "بحث في الفرق المسجلة" : "Recherche des équipes"}
               type="text"
               value={teamSearch}
               onChange={(e) => setTeamSearch(e.target.value)}
               placeholder={isArabic ? "ابحث عن فريق..." : "Rechercher..."}
-              wrapperClassName="w-40"
+              wrapperClassName="w-full min-w-0"
             />
           </div>
           <Button
