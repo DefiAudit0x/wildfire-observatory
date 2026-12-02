@@ -56,7 +56,7 @@ async function renderWithSession(role: string, unitId: string | null) {
 }
 
 function rowFor(agentId: string): Element {
-  const row = screen.getByText(agentId).closest('[class*="bg-gray-800"]');
+  const row = screen.getByText(agentId).closest('[class*="bg-elevated"]');
   if (!row) throw new Error(`row for ${agentId} not found`);
   return row;
 }
@@ -80,7 +80,7 @@ describe("StaffManager role matrix (Fix 33 — STF-1)", () => {
     expect(rowFor("SA-01").querySelector('button[title="حذف الحساب"]')).toBeNull();
     expect(rowFor("SA-01").querySelector('button[title="تفعيل / إيقاف"]')).toBeNull();
     // The header no longer overclaims full central access for an admin.
-    expect(screen.getByText("إدارة عامة — دون حسابات المشرف العام")).toBeTruthy();
+    expect(screen.getByText("إدارة عامة : دون حسابات المشرف العام")).toBeTruthy();
     expect(screen.queryByText("صلاحيات مركزية كاملة")).toBeNull();
   });
 

@@ -41,7 +41,7 @@ describe("AuditLog load errors (Fix 32 AUD-1)", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("network down"))));
     render(<AuditLog lang="ar" onAuthError={() => false} />);
     await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("تعذّر تحميل سجل التدقيق — تحقق من الاتصال")
+      expect(screen.getByRole("alert")).toHaveTextContent("تعذّر تحميل سجل التدقيق : تحقق من الاتصال")
     );
     expect(screen.queryByText("لا توجد إجراءات مسجلة بعد.")).not.toBeInTheDocument();
   });
