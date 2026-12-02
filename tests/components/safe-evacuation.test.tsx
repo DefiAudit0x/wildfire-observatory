@@ -140,7 +140,7 @@ describe("SafeEvacuation zone refresh (Fix 26 — EVAC-2)", () => {
     expect(screen.queryByText("مركز ب")).toBeNull();
     expect(screen.queryByText("مسار طريق حقيقي")).toBeNull();
     expect(
-      screen.getByText("تم إلغاء تنشيط مركز الإخلاء هذا أو إزالته — أُلغي المسار إليه.")
+      screen.getByText("تم إلغاء تنشيط مركز الإخلاء هذا أو إزالته : أُلغي المسار إليه.")
     ).toBeTruthy();
   });
 
@@ -165,7 +165,7 @@ describe("SafeEvacuation zone refresh (Fix 26 — EVAC-2)", () => {
     expect(screen.queryByText("المسار نشط على الخريطة")).toBeNull();
     expect(screen.queryByText("مسار طريق حقيقي")).toBeNull();
     expect(
-      screen.getByText("تم إلغاء تنشيط مركز الإخلاء هذا أو إزالته أثناء حساب المسار — اختر مركزًا آخر.")
+      screen.getByText("تم إلغاء تنشيط مركز الإخلاء هذا أو إزالته أثناء حساب المسار : اختر مركزًا آخر.")
     ).toBeTruthy();
   });
 
@@ -196,7 +196,7 @@ describe("SafeEvacuation zone refresh (Fix 26 — EVAC-2)", () => {
     });
     expect(screen.getByText("المسار نشط على الخريطة")).toBeTruthy();
     expect(screen.getByText("مسار طريق حقيقي")).toBeTruthy();
-    expect(screen.queryByText("تم إلغاء تنشيط مركز الإخلاء هذا أو إزالته — أُلغي المسار إليه.")).toBeNull();
+    expect(screen.queryByText("تم إلغاء تنشيط مركز الإخلاء هذا أو إزالته : أُلغي المسار إليه.")).toBeNull();
     expect(
       screen.getByText("تعذر التحقق من حالة مراكز الإخلاء حاليًا. لا تعتبر أي مركز آمنًا أو مفتوحًا دون تأكيد رسمي.")
     ).toBeTruthy();
@@ -212,7 +212,7 @@ describe("SafeEvacuation zone refresh (Fix 26 — EVAC-2)", () => {
     });
     expect(screen.queryByText("المسار نشط على الخريطة")).toBeNull();
     expect(screen.queryByText("مسار طريق حقيقي")).toBeNull();
-    expect(screen.getByText("تم نقل مركز الإخلاء هذا — أُلغي المسار إليه.")).toBeTruthy();
+    expect(screen.getByText("تم نقل مركز الإخلاء هذا : أُلغي المسار إليه.")).toBeTruthy();
     // B is still listed (same id) — only the route to its OLD destination
     // is gone.
     expect(screen.getByText("مركز ب")).toBeTruthy();
@@ -237,7 +237,7 @@ describe("SafeEvacuation zone refresh (Fix 26 — EVAC-2)", () => {
     expect(screen.queryByText("المسار نشط على الخريطة")).toBeNull();
     expect(screen.queryByText("مسار طريق حقيقي")).toBeNull();
     expect(
-      screen.getByText("تم نقل مركز الإخلاء هذا أثناء حساب المسار — اختر مركزًا آخر.")
+      screen.getByText("تم نقل مركز الإخلاء هذا أثناء حساب المسار : اختر مركزًا آخر.")
     ).toBeTruthy();
   });
 
