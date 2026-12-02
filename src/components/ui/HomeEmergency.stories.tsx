@@ -8,7 +8,7 @@ import { Button } from "./Button";
 function HomeEmergency({ lang = "ar", component = "home" }: { lang?: "ar" | "fr"; component?: "home" | "contacts" | "sos" }) {
   const [open, setOpen] = useState(false);
   const reports = [0, 1].map(index => ({ id: `home-${index}`, lat: 36.75 + index * 0.04, lng: 3.06, locationName: "Alger", wilaya: "Alger", description: "", severity: "critical" as const, status: "verified" as const, timestamp: new Date().toISOString(), consensusCount: 3 }));
-  return <div dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+  return <div dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} className="min-h-dvh bg-page p-4 text-text">
     {component === "home" && <HomeHub lang={lang} reportsCount={2} sosCount={1} reports={reports} userLocation={{ lat: 36.75, lng: 3.06 }} syncState="live" onNavigate={() => {}} onTriggerSOS={() => setOpen(true)} />}
     {component === "contacts" && <EmergencyContactsCard isArabic={lang === "ar"} />}
     {component === "sos" && <Button onClick={() => setOpen(true)}>{lang === "ar" ? "نداء استغاثة طارئ" : "SOS Urgence"}</Button>}

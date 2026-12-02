@@ -58,9 +58,9 @@ const zones = [{
 function Screen({ screen, lang }: { screen: "guides" | "radar" | "evacuation" | "volunteer"; lang: "ar" | "fr" }) {
   const userLocation = { lat: 36.8, lng: 7.6 };
   // A <main> landmark: the browser axe check requires one (landmark-one-main).
-  if (screen === "guides") return <main><SafetyGuides lang={lang} /></main>;
+  if (screen === "guides") return <main className="mx-auto w-full max-w-4xl" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}><SafetyGuides lang={lang} /></main>;
   if (screen === "radar") return <main><EvacuationRadar reports={reportFixtures} satellites={satelliteFixtures} userLocation={userLocation} lang={lang} /></main>;
-  if (screen === "evacuation") return <main><SafeEvacuation lang={lang} userLocation={userLocation} reports={reportFixtures} satellites={satelliteFixtures} /></main>;
+  if (screen === "evacuation") return <main className="mx-auto w-full max-w-6xl" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}><SafeEvacuation lang={lang} userLocation={userLocation} reports={reportFixtures} satellites={satelliteFixtures} /></main>;
   return <main><VolunteerRegistration lang={lang} /></main>;
 }
 

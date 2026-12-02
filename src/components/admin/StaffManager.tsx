@@ -39,7 +39,7 @@ interface StaffManagerProps {
 }
 
 // ARC-M33: the shared StaffSession type carries role: string | null (session
-// claims nothing until a probe succeeds) — accept that here.
+// claims nothing until a probe succeeds) : accept that here.
 function roleLabel(role: string | null, isArabic: boolean): string {
   const map: Record<string, string> = {
     superadmin: isArabic ? "مشرف عام" : "Super Admin",
@@ -52,7 +52,7 @@ function roleLabel(role: string | null, isArabic: boolean): string {
 
 export default function StaffManager({ lang }: StaffManagerProps) {
   const isArabic = lang === "ar";
-  // ARC-M33: the private session copy is gone — this surface reads the SAME
+  // ARC-M33: the private session copy is gone : this surface reads the SAME
   // shared session poll the App and RosterBoard use, so there is one truth
   // instead of two that can disagree while the other one claims the opposite.
   const { session: staffSession, refetch: refetchSession, loading: sessionLoading } = useStaffSession();
@@ -134,7 +134,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
     setLoginLoading(true);
     setMsg(null);
     try {
-      // W-M10: login rides the shared 15s ceiling — a hung link used to pin
+      // W-M10: login rides the shared 15s ceiling : a hung link used to pin
       // the submit spinner indefinitely.
       const res = await apiFetch("/api/auth/login", "POST", { agentId: agentId.trim(), password });
       const data = await res.json();
@@ -153,7 +153,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
   };
 
   const handleLogout = () => {
-    // CodeRabbit (PR #215, R2-#4): bare fetch() has no timeout — a hung
+    // CodeRabbit (PR #215, R2-#4): bare fetch() has no timeout : a hung
     // logout used to leave Promise.allSettled unsettled forever and the
     // session state stale. apiFetch applies the shared 15 s ceiling, so
     // an aborted request rejects, allSettled settles, and refetch runs.
@@ -280,23 +280,23 @@ export default function StaffManager({ lang }: StaffManagerProps) {
   if (sessionLoading) {
     return (
       <div className="text-center py-12">
-        <RefreshCw className="h-6 w-6 animate-spin mx-auto text-slate-400" />
-        <p className="text-xs text-gray-400 mt-3">{isArabic ? "جارٍ التحقق من الجلسة..." : "Vérification de la session..."}</p>
+        <RefreshCw className="h-6 w-6 animate-spin mx-auto text-muted" />
+        <p className="text-xs text-muted mt-3">{isArabic ? "جارٍ التحقق من الجلسة..." : "Vérification de la session..."}</p>
       </div>
     );
   }
 
   if (!staffSession.authenticated) {
     return (
-      <div id="staff-login-card" className="max-w-md mx-auto my-8 bg-zinc-950/80 border border-white/5 rounded-2xl p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
-        <div className="mx-auto w-16 h-16 bg-sky-600/10 border border-sky-500/20 rounded-2xl flex items-center justify-center text-sky-400">
+      <div id="staff-login-card" className="max-w-md mx-auto my-8 bg-page/80 border border-border-subtle rounded-card p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
+        <div className="mx-auto w-16 h-16 bg-info/10 border border-info/20 rounded-card flex items-center justify-center text-info">
           <ShieldCheck className="h-8 w-8" />
         </div>
         <div>
-          <h2 className="text-xl font-extrabold tracking-tight text-slate-100">
+          <h2 className="text-xl font-extrabold  text-text">
             {isArabic ? "دخول الكادر والوحدات" : "Accès Personnel & Unités"}
           </h2>
-          <p className="text-xs text-gray-400 mt-1.5 leading-normal">
+          <p className="text-xs text-muted mt-1.5 leading-normal">
             {isArabic
               ? "دخول خاص بأفراد الحماية المدنية (الوكلاء والقادة). المدير العام يدخل من لوحة التحكم الأمنية الرئيسية."
               : "Accès réservé au personnel de la protection civile (agents et chefs d'unité)."}
@@ -305,29 +305,29 @@ export default function StaffManager({ lang }: StaffManagerProps) {
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
             <Input label={isArabic ? "معرف الوكيل (agentId)" : "Identifiant Agent"} wrapperClassName="min-w-0 [&>label]:sr-only"
               type="text"
               placeholder={isArabic ? "معرف الوكيل (agentId)" : "Identifiant Agent"}
               value={agentId}
               onChange={(e) => setAgentId(e.target.value)}
               autoCapitalize="none"
-              className="w-full bg-black/50 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-600 transition-all font-mono text-center"
+              className="w-full bg-page border border-border-subtle rounded-card py-3 pl-11 pr-4 text-sm text-text placeholder:text-muted  focus:ring-2 focus:ring-info transition-colors font-mono text-center"
             />
           </div>
           <div className="relative">
-            <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
             <Input label={isArabic ? "كلمة المرور" : "Mot de passe"} wrapperClassName="min-w-0 [&>label]:sr-only"
               type={showPw ? "text" : "password"}
               placeholder={isArabic ? "كلمة المرور" : "Mot de passe"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-black/50 border border-white/10 rounded-xl py-3 pl-11 pr-11 text-sm text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 transition-all font-mono text-center"
+              className="w-full bg-page border border-border-subtle rounded-card py-3 pl-11 pr-11 text-sm text-text placeholder:text-muted  focus:ring-2 focus:ring-danger transition-colors font-mono text-center"
             />
             <Button variant="secondary" aria-label={isArabic ? "كلمة المرور" : "Mot de passe"}
               type="button"
               onClick={() => setShowPw((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-text cursor-pointer"
               tabIndex={-1}
             >
               {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -335,7 +335,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
           </div>
 
           {error && (
-            <p className="text-xs font-bold text-red-400 flex items-center gap-1.5 justify-center bg-red-500/5 py-2 rounded-lg border border-red-500/10">
+            <p className="text-xs font-bold text-danger flex items-center gap-1.5 justify-center bg-danger/10 py-2 rounded-card border border-danger/20">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span>{error}</span>
             </p>
@@ -344,7 +344,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
           <Button variant="secondary"
             type="submit"
             disabled={loginLoading}
-            className="w-full py-3 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-black tracking-wider uppercase shadow-lg shadow-sky-700/10 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-11 py-3 bg-phosphor hover:bg-phosphor text-page rounded-card text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             {loginLoading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <><Unlock className="h-4 w-4" /> <span>{isArabic ? "دخول" : "Connexion"}</span></>}
           </Button>
@@ -358,7 +358,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
   // superadmin account (server/routes/users.ts: manageForbiddenReason +
   // isTrueSuperadmin). "admin" manages staff globally EXCEPT superadmin
   // accounts; only the distinct superadmin credential touches those.
-  // The row predicates mirror the server matrix — keep them in sync.
+  // The row predicates mirror the server matrix : keep them in sync.
   const isTrueSuper = staffSession.role === "superadmin";
   const isStaffAdmin = isTrueSuper || staffSession.role === "admin";
 
@@ -378,43 +378,43 @@ export default function StaffManager({ lang }: StaffManagerProps) {
   return (
     <div className="space-y-5 w-full animate-fade-in">
       {/* Session header */}
-      <Card className="bg-zinc-900/50 border border-white/5 p-4 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+      <Card className="bg-elevated border border-border-subtle p-4 rounded-card flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 bg-sky-600/10 border border-sky-500/20 rounded-xl flex items-center justify-center text-sky-400">
+          <div className="h-10 w-10 bg-info/10 border border-info/20 rounded-card flex items-center justify-center text-info">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-black text-sm text-slate-100">{staffSession.name || staffSession.agentId}</h3>
-              <Badge className="bg-sky-700 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">
+              <h3 className="font-black text-sm text-text">{staffSession.name || staffSession.agentId}</h3>
+              <Badge className="bg-info text-text text-xs font-bold px-2 py-0.5 rounded-card ">
                 {roleLabel(staffSession.role, isArabic)}
               </Badge>
             </div>
-            <p className="text-[11px] text-gray-400 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               {staffSession.agentId && <span className="font-mono">{staffSession.agentId} · </span>}
               {isTrueSuper
                 ? (isArabic ? "صلاحيات مركزية كاملة" : "Accès central complet")
                 : isStaffAdmin
-                  ? (isArabic ? "إدارة عامة — دون حسابات المشرف العام" : "Gestion globale — sauf comptes Super Admin")
+                  ? (isArabic ? "إدارة عامة : دون حسابات المشرف العام" : "Gestion globale : sauf comptes Super Admin")
                   : (isArabic ? "مرتبط بوحدته فقط" : "Limité à son unité")}
             </p>
           </div>
         </div>
         <Button variant="secondary" type="button"
           onClick={handleLogout}
-          className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer"
+          className="px-4 py-2 bg-danger hover:bg-danger text-on-danger rounded-card text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>{isArabic ? "خروج" : "Déconnexion"}</span>
         </Button>
       </Card>
 
-      {/* Units management — superadmin only */}
+      {/* Units management : superadmin only */}
       {isStaffAdmin && (
-        <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-4">
+        <Card className="bg-elevated border border-border-subtle rounded-card p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Landmark className="h-4 w-4 text-amber-400" />
-            <h3 className="font-extrabold text-sm text-slate-200">
+            <Landmark className="h-4 w-4 text-amber" />
+            <h3 className="font-extrabold text-sm text-text">
               {isArabic ? "إدارة وحدات الحماية المدنية" : "Gestion des unités"}
             </h3>
           </div>
@@ -424,30 +424,30 @@ export default function StaffManager({ lang }: StaffManagerProps) {
               value={unitForm.code}
               onChange={(e) => setUnitForm((f) => ({ ...f, code: e.target.value }))}
               placeholder={isArabic ? "رمز الوحدة (مثال DZ16)" : "Code (ex: DZ16)"}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-amber-500/40"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted font-mono focus:ring-1 focus:ring-amber/40"
             />
             <Input label={isArabic ? "الاسم بالعربية" : "Nom en arabe"} wrapperClassName="min-w-0 [&>label]:sr-only"
               value={unitForm.nameAr}
               onChange={(e) => setUnitForm((f) => ({ ...f, nameAr: e.target.value }))}
               placeholder={isArabic ? "الاسم بالعربية" : "Nom en arabe"}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-amber-500/40"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted focus:ring-1 focus:ring-amber/40"
             />
             <Input label={isArabic ? "الاسم بالفرنسية" : "Nom en français"} wrapperClassName="min-w-0 [&>label]:sr-only"
               value={unitForm.nameFr}
               onChange={(e) => setUnitForm((f) => ({ ...f, nameFr: e.target.value }))}
               placeholder={isArabic ? "الاسم بالفرنسية" : "Nom en français"}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-amber-500/40"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted focus:ring-1 focus:ring-amber/40"
             />
             <Input label={isArabic ? "الولاية" : "Wilaya"} wrapperClassName="min-w-0 [&>label]:sr-only"
               value={unitForm.wilaya}
               onChange={(e) => setUnitForm((f) => ({ ...f, wilaya: e.target.value }))}
               placeholder={isArabic ? "الولاية" : "Wilaya"}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-amber-500/40"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted focus:ring-1 focus:ring-amber/40"
             />
             <Button variant="secondary"
               type="submit"
               disabled={busy}
-              className="px-3 py-2 bg-amber-600/15 hover:bg-amber-600/25 border border-amber-500/30 text-amber-400 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+              className="px-3 py-2 bg-amber/15 hover:bg-amber/25 border border-amber/30 text-amber rounded-card text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Plus className="h-4 w-4" />
               <span>{isArabic ? "إضافة" : "Ajouter"}</span>
@@ -456,13 +456,13 @@ export default function StaffManager({ lang }: StaffManagerProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {units.map((unit) => (
-              <Card key={unit.id} className="bg-black/40 border border-white/5 rounded-xl p-3.5 flex items-center justify-between gap-3">
+              <Card key={unit.id} className="bg-page border border-border-subtle rounded-card p-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <Badge className="bg-amber-500/10 text-amber-400 font-mono text-[10px] px-2 py-0.5 rounded">{unit.code}</Badge>
-                    <h4 className="font-bold text-xs text-slate-100 truncate">{unit.nameAr}</h4>
+                    <Badge className="bg-amber/10 text-amber font-mono text-xs px-2 py-0.5 rounded">{unit.code}</Badge>
+                    <h4 className="font-bold text-xs text-text truncate">{unit.nameAr}</h4>
                   </div>
-                  <p className="text-[10px] text-gray-400 mt-1 truncate">{unit.nameFr} · {unit.wilaya}</p>
+                  <p className="text-xs text-muted mt-1 truncate">{unit.nameFr} · {unit.wilaya}</p>
                 </div>
                 <Button variant="secondary" type="button"
                   onClick={() => setConfirmState({
@@ -471,7 +471,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
                     onConfirm: () => handleDeleteUnit(unit),
                   })}
                   disabled={busy}
-                  className="p-2 bg-zinc-900 hover:bg-red-600/25 border border-white/5 text-gray-400 hover:text-red-400 rounded-lg cursor-pointer transition-colors"
+                  className="p-2 bg-elevated hover:bg-danger/10 border border-border-subtle text-muted hover:text-danger rounded-card cursor-pointer transition-colors"
                   title={isArabic ? "حذف الوحدة" : "Supprimer l'unité"}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -479,7 +479,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
               </Card>
             ))}
             {units.length === 0 && !loadError && (
-              <p className="text-xs text-gray-400 text-center py-6 col-span-full">
+              <p className="text-xs text-muted text-center py-6 col-span-full">
                 {isArabic ? "لا توجد وحدات بعد." : "Aucune unité enregistrée."}
               </p>
             )}
@@ -487,14 +487,14 @@ export default function StaffManager({ lang }: StaffManagerProps) {
         </Card>
       )}
 
-      {/* Staff accounts — superadmin full listing; commander sees own unit */}
-      <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-4">
+      {/* Staff accounts : superadmin full listing; commander sees own unit */}
+      <Card className="bg-elevated border border-border-subtle rounded-card p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-emerald-400" />
-          <h3 className="font-extrabold text-sm text-slate-200">
+          <Users className="h-4 w-4 text-success" />
+          <h3 className="font-extrabold text-sm text-text">
             {isArabic ? "حسابات الكادر" : "Comptes du personnel"}
           </h3>
-          {!isStaffAdmin && <span className="text-[10px] text-gray-400">{isArabic ? "(وحدتك فقط)" : "(votre unité)"}</span>}
+          {!isStaffAdmin && <span className="text-xs text-muted">{isArabic ? "(وحدتك فقط)" : "(votre unité)"}</span>}
         </div>
 
         {(isStaffAdmin || staffSession.role === "commander") && (
@@ -503,30 +503,30 @@ export default function StaffManager({ lang }: StaffManagerProps) {
               value={userForm.agentId}
               onChange={(e) => setUserForm((f) => ({ ...f, agentId: e.target.value }))}
               placeholder={isArabic ? "معرف الوكيل" : "Agent ID"}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-emerald-500/40"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted font-mono focus:ring-1 focus:ring-success/40"
             />
             <Input label={isArabic ? "الاسم الكامل" : "Nom complet"} wrapperClassName="min-w-0 [&>label]:sr-only"
               value={userForm.name}
               onChange={(e) => setUserForm((f) => ({ ...f, name: e.target.value }))}
               placeholder={isArabic ? "الاسم الكامل" : "Nom complet"}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-emerald-500/40"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted focus:ring-1 focus:ring-success/40"
             />
             <Select label="" aria-label={isArabic ? "فعال / مناوب" : "Agent"} wrapperClassName="min-w-0 [&>label]:sr-only"
               value={userForm.role}
               onChange={(e) => setUserForm((f) => ({ ...f, role: e.target.value }))}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-300 font-bold focus:ring-1 focus:ring-emerald-500/40 focus:outline-none cursor-pointer"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text font-bold focus:ring-1 focus:ring-success/40  cursor-pointer"
               disabled={!isStaffAdmin}
             >
               <option value="agent">{isArabic ? "فعال / مناوب" : "Agent"}</option>
               <option value="commander">{isArabic ? "قائد وحدة" : "Commander"}</option>
               {isTrueSuper && <option value="superadmin">{isArabic ? "مشرف عام" : "Super Admin"}</option>}
             </Select>
-            <Select label="" aria-label={isArabic ? "— الوحدة —" : "— Unité —"} wrapperClassName="min-w-0 [&>label]:sr-only"
+            <Select label="" aria-label={isArabic ? ": الوحدة :" : ": Unité :"} wrapperClassName="min-w-0 [&>label]:sr-only"
               value={userForm.unitId}
               onChange={(e) => setUserForm((f) => ({ ...f, unitId: e.target.value }))}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-300 font-bold focus:ring-1 focus:ring-emerald-500/40 focus:outline-none cursor-pointer"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text font-bold focus:ring-1 focus:ring-success/40  cursor-pointer"
             >
-              <option value="">{isArabic ? "— الوحدة —" : "— Unité —"}</option>
+              <option value="">{isArabic ? ": الوحدة :" : ": Unité :"}</option>
               {units.map((u) => (
                 <option key={u.id} value={u.code}>
                   {u.code} · {isArabic ? u.nameAr : u.nameFr}
@@ -538,12 +538,12 @@ export default function StaffManager({ lang }: StaffManagerProps) {
               value={userForm.password}
               onChange={(e) => setUserForm((f) => ({ ...f, password: e.target.value }))}
               placeholder={isArabic ? "كلمة مرور (8+)" : "Mot de passe (8+)"}
-              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-emerald-500/40"
+              className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted font-mono focus:ring-1 focus:ring-success/40"
             />
             <Button variant="secondary"
               type="submit"
               disabled={busy}
-              className="px-3 py-2 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-400 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+              className="px-3 py-2 bg-success/15 hover:bg-success/25 border border-success/30 text-success rounded-card text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Plus className="h-4 w-4" />
               <span>{isArabic ? "إنشاء" : "Créer"}</span>
@@ -551,35 +551,35 @@ export default function StaffManager({ lang }: StaffManagerProps) {
           </form>
         )}
 
-        {msg && <p className="text-xs text-slate-400 bg-white/5 border border-white/10 px-3 py-2 rounded-lg">{msg}</p>}
-        {loadError && <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-lg">{loadError}</p>}
+        {msg && <p className="text-xs text-muted bg-white/5 border border-border-subtle px-3 py-2 rounded-card">{msg}</p>}
+        {loadError && <p role="alert" className="text-xs text-danger bg-danger/10 border border-danger/20 px-3 py-2 rounded-card">{loadError}</p>}
 
         <div className="space-y-2">
           {users.length === 0 && loaded && !loadError ? (
-            <p className="text-xs text-gray-400 text-center py-4">
+            <p className="text-xs text-muted text-center py-4">
               {isArabic ? "لا توجد حسابات كادر بعد." : "Aucun compte enregistré."}
             </p>
           ) : (
             users.map((user) => (
-              <Card key={user.agentId} className="bg-gray-800/40 border border-white/5 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <Card key={user.agentId} className="bg-elevated border border-border-subtle rounded-card px-3.5 py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-[10px] text-gray-400">{user.agentId}</span>
-                    <span className="text-xs font-bold text-slate-100">{user.name}</span>
-                    <Badge className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase ${
-                      user.role === "commander" ? "bg-amber-500/10 text-amber-400"
-                      : user.role === "superadmin" ? "bg-purple-500/10 text-purple-400"
-                      : "bg-emerald-500/10 text-emerald-400"
+                    <span className="font-mono text-xs text-muted">{user.agentId}</span>
+                    <span className="text-xs font-bold text-text">{user.name}</span>
+                    <Badge className={`text-xs px-2 py-0.5 rounded font-bold  ${
+                      user.role === "commander" ? "bg-amber/10 text-amber"
+                      : user.role === "superadmin" ? "bg-phosphor/10 text-info"
+                      : "bg-success/10 text-success"
                     }`}>
                       {roleLabel(user.role, isArabic)}
                     </Badge>
-                    <Badge className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase ${
-                      user.isActive ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
+                    <Badge className={`text-xs px-2 py-0.5 rounded font-bold  ${
+                      user.isActive ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
                     }`}>
                       {isArabic ? (user.isActive ? "نشط" : "موقوف") : (user.isActive ? "Actif" : "Bloqué")}
                     </Badge>
                   </div>
-                  <p className="text-[10px] text-gray-400 mt-0.5 font-mono">
+                  <p className="text-xs text-muted mt-0.5 font-mono">
                     {units.find((u) => u.code === user.unitId)?.nameAr || user.unitId}
                   </p>
                 </div>
@@ -592,7 +592,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
                         onConfirm: () => handleDeleteUser(user),
                       })}
                       disabled={busy}
-                      className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-950/20 rounded-lg cursor-pointer transition-colors"
+                      className="p-1.5 text-muted hover:text-danger hover:bg-danger/10 rounded-card cursor-pointer transition-colors"
                       title={isArabic ? "حذف الحساب" : "Supprimer le compte"}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -602,11 +602,11 @@ export default function StaffManager({ lang }: StaffManagerProps) {
                     <Button variant="secondary" type="button"
                       onClick={() => handleToggleUser(user)}
                       disabled={busy}
-                      className="p-1.5 text-gray-400 hover:text-emerald-400 hover:bg-emerald-950/20 rounded-lg cursor-pointer transition-colors"
+                      className="p-1.5 text-muted hover:text-success hover:bg-success/10 rounded-card cursor-pointer transition-colors"
                       title={isArabic ? "تفعيل / إيقاف" : "Activer / Bloquer"}
                     >
                       <Lock
-                        className={`h-3.5 w-3.5 ${!user.isActive ? "text-red-400" : ""}`}
+                        className={`h-3.5 w-3.5 ${!user.isActive ? "text-danger" : ""}`}
                       />
                     </Button>
                   )}

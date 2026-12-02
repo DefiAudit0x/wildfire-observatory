@@ -49,7 +49,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
   const [busyZoneIds, setBusyZoneIds] = useState<Set<string>>(new Set());
   const { toasts, push } = useToasts();
 
-  // Fix 26 review (Minor m1 — ARC-M27): onAuthError is an inline prop
+  // Fix 26 review (Minor m1 : ARC-M27): onAuthError is an inline prop
   // recreated on every parent render, so its identity in the fetchZones
   // dependency array re-ran the mount effect on EVERY keystroke typed
   // anywhere in the admin panel. The latest callback lives in a ref (the
@@ -63,14 +63,14 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
   const fetchSeqRef = useRef(0);
 
   // Fix 26 (SZM-1): the manager loads from the admin endpoint, which
-  // returns inactive records too — the public GET hides them by design,
+  // returns inactive records too : the public GET hides them by design,
   // so the "inactive" filter and the reactivation toggle were dead code
   // until now. apiFetch adds the 15 s timeout and routes a non-OK
   // response through onAuthError, so an expired admin session surfaces
   // through the panel's session flow instead of silently keeping a stale
   // list (the old fetchZones ignored non-OK responses entirely).
   const fetchZones = useCallback(async () => {
-    // Fix 26b (watch Major 4666538050): sequence guard — the mount effect
+    // Fix 26b (watch Major 4666538050): sequence guard : the mount effect
     // and the safezones:changed subscription can both start a GET, so an
     // older response landing last overwrote the newer list and cleared
     // `loading` while the newer request was still in flight (the same
@@ -86,7 +86,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
         const data = await res.json();
         // Fix 26c (watch Minor 4666879313): the check must ALSO run after
         // the parse. If the older response's body streams slowly, a newer
-        // request can start and complete during the older json() await —
+        // request can start and complete during the older json() await :
         // then the older body overwrote the newer list. (The sibling
         // loadZones in SafeEvacuation already checks after res.json(); this
         // was the one place that didn't.)
@@ -110,7 +110,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
   }, [fetchZones]);
 
   // Fix 26 (SZM-1, D5): a second admin's toggle/delete shows up without
-  // a manual refresh — the same 4-line pattern as the citizen page.
+  // a manual refresh : the same 4-line pattern as the citizen page.
   useLiveEvents((event) => {
     if (event.type === "safezones:changed") fetchZones();
   });
@@ -156,7 +156,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
   };
 
   const handleToggleActive = async (zone: SafeZoneItem) => {
-    // ARC-L18: double-click guard — two PUTs raced the same flip.
+    // ARC-L18: double-click guard : two PUTs raced the same flip.
     if (busyZoneIds.has(zone.id)) return;
     setBusyZoneIds((prev) => new Set(prev).add(zone.id));
     try {
@@ -180,7 +180,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
   };
 
   const handleDeleteZone = async (id: string) => {
-    // ARC-L18: double-click guard — two DELETEs raced the same id.
+    // ARC-L18: double-click guard : two DELETEs raced the same id.
     if (busyZoneIds.has(id)) return;
     setBusyZoneIds((prev) => new Set(prev).add(id));
     try {
@@ -216,11 +216,11 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
 
   return (
     <div className="space-y-4">
-      {loadError && <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-lg">{loadError}</p>}
+      {loadError && <p role="alert" className="text-xs text-danger bg-danger/10 border border-danger/20 px-3 py-2 rounded-card">{loadError}</p>}
       {/* Add Zone Form */}
-      <form onSubmit={handleAddZone} className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-3">
-        <h3 className="font-extrabold text-sm text-slate-200 flex items-center gap-2">
-          <Plus className="h-4 w-4 text-emerald-400" />
+      <form onSubmit={handleAddZone} className="bg-elevated border border-border-subtle rounded-card p-5  space-y-3">
+        <h3 className="font-extrabold text-sm text-text flex items-center gap-2">
+          <Plus className="h-4 w-4 text-success" />
           {isArabic ? "إضافة مركز آمن جديد" : "Ajouter un centre sécurisé"}
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -228,28 +228,28 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
             value={form.nameAr}
             onChange={(e) => setForm({ ...form, nameAr: e.target.value })}
             placeholder={isArabic ? "الاسم بالعربية *" : "Nom (arabe) *"}
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted  focus:ring-1 focus:ring-success/40"
           />
           <Input label={isArabic ? "الاسم بالفرنسية *" : "Nom (français) *"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.nameFr}
             onChange={(e) => setForm({ ...form, nameFr: e.target.value })}
             placeholder={isArabic ? "الاسم بالفرنسية *" : "Nom (français) *"}
             dir="ltr"
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted  focus:ring-1 focus:ring-success/40"
           />
           <Input label={"Latitude * (ex: 36.5058)"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.lat}
             onChange={(e) => setForm({ ...form, lat: e.target.value })}
             placeholder="Latitude * (ex: 36.5058)"
             dir="ltr"
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted  focus:ring-1 focus:ring-success/40"
           />
           <Input label={"Longitude * (ex: 2.8266)"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.lng}
             onChange={(e) => setForm({ ...form, lng: e.target.value })}
             placeholder="Longitude * (ex: 2.8266)"
             dir="ltr"
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted  focus:ring-1 focus:ring-success/40"
           />
           <Input label={isArabic ? "الاستيعاب (شخص)" : "Capacité (pers)"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.capacity}
@@ -258,9 +258,9 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
             min="1"
             placeholder={isArabic ? "الاستيعاب (شخص)" : "Capacité (pers)"}
             dir="ltr"
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted  focus:ring-1 focus:ring-success/40"
           />
-          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-text cursor-pointer">
             <input
               type="checkbox"
               checked={form.hasMedical}
@@ -271,7 +271,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
           </label>
         </div>
         {msg && (
-          <p className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+          <p className="text-xs font-bold text-amber flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5" />
             {msg}
           </p>
@@ -279,7 +279,7 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
         <Button variant="secondary"
           type="submit"
           disabled={saving}
-          className="px-4 py-2 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+          className="px-4 py-2 bg-success/15 hover:bg-success/25 border border-success/20 text-success rounded-card text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? (isArabic ? "جارٍ الحفظ..." : "Enregistrement...") : (isArabic ? "حفظ المركز" : "Enregistrer")}
@@ -287,17 +287,17 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
       </form>
 
       {/* Zones List */}
-      <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-2">
+      <Card className="bg-elevated border border-border-subtle rounded-card p-5  space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="font-extrabold text-sm text-slate-200 flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-sky-400" />
+          <h3 className="font-extrabold text-sm text-text flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-info" />
             {isArabic ? "المراكز الآمنة المسجلة" : "Centres sécurisés enregistrés"}
           </h3>
           <Button variant="secondary" type="button"
             aria-label={isArabic ? "تحديث" : "Rafraîchir"}
             onClick={fetchZones}
             disabled={loading}
-            className="p-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-slate-300 cursor-pointer transition-all"
+            className="p-1.5 bg-elevated hover:bg-hover border border-border-subtle rounded-card text-text cursor-pointer transition-colors"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </Button>
@@ -305,19 +305,19 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
 
         <div className="flex flex-col sm:flex-row items-stretch gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
             <Input label={isArabic ? "ابحث عن مركز بالاسم..." : "Rechercher un centre..."} wrapperClassName="min-w-0 [&>label]:sr-only"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isArabic ? "ابحث عن مركز بالاسم..." : "Rechercher un centre..."}
-              className="w-full bg-black/50 border border-white/10 rounded-lg py-2 pl-9 pr-3 text-xs text-slate-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-sky-500/40"
+              className="w-full bg-page border border-border-subtle rounded-card py-2 pl-9 pr-3 text-xs text-text placeholder:text-muted  focus:ring-1 focus:ring-info/40"
             />
           </div>
           <Select label="" aria-label={isArabic ? "كل الحالات" : "Tous"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
-            className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-300 font-bold focus:ring-1 focus:ring-sky-500/40 focus:outline-none cursor-pointer"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text font-bold focus:ring-1 focus:ring-info/40  cursor-pointer"
           >
             <option value="all">{isArabic ? "كل الحالات" : "Tous"}</option>
             <option value="active">{isArabic ? "نشط" : "Actif"}</option>
@@ -327,17 +327,17 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
 
         <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
           {filteredZones.length === 0 && !loadError ? (
-            <div className="text-center py-8 text-xs text-gray-400">
+            <div className="text-center py-8 text-xs text-muted">
               {isArabic ? "لا توجد مراكز مطابقة." : "Aucun centre correspondant."}
             </div>
           ) : filteredZones.length > 0 ? filteredZones.map((z) => (
-              <Card key={z.id} className={`bg-black/40 border rounded-lg p-3 flex items-center justify-between gap-3 ${z.isActive === false ? "border-white/5" : "border-emerald-500/20"}`}>
+              <Card key={z.id} className={`bg-page border rounded-card p-3 flex items-center justify-between gap-3 ${z.isActive === false ? "border-border-subtle" : "border-success/20"}`}>
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-xs font-bold text-slate-200 truncate flex items-center gap-1.5">
-                    {z.hasMedical && <ShieldCheck className="h-3 w-3 text-emerald-400 shrink-0" />}
+                  <p className="text-xs font-bold text-text truncate flex items-center gap-1.5">
+                    {z.hasMedical && <ShieldCheck className="h-3 w-3 text-success shrink-0" />}
                     {isArabic ? z.nameAr : z.nameFr}
                   </p>
-                  <p className="text-[10px] text-gray-400 font-mono">
+                  <p className="text-xs text-muted font-mono">
                     {z.lat.toFixed(4)}, {z.lng.toFixed(4)} • {z.capacity.toLocaleString()} pers
                   </p>
                 </div>
@@ -345,17 +345,17 @@ export default function SafeZonesManager({ lang, onAuthError }: SafeZonesManager
                   <Button variant="secondary" type="button"
                     onClick={() => handleToggleActive(z)}
                     disabled={busyZoneIds.has(z.id)}
-                    className={`px-2 py-1 rounded text-[10px] font-bold border transition-all cursor-pointer disabled:opacity-50 ${
+                    className={`px-2 py-1 rounded text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
                       z.isActive === false
-                        ? "bg-zinc-900 text-gray-400 border-white/10"
-                        : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                        ? "bg-elevated text-muted border-border-subtle"
+                        : "bg-success/10 text-success border-success/20"
                     }`}
                   >
                     {z.isActive === false ? (isArabic ? "مُعطّل" : "Inactif") : (isArabic ? "نشط" : "Actif")}
                   </Button>
                   <Button variant="secondary" type="button"
                     onClick={() => setConfirmDelete(z.id)}
-                    className="p-1.5 bg-zinc-900 hover:bg-red-600/25 border border-white/10 text-gray-400 hover:text-red-400 rounded transition-all cursor-pointer"
+                    className="p-1.5 bg-elevated hover:bg-danger/10 border border-border-subtle text-muted hover:text-danger rounded transition-colors cursor-pointer"
                     title={isArabic ? "حذف المركز" : "Supprimer le centre"}
                   >
                     <Trash2 className="h-3 w-3" />

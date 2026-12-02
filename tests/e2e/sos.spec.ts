@@ -53,13 +53,13 @@ test.describe("SOS emergency flow", () => {
 
   test("SOS floating button opens the emergency modal", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "أنا محاصر — نداء استغاثة", exact: true }).click();
+    await page.getByRole("button", { name: "أنا محاصر - نداء استغاثة", exact: true }).click();
     await expect(page.getByText(/نداء استغاثة طارئ/i)).toBeVisible({ timeout: 5000 });
   });
 
   test("emergency modal degrades gracefully without a location", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "أنا محاصر — نداء استغاثة", exact: true }).click();
+    await page.getByRole("button", { name: "أنا محاصر - نداء استغاثة", exact: true }).click();
     await expect(page.getByText(/تعذّر تحديد موقعك|Position indéterminée/i)).toBeVisible({ timeout: 5000 });
     // The header icon now has an accessible close name too; use the footer action.
     await page.getByRole("button", { name: /إغلاق|Fermer/i }).last().click();
@@ -68,7 +68,7 @@ test.describe("SOS emergency flow", () => {
 
   test("no-location SOS exposes all verified direct emergency fallbacks", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "أنا محاصر — نداء استغاثة", exact: true }).click();
+    await page.getByRole("button", { name: "أنا محاصر - نداء استغاثة", exact: true }).click();
     const modal = page.getByRole("dialog");
     await expect(modal.getByText("تعذّر تحديد موقعك", { exact: true })).toBeVisible({ timeout: 5000 });
     const contacts = [
@@ -149,7 +149,7 @@ test.describe("PWA shell", () => {
     // actually boot React: the emergency button must render and the report
     // tab must open the form, both with the network still offline.
     await expect(
-      page.getByRole("button", { name: "أنا محاصر — نداء استغاثة", exact: true })
+      page.getByRole("button", { name: "أنا محاصر - نداء استغاثة", exact: true })
     ).toBeVisible({ timeout: 10000 });
     await page.click('button:has-text("إرسال بلاغ حريق")');
     await expect(page.getByText(/إرسال بلاغ عاجل عن حريق/i)).toBeVisible({ timeout: 10000 });

@@ -10,17 +10,17 @@ interface ActivityFeedProps {
 }
 
 const SEV_CLS: Record<string, string> = {
-  low: "border-sky-500/20 bg-sky-500/5",
-  medium: "border-amber-500/20 bg-amber-500/5",
-  high: "border-orange-500/20 bg-orange-500/5",
-  critical: "border-red-500/30 bg-red-500/10",
+  low: "border-info/20 bg-info/10",
+  medium: "border-amber/20 bg-amber/10",
+  high: "border-muted/20 bg-muted/10",
+  critical: "border-danger/20 bg-danger/10",
 };
 
 const SEV_DOT: Record<string, string> = {
-  low: "bg-sky-400",
-  medium: "bg-amber-400",
-  high: "bg-orange-400",
-  critical: "bg-red-500",
+  low: "bg-info",
+  medium: "bg-amber",
+  high: "bg-muted",
+  critical: "bg-danger",
 };
 
 function timeAgo(ts: string, isArabic: boolean, now: number): string {
@@ -34,12 +34,12 @@ function timeAgo(ts: string, isArabic: boolean, now: number): string {
 }
 
 // ARC-L22: the status chip previously rendered `{isArabic ? rep.status : rep.status}`
-// — a dead ternary that showed English machine values in the Arabic UI.
+// : a dead ternary that showed English machine values in the Arabic UI.
 const STATUS_META: Record<string, { ar: string; fr: string; cls: string }> = {
-  pending: { ar: "بانتظار التحقق", fr: "En attente", cls: "bg-yellow-500/10 text-yellow-400" },
-  verified: { ar: "مُوثّق", fr: "Vérifié", cls: "bg-emerald-500/10 text-emerald-400" },
-  resolved: { ar: "معالَج", fr: "Résolu", cls: "bg-blue-500/10 text-blue-400" },
-  rejected: { ar: "مرفوض", fr: "Rejeté", cls: "bg-red-500/10 text-red-400" },
+  pending: { ar: "بانتظار التحقق", fr: "En attente", cls: "bg-amber/10 text-amber" },
+  verified: { ar: "مُوثّق", fr: "Vérifié", cls: "bg-success/10 text-success" },
+  resolved: { ar: "معالَج", fr: "Résolu", cls: "bg-info/10 text-info" },
+  rejected: { ar: "مرفوض", fr: "Rejeté", cls: "bg-danger/10 text-danger" },
 };
 
 export default function ActivityFeed({ isArabic, reports }: ActivityFeedProps) {
@@ -50,7 +50,7 @@ export default function ActivityFeed({ isArabic, reports }: ActivityFeedProps) {
     .slice(0, 30);
 
   return (
-    <Card variant="elevated" className="flex flex-col overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+    <Card variant="elevated" className="flex flex-col overflow-hidden p-0 ">
       <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-3">
         <Activity className="size-4 text-success" aria-hidden="true" />
         <CardTitle className="text-label">{isArabic ? "النشاط الميداني" : "Flux d'activité terrain"}</CardTitle>
@@ -64,20 +64,20 @@ export default function ActivityFeed({ isArabic, reports }: ActivityFeedProps) {
             <article key={rep.id} className={`space-y-2 rounded-card border p-3 text-start text-label ${sevCls}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2 truncate font-bold text-foreground">
-                  <span className={`size-2 shrink-0 rounded-full ${dot} ${rep.severity === "critical" ? "motion-safe:animate-ping" : ""}`} aria-hidden="true" />
+                  <span className={`size-2 shrink-0 rounded-card ${dot} ${rep.severity === "critical" ? "motion-safe:animate-ping" : ""}`} aria-hidden="true" />
                   {rep.locationName}
                 </span>
-                <Badge variant="status" tone={rep.status === "verified" ? "success" : rep.status === "rejected" ? "danger" : rep.status === "resolved" ? "info" : "warning"} className="shrink-0 text-[10px]">{isArabic ? status.ar : status.fr}</Badge>
+                <Badge variant="status" tone={rep.status === "verified" ? "success" : rep.status === "rejected" ? "danger" : rep.status === "resolved" ? "info" : "warning"} className="shrink-0 text-xs">{isArabic ? status.ar : status.fr}</Badge>
               </div>
               <div className="flex items-center justify-between text-label text-muted">
                 <span className="flex items-center gap-1"><MapPin className="size-3" aria-hidden="true" />{rep.wilaya}</span>
                 <span>{timeAgo(rep.timestamp, isArabic, now)}</span>
               </div>
               <div className="flex items-center gap-2 text-label text-muted">
-                {rep.reporterType === "official" && <span className="text-warning" aria-label={isArabic ? "رسمي" : "Officiel"}>🛡️</span>}
-                {rep.reporterType === "volunteer" && <span className="text-success" aria-label={isArabic ? "متطوع" : "Bénévole"}>💚</span>}
+                {rep.reporterType === "official" && <span className="text-warning" aria-label={isArabic ? "رسمي" : "Officiel"}></span>}
+                {rep.reporterType === "volunteer" && <span className="text-success" aria-label={isArabic ? "متطوع" : "Bénévole"}></span>}
                 <span>{isArabic ? "تأكيد" : "Conf"}: {rep.consensusCount}</span>
-                {rep.aiVerification && <Badge variant="coverage" tone="success" className="text-[10px]"><Sparkles className="size-3" aria-hidden="true" />{rep.aiVerification.isVerified ? "AI" : "AI?"}</Badge>}
+                {rep.aiVerification && <Badge variant="coverage" tone="success" className="text-xs"><Sparkles className="size-3" aria-hidden="true" />{rep.aiVerification.isVerified ? "AI" : "AI?"}</Badge>}
                 {rep.reporterType === "official" && <span className="flex items-center gap-1 text-warning"><ShieldCheck className="size-3" aria-hidden="true" />{isArabic ? "رسمي" : "Officiel"}</span>}
               </div>
             </article>

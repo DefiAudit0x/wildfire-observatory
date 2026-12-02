@@ -105,10 +105,10 @@ export default function StatCards({ isArabic, reports, satellites, sosCalls, act
         <Card key={label} variant={urgent ? "status" : "elevated"} className="min-w-0 p-3">
           <div className="mb-1 flex items-center gap-2">
             <Icon className={`size-4 shrink-0 ${urgent ? "text-danger motion-safe:animate-pulse" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : tone === "info" ? "text-info" : "text-danger-text"}`} aria-hidden="true" />
-            <span className="min-w-0 text-[10px] font-extrabold uppercase tracking-wider text-muted">{label}</span>
+            <span className="min-w-0 text-xs font-extrabold   text-muted">{label}</span>
           </div>
           <p className="text-2xl font-black text-foreground">{count}</p>
-          {detail && <Badge variant="coverage" tone={tone} className="mt-1 text-[10px]">{detail}</Badge>}
+          {detail && <Badge variant="coverage" tone={tone} className="mt-1 text-xs">{detail}</Badge>}
         </Card>
       ))}
     </div>

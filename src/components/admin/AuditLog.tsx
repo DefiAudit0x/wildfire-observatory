@@ -23,9 +23,9 @@ function renderDetails(details: Record<string, unknown>) {
   return (
     <div className="mt-2 space-y-1">
       {Object.entries(details).map(([key, value]) => (
-        <div key={key} className="flex flex-wrap gap-x-2 text-[10px]">
-          <span className="text-gray-400 font-bold shrink-0">{key}:</span>
-          <span className="text-gray-400 break-all">
+        <div key={key} className="flex flex-wrap gap-x-2 text-xs">
+          <span className="text-muted font-bold shrink-0">{key}:</span>
+          <span className="text-muted break-all">
             {typeof value === "object" ? JSON.stringify(value) : String(value)}
           </span>
         </div>
@@ -40,7 +40,7 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   // Fix 32 (AUD-1): a failed load used to render exactly like an empty
-  // trail ("No actions recorded") — the operator could not tell "nothing
+  // trail ("No actions recorded") : the operator could not tell "nothing
   // happened" from "the log is unreachable". Follow-up (D8): fetchEntries
   // still rides a raw fetch with no timeout; switching to apiFetch is a
   // separate change, recorded in FIX_PLAN.md.
@@ -57,7 +57,7 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
 
   // Fix 32b (CodeRabbit review 6031586408, Minor 1): fetchEntries is
   // recreated when isArabic changes and the mount effect re-runs it, but the
-  // earlier request was never cancelled — a late failure from the superseded
+  // earlier request was never cancelled : a late failure from the superseded
   // request overwrote the current load's state (banner over a successfully
   // loaded trail), and a late success overwrote entries and reset the page.
   // Only the latest request may write entries/page/loadError/loading.
@@ -118,8 +118,8 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
       console.error("Failed to load audit log", err);
       if (isCurrent()) {
         setLoadError(isArabic
-          ? "تعذّر تحميل سجل التدقيق — تحقق من الاتصال"
-          : "Échec du chargement du journal — vérifiez la connexion");
+          ? "تعذّر تحميل سجل التدقيق : تحقق من الاتصال"
+          : "Échec du chargement du journal : vérifiez la connexion");
       }
     } finally {
       if (isCurrent()) setLoading(false);
@@ -145,16 +145,16 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
   const paginated = entries.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
 
   return (
-    <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 shadow-lg space-y-4">
+    <Card className="bg-elevated border border-border-subtle rounded-card p-5  space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h3 className="font-extrabold text-sm text-slate-200 flex items-center gap-2">
-          <ScrollText className="h-4 w-4 text-amber-400" />
+        <h3 className="font-extrabold text-sm text-text flex items-center gap-2">
+          <ScrollText className="h-4 w-4 text-amber" />
           {isArabic ? "سجل تدقيق إجراءات المشرفين" : "Journal d'audit des actions admin"}
         </h3>
         <Button variant="secondary" type="button"
           onClick={fetchEntries}
           disabled={loading}
-          className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-[11px] font-bold text-slate-300 flex items-center gap-1.5 cursor-pointer transition-all"
+          className="px-3 py-1.5 bg-elevated hover:bg-hover border border-border-subtle rounded-card text-xs font-bold text-text flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
           {isArabic ? "تحديث" : "Rafraîchir"}
@@ -164,34 +164,34 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
       <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
         {/* Fix 32 (AUD-1): a failed load renders an error banner, never the
             empty message. A failed refresh keeps the old entries visible
-            UNDER the banner — blanking the list would destroy information
+            UNDER the banner : blanking the list would destroy information
             the operator still needs. */}
         {loadError && entries.length === 0 ? (
-          <div role="alert" className="text-center py-10 text-xs text-red-300">
+          <div role="alert" className="text-center py-10 text-xs text-danger">
             {loadError}
           </div>
         ) : (
           <>
             {loadError && (
-              <Card role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">
+              <Card role="alert" className="rounded-card border border-danger/20 bg-danger/10 px-3 py-2 text-xs text-danger">
                 {loadError}
               </Card>
             )}
             {entries.length === 0 && !loading ? (
-              <div className="text-center py-10 text-xs text-gray-400">
+              <div className="text-center py-10 text-xs text-muted">
                 {isArabic ? "لا توجد إجراءات مسجلة بعد." : "Aucune action enregistrée pour l'instant."}
               </div>
             ) : (
               paginated.map((e) => (
-                <Card key={e.id} className="bg-black/40 border border-white/5 rounded-lg p-3 flex items-start justify-between gap-3">
+                <Card key={e.id} className="bg-page border border-border-subtle rounded-card p-3 flex items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
-                    <p className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                      <ShieldCheck className="h-3 w-3 text-amber-400 shrink-0" />
+                    <p className="text-xs font-bold text-text flex items-center gap-1.5">
+                      <ShieldCheck className="h-3 w-3 text-amber shrink-0" />
                       {actionLabel(e.action)}
                     </p>
                     {renderDetails(e.details)}
                   </div>
-                  <span className="text-[10px] text-gray-400 font-mono shrink-0 flex items-center gap-1">
+                  <span className="text-xs text-muted font-mono shrink-0 flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     {new Date(e.timestamp).toLocaleString(isArabic ? "ar-DZ" : "fr-DZ")}
                   </span>
@@ -207,16 +207,16 @@ export default function AuditLog({ lang, onAuthError }: AuditLogProps) {
           <Button variant="secondary" type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={safePage <= 1}
-            className="p-2 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-slate-300 flex items-center gap-1 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+            className="p-2 bg-elevated hover:bg-hover border border-border-subtle rounded-card text-text flex items-center gap-1 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
           >
             {isArabic ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
             {isArabic ? "السابق" : "Précédent"}
           </Button>
-          <span className="text-xs text-gray-400 font-mono">{safePage} / {totalPages}</span>
+          <span className="text-xs text-muted font-mono">{safePage} / {totalPages}</span>
           <Button variant="secondary" type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={safePage >= totalPages}
-            className="flex px-2 py-2 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-zinc-300 flex items-center gap-1 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+            className="flex px-2 py-2 bg-elevated hover:bg-hover border border-border-subtle rounded-card text-muted flex items-center gap-1 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
           >
             {isArabic ? "التالي" : "Suivant"}
             {isArabic ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}

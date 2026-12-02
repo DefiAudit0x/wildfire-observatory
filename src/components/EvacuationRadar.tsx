@@ -137,11 +137,6 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    @keyframes radar-blip-ping {
-      0% { r: 5; opacity: 0.85; }
-      70% { r: 16; opacity: 0; }
-      100% { r: 16; opacity: 0; }
-    }
   `;
 
   const getDistance = (lat1: number, lng1: number, lat2: number, lng2: number) =>
@@ -297,16 +292,16 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
     : [{ l: "N", b: 0 }, { l: "E", b: 90 }, { l: "S", b: 180 }, { l: "O", b: 270 }];
 
   return (
-    <Card variant="page" className="bg-zinc-900/60 border-red-500/10 p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)] font-mono text-slate-200" dir={isArabic ? "rtl" : "ltr"}>
+    <Card variant="page" className="bg-elevated border border-border p-4 font-sans text-text" dir={isArabic ? "rtl" : "ltr"}>
       <style>{sweepKeyframes}</style>
-      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-white/5 pb-4 mb-4 gap-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-border pb-4 mb-4 gap-3">
         <div className="flex items-center gap-2">
-          <Compass className="h-5 w-5 text-red-500 animate-spin" style={{ animationDuration: "12s" }} />
+          <Compass className="h-5 w-5 text-phosphor" />
           <div>
-            <h2 className="font-bold text-base text-slate-100">
+            <h2 className="font-bold text-base text-text">
               {isArabic ? "رادار التوجيه الذكي ومكافحة الانتشار" : "Radar d'Évacuation Tactique & Propagation"}
             </h2>
-            <p className="text-[10px] text-slate-400 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               {isArabic
                 ? "بلاغات موثقة + نقاط الأقمار الصناعية + الرياح الحية في نطاق 30 كم"
                 : "Signalements vérifiés + points satellites + vent live dans un rayon de 30 km"}
@@ -314,15 +309,15 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
           </div>
         </div>
 
-        <div className="flex items-center gap-3 bg-red-950/20 border border-red-500/20 p-2 rounded-lg text-xs">
-          <Wind className="h-4 w-4 text-orange-400 animate-pulse" />
+        <div className="flex flex-wrap items-center gap-3 bg-panel border border-border p-2 rounded-sm text-xs">
+          <Wind className="h-4 w-4 text-amber" />
           <div>
-            <p className="text-[10px] text-gray-400">{isArabic ? "ناقل الرياح السطحية" : "Vent & Vitesse"}</p>
-            <p className="font-bold text-orange-400">
+            <p className="text-xs text-muted">{isArabic ? "ناقل الرياح السطحية" : "Vent & Vitesse"}</p>
+            <p className="font-mono font-bold text-amber">
               {wind && windFresh ? `${wind.speed} km/h • ${getDirectionName(wind.direction)} (${wind.temperature}°C)` : (isArabic ? "البيانات غير متاحة" : "Données indisponibles")}
             </p>
           </div>
-          <Badge tone={windFresh ? "success" : "neutral"} className="text-[8px] px-1 py-0.5"
+          <Badge tone={windFresh ? "success" : "neutral"} className="text-xs px-1 py-0.5"
             title={windFresh
               ? (isArabic ? "بيانات جوية حية من Open-Meteo" : "Données météo live Open-Meteo")
               : (isArabic ? "بيانات الرياح الحية غير متاحة؛ لا يتم حساب اتجاه الانتشار" : "Données de vent live indisponibles; aucune propagation n'est calculée")}
@@ -335,59 +330,59 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
 
         {/* SVG TACTICAL RADAR */}
-        <div className="md:col-span-5 flex flex-col items-center justify-center bg-black/40 border border-white/5 p-3 rounded-xl relative overflow-hidden">
-          <svg viewBox="0 0 400 400" className="w-full max-w-[340px]" role="img" aria-label={isArabic ? "رادار تكتيكي" : "Radar tactique"} aria-describedby={`${radarId}-description`}>
+        <div className="md:col-span-5 flex flex-col items-center justify-center bg-page p-3 rounded-md relative overflow-hidden">
+          <svg viewBox="0 0 400 400" className="w-full max-w-[340px] font-mono" role="img" aria-label={isArabic ? "رادار تكتيكي" : "Radar tactique"} aria-describedby={`${radarId}-description`}>
             <defs>
               <radialGradient id={`${radarId}-sweepGrad`} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="rgb(239,68,68)" stopOpacity="0.30" />
-                <stop offset="100%" stopColor="rgb(239,68,68)" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="var(--color-phosphor)" stopOpacity="0.30" />
+                <stop offset="100%" stopColor="var(--color-phosphor)" stopOpacity="0.02" />
               </radialGradient>
               <linearGradient id={`${radarId}-spreadGrad`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="rgb(249,115,22)" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="rgb(249,115,22)" stopOpacity="0.04" />
+                <stop offset="0%" stopColor="var(--color-amber)" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="var(--color-amber)" stopOpacity="0.04" />
               </linearGradient>
               <radialGradient id={`${radarId}-coreGrad`}>
-                <stop offset="0%" stopColor="rgb(56,189,248)" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="rgb(56,189,248)" stopOpacity="0" />
+                <stop offset="0%" stopColor="var(--color-phosphor)" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="var(--color-phosphor)" stopOpacity="0" />
               </radialGradient>
-              <filter id={`${radarId}-glow`} x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
             </defs>
 
             {/* dark dial */}
-            <circle cx={CX} cy={CY} r={R_PX + 8} fill="rgb(9,9,11)" stroke="rgb(239,68,68)" strokeOpacity="0.35" strokeWidth="2" />
+            <circle cx={CX} cy={CY} r={R_PX + 8} fill="var(--color-page)" stroke="var(--color-phosphor)" strokeOpacity="0.35" strokeWidth="2" />
 
-            {/* range rings + km labels */}
+            {/* range rings + km labels — the label column sits 14px right of
+                the ring apex (CX+15, not CX+1): the N compass label is centred
+                on CX at the top, so a label starting at CX+1 overlaps it.
+                Only the 30km label reaches the top, but all four share the
+                column so the labels stay aligned. */}
             {ringKm.map((km) => (
               <g key={km}>
-                <circle cx={CX} cy={CY} r={kmToPx(km)} fill="none" stroke="rgb(239,68,68)" strokeOpacity="0.16" strokeDasharray={km === 30 ? "none" : "3 5"} />
-                <rect x={CX + 1} y={CY - kmToPx(km) + 1} width="35" height="13" rx="3" fill="rgb(9,9,11)" fillOpacity="0.82" />
-                <text x={CX + 5} y={CY - kmToPx(km) + 11} fill="rgb(203,213,225)" fontSize="9" opacity="0.9" direction="ltr" unicodeBidi="plaintext">{km}km</text>
+                <circle cx={CX} cy={CY} r={kmToPx(km)} fill="none" stroke="var(--color-phosphor)" strokeOpacity="0.16" strokeDasharray={km === 30 ? "none" : "3 5"} />
+                <rect x={CX + 15} y={CY - kmToPx(km) + 1} width="88" height="28" rx="3" fill="var(--color-page)" fillOpacity="0.82" />
+                <text x={CX + 19} y={CY - kmToPx(km) + 23} fill="var(--color-text)" fontSize="24" opacity="0.9" direction="ltr" unicodeBidi="plaintext">{km}km</text>
               </g>
             ))}
 
             {/* cross hairs */}
-            <line x1={CX - R_PX} y1={CY} x2={CX + R_PX} y2={CY} stroke="rgb(239,68,68)" strokeOpacity="0.12" />
-            <line x1={CX} y1={CY - R_PX} x2={CX} y2={CY + R_PX} stroke="rgb(239,68,68)" strokeOpacity="0.12" />
+            <line x1={CX - R_PX} y1={CY} x2={CX + R_PX} y2={CY} stroke="var(--color-phosphor)" strokeOpacity="0.12" />
+            <line x1={CX} y1={CY - R_PX} x2={CX} y2={CY + R_PX} stroke="var(--color-phosphor)" strokeOpacity="0.12" />
             {/* 45° ticks */}
             {[0, 45, 90, 135, 180, 225, 270, 315].map((b) => {
               const [x1, y1] = polar(b, R_PX - 6);
               const [x2, y2] = polar(b, R_PX + 2);
-              return <line key={b} x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgb(148,163,184)" strokeOpacity="0.35" strokeWidth="1.5" />;
+              return <line key={b} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--color-muted)" strokeOpacity="0.35" strokeWidth="1.5" />;
             })}
             {/* compass rose */}
             {rose.map(({ l, b }) => {
               const [x, y] = polar(b, R_PX - 14);
               return (
-                <text key={l} x={x} y={y + 3} textAnchor="middle" fill="rgb(226,232,240)" fontSize="12" fontWeight="bold" opacity="0.85">{l}</text>
+                <text key={l} x={x} y={y + 3} textAnchor="middle" fill="var(--color-text)" fontSize="24" fontWeight="bold" opacity="0.85">{l}</text>
               );
             })}
 
             {/* spread sector (wind reference, NOT a fire model) */}
             {spreadSectorPath && (
-              <path d={spreadSectorPath} fill={`url(#${radarId}-spreadGrad)`} stroke="rgb(249,115,22)" strokeOpacity="0.35" strokeDasharray="4 4" />
+              <path d={spreadSectorPath} fill={`url(#${radarId}-spreadGrad)`} stroke="var(--color-amber)" strokeOpacity="0.35" strokeDasharray="4 4" />
             )}
 
             {/* phosphor sweep with a fading trail; it pauses when the live
@@ -403,48 +398,47 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
                   opacity={(index + 1) / 10}
                 />
               ))}
-              <line x1={CX} y1={CY} x2={polar(0, R_PX)[0]} y2={polar(0, R_PX)[1]} stroke="rgb(239,68,68)" strokeOpacity="0.5" strokeWidth="1.2" />
+              <line x1={CX} y1={CY} x2={polar(0, R_PX)[0]} y2={polar(0, R_PX)[1]} stroke="var(--color-phosphor)" strokeOpacity="0.5" strokeWidth="1.2" />
             </g>
 
             {/* wind vector */}
             {windArrow && (
-              <g stroke="rgb(251,191,36)" strokeWidth="2" opacity="0.85">
+              <g stroke="var(--color-amber)" strokeWidth="2" opacity="0.85">
                 <line x1={windArrow.x1} y1={windArrow.y1} x2={windArrow.x2} y2={windArrow.y2} />
-                <circle cx={windArrow.x1} cy={windArrow.y1} r="3" fill="rgb(251,191,36)" stroke="none" />
+                <circle cx={windArrow.x1} cy={windArrow.y1} r="3" fill="var(--color-amber)" stroke="none" />
               </g>
             )}
 
-            {/* blips: satellite (orange square), pending (amber hollow), verified (red pulsing) */}
+            {/* Blips: satellite diamond, pending hollow circle, verified danger circle. */}
             {blips.map((b) => {
               const [x, y] = polar(b.bearing, kmToPx(b.distance));
               if (b.kind === "satellite") {
                 return (
                   <g key={b.key} opacity={b.opacity} onMouseEnter={() => setHoveredBlipKey(b.key)} onMouseLeave={() => setHoveredBlipKey(null)} onClick={() => setSelectedBlipKey(b.key)} style={{ cursor: "pointer" }}>
-                    <title>{`${b.label} — ${b.detail}`}</title>
-                    <rect x={x - 4} y={y - 4} width="8" height="8" fill="rgb(251,146,60)" stroke={selectedBlipKey === b.key ? "white" : "rgb(255,237,213)"} strokeWidth={selectedBlipKey === b.key ? 2 : 1} transform={`rotate(45 ${x} ${y})`} />
+                    <title>{`${b.label} : ${b.detail}`}</title>
+                    <rect x={x - 4} y={y - 4} width="8" height="8" fill="var(--color-amber)" stroke="var(--color-text)" strokeWidth={selectedBlipKey === b.key ? 2 : 1} transform={`rotate(45 ${x} ${y})`} />
                   </g>
                 );
               }
               if (b.kind === "pending") {
                 return (
                   <g key={b.key} opacity={b.opacity} onMouseEnter={() => setHoveredBlipKey(b.key)} onMouseLeave={() => setHoveredBlipKey(null)} onClick={() => setSelectedBlipKey(b.key)} style={{ cursor: "pointer" }}>
-                    <title>{`${b.label} — ${b.detail}`}</title>
-                    <circle cx={x} cy={y} r="4.5" fill="none" stroke={selectedBlipKey === b.key ? "white" : "rgb(251,191,36)"} strokeWidth={selectedBlipKey === b.key ? 3 : 2} />
+                    <title>{`${b.label} : ${b.detail}`}</title>
+                    <circle cx={x} cy={y} r="4.5" fill="none" stroke={selectedBlipKey === b.key ? "var(--color-text)" : "var(--color-amber)"} strokeWidth={selectedBlipKey === b.key ? 3 : 2} />
                   </g>
                 );
               }
               return (
                 <g key={b.key} opacity={b.opacity} onMouseEnter={() => setHoveredBlipKey(b.key)} onMouseLeave={() => setHoveredBlipKey(null)} onClick={() => setSelectedBlipKey(b.key)} style={{ cursor: "pointer" }}>
-                  <title>{`${b.label} — ${b.detail}`}</title>
-                  <circle cx={x} cy={y} r="5" fill="rgb(239,68,68)" stroke={selectedBlipKey === b.key ? "white" : "rgb(254,226,226)"} strokeWidth={selectedBlipKey === b.key ? 2.5 : 1.5} filter={selectedBlipKey === b.key ? `url(#${radarId}-glow)` : undefined} />
-                  <circle cx={x} cy={y} r="5" fill="none" stroke="rgb(239,68,68)" strokeWidth="2" style={{ animation: "radar-blip-ping 2.2s ease-out infinite" }} />
+                  <title>{`${b.label} : ${b.detail}`}</title>
+                  <circle cx={x} cy={y} r="5" fill="var(--color-danger)" stroke="var(--color-text)" strokeWidth={selectedBlipKey === b.key ? 2.5 : 1.5} />
                 </g>
               );
             })}
 
             {/* observer core */}
             <circle cx={CX} cy={CY} r="26" fill={`url(#${radarId}-coreGrad)`} />
-            <circle cx={CX} cy={CY} r="5" fill="rgb(14,165,233)" stroke="white" strokeWidth="2" />
+            <circle cx={CX} cy={CY} r="5" fill="var(--color-phosphor)" stroke="var(--color-text)" strokeWidth="2" />
 
             {/* opposite-bearing hint marker */}
             {oppositeFireHeading !== null && (() => {
@@ -452,8 +446,8 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
               return (
                 <g>
                   <title>{isArabic ? "اتجاه معاكس لأقرب خطر (مرجع فقط)" : "Direction opposée au danger le plus proche (référence)"}</title>
-                  <circle cx={x} cy={y} r="9" fill="rgb(251,191,36)" fillOpacity="0.2" stroke="rgb(251,191,36)" strokeWidth="1.5" />
-                  <text x={x} y={y + 4} textAnchor="middle" fontSize="10" fontWeight="bold" fill="rgb(251,191,36)">←</text>
+                  <circle cx={x} cy={y} r="9" fill="var(--color-amber)" fillOpacity="0.2" stroke="var(--color-amber)" strokeWidth="1.5" />
+                  <text x={x} y={y + 4} textAnchor="middle" fontSize="24" fontWeight="bold" fill="var(--color-amber)">←</text>
                 </g>
               );
             })()}
@@ -464,12 +458,13 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
           </p>
 
           {focusedBlip ? (
-            <div role="status" aria-live="polite" className="mt-2 w-full max-w-[340px] rounded-lg border border-sky-500/30 bg-sky-950/40 p-2 text-[10px] text-sky-100">
-              <p className="font-bold text-sky-300">{isArabic ? "معلومات الهدف المحدد" : "Informations de la cible"}</p>
-              <p>{focusedBlip.label} • {focusedBlip.distance.toFixed(1)} km • {focusedBlip.bearing.toFixed(0)}° ({getDirectionName(focusedBlip.bearing)})</p>
+            <div role="status" aria-live="polite" className="mt-2 w-full max-w-[340px] rounded-md border border-phosphor/30 bg-panel/40 p-2 text-xs text-phosphor">
+              <p className="font-bold text-phosphor">{isArabic ? "معلومات الهدف المحدد" : "Informations de la cible"}</p>
+              <p>{focusedBlip.label}</p>
+              <p className="font-mono">{focusedBlip.distance.toFixed(1)} km / {focusedBlip.bearing.toFixed(0)}° ({getDirectionName(focusedBlip.bearing)})</p>
             </div>
           ) : blips.length > 0 ? (
-            <p className="mt-2 w-full max-w-[340px] text-[9px] text-slate-400">{isArabic ? "اختر هدفًا لعرض المسافة والسمت." : "Sélectionnez une cible pour afficher la distance et le relèvement."}</p>
+            <p className="mt-2 w-full max-w-[340px] text-xs text-muted">{isArabic ? "اختر هدفًا لعرض المسافة والسمت." : "Sélectionnez une cible pour afficher la distance et le relèvement."}</p>
           ) : null}
 
           {blips.length > 0 && (
@@ -480,28 +475,28 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
                   variant={selectedBlipKey === blip.key ? "secondary" : "ghost"}
                   size="sm"
                   onClick={() => setSelectedBlipKey(blip.key)}
-                  className="justify-start border-white/10 px-2 py-1 text-left text-[9px]"
+                  className="justify-start border-control-border px-2 py-1 text-start text-xs min-h-11 flex-wrap gap-2"
                   aria-pressed={selectedBlipKey === blip.key}
                 >
-                  <span className="truncate">{blip.label}</span><span className="ms-auto shrink-0">{blip.detail} • {blip.bearing.toFixed(0)}°</span>
+                  <span className="min-w-0 break-words">{blip.label}</span><span className="ms-auto font-mono">{blip.detail} • {blip.bearing.toFixed(0)}°</span>
                 </Button>
               ))}
             </div>
           )}
 
           {/* legend */}
-          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[9px] text-slate-400 w-full max-w-[340px] px-1">
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-500 inline-block"></span>{isArabic ? "بلاغ مؤكد" : "Signalement vérifié"}</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-amber-400 inline-block"></span>{isArabic ? "بلاغ قيد التحقق" : "En attente"}</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 bg-orange-400 inline-block rotate-45"></span>{isArabic ? "نقطة ساخنة (قمر صناعي)" : "Point chaud satellite"}</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-sky-500 inline-block"></span>{isArabic ? "موقعك" : "Votre position"}</span>
+          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted w-full max-w-[340px] px-1">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-danger inline-block"></span>{isArabic ? "بلاغ مؤكد" : "Signalement vérifié"}</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-amber inline-block"></span>{isArabic ? "بلاغ قيد التحقق" : "En attente"}</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 bg-amber inline-block rotate-45"></span>{isArabic ? "نقطة ساخنة (قمر صناعي)" : "Point chaud satellite"}</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-phosphor inline-block"></span>{isArabic ? "موقعك" : "Votre position"}</span>
           </div>
-          <div className="mt-1 flex justify-between w-full text-[9px] text-slate-400 font-semibold uppercase">
+          <div className="mt-1 flex justify-between w-full text-xs text-muted font-mono">
             <span>{isArabic ? "النطاق 30 كم" : "Range: 30 km"}</span>
             <span>{blips.length} {isArabic ? "هدف" : "cibles"}</span>
           </div>
           {!sweepActive && userLocation && (
-            <p role="status" className="mt-1 text-[9px] text-amber-400">{isArabic ? "المسح متوقف: البيانات الحية غير متاحة." : "Balayage en pause : données live indisponibles."}</p>
+            <p role="status" className="mt-1 text-xs text-amber">{isArabic ? "المسح متوقف: البيانات الحية غير متاحة." : "Balayage en pause : données live indisponibles."}</p>
           )}
         </div>
 
@@ -509,22 +504,22 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
         <div className="md:col-span-7 space-y-3.5">
           {closestFire ? (
             <div className="space-y-3">
-              <div className="bg-red-950/20 border border-red-500/20 rounded-lg p-3 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-red-400">
-                  <AlertTriangle className="h-4 w-4 text-red-500 animate-bounce" />
+              <div className="bg-panel border-s-2 border-danger p-3 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-danger">
+                  <AlertTriangle className="h-4 w-4 text-danger" />
                   <span>
                     {closestFire.kind === "satellite"
                       ? (isArabic ? "نقطة ساخنة قريبة من الأقمار الصناعية ضمن نطاق الرادار" : "Point chaud satellite proche dans le rayon du radar")
                       : (isArabic ? "بلاغ قريب ضمن نطاق الرادار" : "Signalement proche dans le rayon du radar")}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-xs text-text">
                   {isArabic
                     ? `أقرب مصدر خطر هو "${closestFire.label}" على بعد ${closestFire.distance.toFixed(1)} كلم بالاتجاه ${closestFire.bearing.toFixed(0)}° (${getDirectionName(closestFire.bearing)}).`
                     : `La source la plus proche est "${closestFire.label}" (${closestFire.distance.toFixed(1)} km) à l'angle ${closestFire.bearing.toFixed(0)}° (${getDirectionName(closestFire.bearing)}).`}
                 </p>
-                <div className="text-[10px] text-orange-400 font-extrabold flex items-center gap-1 border-t border-red-500/10 pt-1.5 mt-1.5">
-                  ⚠️ {driftHeading !== null
+                <div className="text-xs text-amber font-extrabold flex items-center gap-1 border-t border-danger/10 pt-1.5 mt-1.5">
+                  {driftHeading !== null
                     ? (isArabic
                       ? `مرجع اتجاه الرياح فقط، وليس نموذج انتشار حريق: ${driftHeading.toFixed(0)}° (${getDirectionName(driftHeading)})`
                       : `Référence de direction du vent uniquement, pas un modèle de propagation : ${driftHeading.toFixed(0)}° (${getDirectionName(driftHeading)})`)
@@ -534,13 +529,13 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
                 </div>
               </div>
 
-              <div className="bg-amber-950/20 border border-amber-500/30 rounded-lg p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-amber-400 flex items-center gap-1">
+              <div className="bg-panel/20 border border-amber/30 rounded-md p-3 space-y-2">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
+                  <span className="text-xs font-black text-amber flex items-center gap-1">
                     <ShieldCheck className="h-4 w-4" />
                     <span>{isArabic ? "اتجاه معاكس لأقرب خطر" : "DIRECTION OPPOSÉE AU DANGER"}</span>
                   </span>
-                  <span className="bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded text-[10px]">
+                  <span className="bg-amber text-page font-mono font-black px-1.5 py-0.5 rounded text-xs">
                     {oppositeFireHeading?.toFixed(0)}° {getBearingDirection(oppositeFireHeading ?? 0)}
                   </span>
                 </div>
@@ -548,14 +543,14 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
                 {/* No animate-pulse on this text badge: mid-pulse the compass
                     letter drops below AA contrast (axe caught 3.43:1). */}
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center font-black">
+                  <div className="h-10 w-10 bg-amber/10 border border-amber/30 text-amber rounded-full flex items-center justify-center font-black">
                     {getBearingDirection(oppositeFireHeading ?? 0)}
                   </div>
-                  <div className="flex-1 text-[11px] text-slate-300 leading-normal">
-                    <p className="font-bold text-amber-400">
+                  <div className="flex-1 text-xs text-text leading-normal">
+                    <p className="font-bold text-amber">
                       {isArabic ? `هذا اتجاه معاكس لأقرب خطر فقط: ${getDirectionName(oppositeFireHeading ?? 0)}` : `Direction opposée au danger le plus proche uniquement : ${getDirectionName(oppositeFireHeading ?? 0)}`}
                     </p>
-                    <p className="text-[10px] text-gray-400 mt-1">
+                    <p className="text-xs text-muted mt-1">
                       {isArabic
                         ? driftHeading !== null
                           ? `لا يثبت هذا الاتجاه سلامة الطريق. تجنب الاتجاه التقريبي للانتشار (${getDirectionName(driftHeading)}) واتبع تعليمات الحماية المدنية.`
@@ -569,20 +564,20 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
               </div>
             </div>
           ) : !userLocation ? (
-            <div className="bg-amber-950/10 border border-amber-500/20 rounded-lg p-5 text-center space-y-2">
-              <div className="text-3xl">📍</div>
-              <p className="font-bold text-amber-400 text-xs">{isArabic ? "حدد موقعك لتشغيل الرادار" : "Activez votre position pour activer le radar"}</p>
-              <p className="text-[10px] text-gray-400 max-w-sm mx-auto">
+            <div className="bg-panel/10 border border-amber/20 rounded-md p-5 text-center space-y-2">
+              <Compass aria-hidden="true" className="h-6 w-6 mx-auto text-amber" />
+              <p className="font-bold text-amber text-xs">{isArabic ? "حدد موقعك لتشغيل الرادار" : "Activez votre position pour activer le radar"}</p>
+              <p className="text-xs text-muted max-w-sm mx-auto">
                 {isArabic
-                  ? "الرادار يحسب المسافات من موقعك؛ لما لم يُحدد الموقع بعد لم يُحتسب أي شيء — هذه ليست رسالة سلامة."
-                  : "Le radar calcule depuis votre position; aucune position définie, donc aucun calcul effectué — ceci n'est pas un message de sécurité."}
+                  ? "الرادار يحسب المسافات من موقعك؛ لما لم يُحدد الموقع بعد لم يُحتسب أي شيء : هذه ليست رسالة سلامة."
+                  : "Le radar calcule depuis votre position; aucune position définie, donc aucun calcul effectué : ceci n'est pas un message de sécurité."}
               </p>
             </div>
           ) : (
-            <div className="bg-emerald-950/10 border border-emerald-500/10 rounded-lg p-5 text-center space-y-2">
-              <div className="text-3xl">🛡️</div>
-              <p className="font-bold text-emerald-400 text-xs">{isArabic ? "لا توجد أهداف حريق ضمن نطاق 30 كم" : "Aucune cible incendie dans le rayon de 30 km"}</p>
-              <p className="text-[10px] text-gray-400 max-w-sm mx-auto">
+            <div className="bg-panel/10 border border-phosphor/10 rounded-md p-5 text-center space-y-2">
+              <ShieldCheck aria-hidden="true" className="h-6 w-6 mx-auto text-phosphor" />
+              <p className="font-bold text-phosphor text-xs">{isArabic ? "لا توجد أهداف حريق ضمن نطاق 30 كم" : "Aucune cible incendie dans le rayon de 30 km"}</p>
+              <p className="text-xs text-muted max-w-sm mx-auto">
                 {isArabic
                   ? "هذا لا يثبت خلو المنطقة من الخطر؛ راجع الخريطة والمصادر الرسمية قبل اتخاذ قرار."
                   : "Cela ne prouve pas l'absence de danger; consultez la carte et les sources officielles avant toute décision."}
@@ -590,9 +585,9 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
             </div>
           )}
 
-          <div className="bg-black/40 border border-white/5 rounded-lg p-3 text-[10px] space-y-1.5 leading-relaxed text-gray-400">
-            <p className="font-bold text-slate-300 text-[11px] flex items-center gap-1">
-              <HelpCircle className="h-3.5 w-3.5 text-gray-500" />
+          <div className="bg-page border border-border rounded-md p-3 text-xs space-y-1.5 leading-relaxed text-muted">
+            <p className="font-bold text-text text-xs flex items-center gap-1">
+              <HelpCircle className="h-3.5 w-3.5 text-muted" />
               <span>{isArabic ? "حدود هذا الرادار:" : "Limites du radar :"}</span>
             </p>
             <p>{isArabic ? "البلاغات والنقاط الفضائية والرياح المعروضة لا تنشئ مسار إخلاء ولا تثبت اتجاه انتشار الحريق." : "Les signalements, points satellites et le vent affichés ne créent pas de route d'évacuation et ne prouvent pas la propagation du feu."}</p>

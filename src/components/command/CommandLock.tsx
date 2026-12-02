@@ -38,7 +38,7 @@ export default function CommandLock({ lang, onUnlocked }: CommandLockProps) {
 
   return (
     <section className="col-span-12 mx-auto mt-12 w-full max-w-md" aria-labelledby="command-lock-title">
-      <Card variant="status" className="space-y-6 text-center shadow-[0_8px_40px_rgba(0,0,0,0.6)]">
+      <Card variant="status" className="space-y-6 text-center ">
         <div className="mx-auto flex size-16 items-center justify-center rounded-card border border-warning bg-warning text-on-semantic">
           <Crown className="size-8" aria-hidden="true" />
         </div>
@@ -48,8 +48,8 @@ export default function CommandLock({ lang, onUnlocked }: CommandLockProps) {
           </CardTitle>
           <CardDescription>
             {isArabic
-              ? "لوحة تحكم شاملة — يُسمح بالدخول فقط للمسؤولين المفوّضين"
-              : "Tableau de bord central — Accès réservé aux responsables autorisés"}
+              ? "لوحة تحكم شاملة : يُسمح بالدخول فقط للمسؤولين المفوّضين"
+              : "Tableau de bord central : Accès réservé aux responsables autorisés"}
           </CardDescription>
         </div>
         <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void handleUnlock(); }}>
@@ -66,7 +66,7 @@ export default function CommandLock({ lang, onUnlocked }: CommandLockProps) {
             // Fix 33 (CLK-1): the pre-refactor input called handleUnlock
             // directly on Enter. The form's onSubmit covers real browsers,
             // but jsdom's fireEvent.keyDown does not trigger implicit form
-            // submission — without this handler an Enter never reaches the
+            // submission : without this handler an Enter never reaches the
             // unlock flow at all. preventDefault stops the form from
             // submitting a second time for the same Enter in real browsers;
             // the validating guard dedupes any repeat.

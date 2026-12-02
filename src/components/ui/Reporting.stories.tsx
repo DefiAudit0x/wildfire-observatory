@@ -20,8 +20,8 @@ const draft = {
   retryCount: 0,
 };
 
-function Reporting({ lang = "ar", withDraft = false }: { lang?: "ar" | "fr"; withDraft?: boolean; offline?: boolean }) {
-  return <main><ReportForm mapClickedCoords={null} onSubmit={async () => ({})} lang={lang} syncState="live" /></main>;
+function Reporting({ lang = "ar" }: { lang?: "ar" | "fr"; withDraft?: boolean; offline?: boolean }) {
+  return <main className="mx-auto w-full max-w-3xl"><ReportForm mapClickedCoords={null} onSubmit={async () => ({})} lang={lang} syncState="live" /></main>;
 }
 
 const meta = {

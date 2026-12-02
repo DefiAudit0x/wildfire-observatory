@@ -99,9 +99,9 @@ describe("InteractiveMap heat, layers control and satellite popups (Fix 35 — M
     );
     await waitFor(() => expect(document.querySelector(".leaflet-marker-icon")).toBeTruthy(), { timeout: 5000 });
     expect(heatPaths()).toBe(0);
-    fireEvent.click(screen.getByText("🔥 حرارة"));
+    fireEvent.click(screen.getByText("حرارة"));
     await waitFor(() => expect(heatPaths()).toBe(1), { timeout: 5000 });
-    fireEvent.click(screen.getByText("🔥 حرارة"));
+    fireEvent.click(screen.getByText("حرارة"));
     await waitFor(() => expect(heatPaths()).toBe(0), { timeout: 5000 });
   });
 

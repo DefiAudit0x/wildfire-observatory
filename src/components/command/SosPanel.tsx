@@ -13,7 +13,7 @@ interface SosPanelProps {
   isArabic: boolean;
   sosCalls: TrappedSOS[];
   dispatchLoading: boolean;
-  /** v2.3.0: real registered teams only — the hardcoded phantom roster is gone. */
+  /** v2.3.0: real registered teams only : the hardcoded phantom roster is gone. */
   registeredTeams: RegisteredTeam[];
   teamsLoaded: boolean;
   onDispatch: (sosId: string, teamId: string, notes: string) => Promise<boolean>;
@@ -53,7 +53,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
   const [dispatchNotes, setDispatchNotes] = useState('');
   const [dispatchError, setDispatchError] = useState<string | null>(null);
   const dispatchGenerationRef = useRef(0);
-  // ARC-L22: SOS ages froze between polls — a 2-min-old emergency could
+  // ARC-L22: SOS ages froze between polls : a 2-min-old emergency could
   // still read "2 min" many minutes later. Shared tick re-renders ages.
   const now = useNowTick(30_000);
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
@@ -80,7 +80,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
     }
   };
 
-  // v2.3.0: real registered teams of the selected type — no hardcoded units.
+  // v2.3.0: real registered teams of the selected type : no hardcoded units.
   const selectableTeams = registeredTeams.filter(
     (t) => t.active !== false && t.type === dispatchType
   );
@@ -99,7 +99,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
           setAudioUrls((prev) => ({ ...prev, [sos.id]: full.audioUrl }));
         } else {
           // Fix 34 (SPN-1): an OK response without an audio URL used to fall
-          // through silently — the button just went back to its idle label
+          // through silently : the button just went back to its idle label
           // with no feedback. The error channel CentralCommand already wired
           // (onAudioError → error toast) is the right signal here too.
           onAudioError?.();
@@ -107,7 +107,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
       } else {
         // Fix 34 (SPN-1): a non-OK response (401/403/404/503) likewise fell
         // through with no branch at all. A 401 here surfaces as the generic
-        // audio-load toast, not as a session-expiry event — routing it to
+        // audio-load toast, not as a session-expiry event : routing it to
         // the unlock state needs a new prop and is a follow-up (D3).
         onAudioError?.();
       }
@@ -135,7 +135,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
   const waitingCount = teamsLoaded ? activeSos.filter((s) => activeDispatchTeams(s.id).length === 0).length : 0;
 
   return (
-    <Card variant="status" className="flex flex-col overflow-hidden border-danger p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+    <Card variant="status" className="flex flex-col overflow-hidden border-danger p-0 ">
       <div className="flex items-center justify-between border-b border-danger px-4 py-3">
         <div className="flex items-center gap-2">
           <Radio className="size-4 text-danger motion-safe:animate-pulse" aria-hidden="true" />
@@ -145,18 +145,18 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
         </div>
         <div className="flex items-center gap-2">
           {teamsLoaded && waitingCount > 0 && (
-            <Badge variant="status" tone="warning" className="text-[10px]">
+            <Badge variant="status" tone="warning" className="text-xs">
               {isArabic ? `${waitingCount} بانتظار التوجيه` : `${waitingCount} sans dispatch`}
             </Badge>
           )}
-          <Badge variant="severity" tone="danger" className="text-[10px]">{activeSos.length}</Badge>
+          <Badge variant="severity" tone="danger" className="text-xs">{activeSos.length}</Badge>
         </div>
       </div>
 
       <div className="max-h-[34rem] space-y-3 overflow-y-auto p-3">
         {activeSos.length === 0 ? (
           <p className="py-6 text-center text-label font-bold text-muted">
-            🎉 {isArabic ? "لا توجد استغاثات نشطة حالياً" : "Aucun SOS actif"}
+             {isArabic ? "لا توجد استغاثات نشطة حالياً" : "Aucun SOS actif"}
           </p>
         ) : (
           activeSos.map((sos) => {
@@ -167,17 +167,17 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
               <Card key={sos.id} variant={hasDispatch ? "elevated" : "status"} className="space-y-3 border-danger p-3 text-start">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className={`size-2 shrink-0 rounded-full ${hasDispatch ? "bg-success" : "bg-danger"} motion-safe:animate-pulse`} aria-hidden="true" />
+                    <span className={`size-2 shrink-0 rounded-card ${hasDispatch ? "bg-success" : "bg-danger"} motion-safe:animate-pulse`} aria-hidden="true" />
                     <span className="truncate font-bold text-foreground">{sos.name}</span>
                     {hasDispatch ? (
-                      <Badge variant="status" tone="success" className="shrink-0 text-[10px]">🚒 {isArabic ? "فريق موجّه" : "Dispatché"}</Badge>
+                      <Badge variant="status" tone="success" className="shrink-0 text-xs"> {isArabic ? "فريق موجّه" : "Dispatché"}</Badge>
                     ) : teamsLoaded ? (
-                      <Badge variant="status" tone="danger" className="shrink-0 text-[10px]">⚠️ {isArabic ? "بانتظار التوجيه" : "En attente"}</Badge>
+                      <Badge variant="status" tone="danger" className="shrink-0 text-xs"> {isArabic ? "بانتظار التوجيه" : "En attente"}</Badge>
                     ) : (
-                      <span className="shrink-0 text-[10px] text-muted">{isArabic ? "جارٍ تحميل الفرق…" : "Chargement des équipes…"}</span>
+                      <span className="shrink-0 text-xs text-muted">{isArabic ? "جارٍ تحميل الفرق…" : "Chargement des équipes…"}</span>
                     )}
                   </div>
-                  <span className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-danger-text">
+                  <span className="flex shrink-0 items-center gap-1 font-mono text-xs text-danger-text">
                     <Clock className="size-3" aria-hidden="true" />
                     {ageMin < 60 ? `${ageMin} ${isArabic ? "د" : "m"}` : new Date(sos.timestamp).toLocaleTimeString()}
                   </span>
@@ -194,7 +194,7 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                 {sos.audioUrl || audioUrls[sos.id] ? (
                   <div className="space-y-2 rounded-control border border-danger bg-page p-3">
                     <div className="flex items-center justify-between text-label font-bold text-danger-text">
-                      <span>{isArabic ? "🔊 الاستغاثة الصوتية المسجلة" : "🔊 Message vocal SOS"}</span>
+                      <span>{isArabic ? " الاستغاثة الصوتية المسجلة" : " Message vocal SOS"}</span>
                       {sos.audioDuration && <span className="font-mono text-muted">{sos.audioDuration}s</span>}
                     </div>
                     <audio controls src={sos.audioUrl || audioUrls[sos.id]} className="h-10 w-full rounded" />
@@ -213,8 +213,8 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                     <span className="text-label font-bold text-success">{isArabic ? "الفرق الموجهة:" : "Dépêchés:"}</span>
                     {matchingTeams.map((team) => (
                       <div key={team.teamId} className="flex items-center justify-between gap-2 rounded-control border border-border-subtle bg-page p-2 text-label">
-                        <span className="truncate font-bold text-foreground">{team.type === "protection_civile" ? "🚒 " : "💚 "}{isArabic ? team.nameAr : team.name}</span>
-                        <Badge variant="status" tone="warning" className="shrink-0 text-[10px]">{dispatchElapsedText(team.activeMission?.since, isArabic)}</Badge>
+                        <span className="truncate font-bold text-foreground">{team.type === "protection_civile" ? " " : " "}{isArabic ? team.nameAr : team.name}</span>
+                        <Badge variant="status" tone="warning" className="shrink-0 text-xs">{dispatchElapsedText(team.activeMission?.since, isArabic)}</Badge>
                       </div>
                     ))}
                   </div>
@@ -230,13 +230,13 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                         </Button>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <Button type="button" variant={dispatchType === "protection_civile" ? "danger" : "ghost"} size="sm" onClick={() => { setDispatchType("protection_civile"); setSelectedTeam(""); }}>🚒 {isArabic ? "حماية" : "PC"}</Button>
-                        <Button type="button" variant={dispatchType === "volunteers" ? "secondary" : "ghost"} size="sm" onClick={() => { setDispatchType("volunteers"); setSelectedTeam(""); }}>💚 {isArabic ? "متطوع" : "VOL"}</Button>
+                        <Button type="button" variant={dispatchType === "protection_civile" ? "danger" : "ghost"} size="sm" onClick={() => { setDispatchType("protection_civile"); setSelectedTeam(""); }}> {isArabic ? "حماية" : "PC"}</Button>
+                        <Button type="button" variant={dispatchType === "volunteers" ? "secondary" : "ghost"} size="sm" onClick={() => { setDispatchType("volunteers"); setSelectedTeam(""); }}> {isArabic ? "متطوع" : "VOL"}</Button>
                       </div>
                       <Select label={isArabic ? "اختر فريقًا مسجّلًا" : "Équipe enregistrée..."} value={selectedTeam} onChange={(event) => setSelectedTeam(event.target.value)}>
                         <option value="">{isArabic ? "اختر فريقًا مسجّلًا" : "Équipe enregistrée..."}</option>
                         {selectableTeams.length === 0 && <option value="" disabled>{isArabic ? "لا توجد فرق مسجلة من هذا النوع" : "Aucune équipe enregistrée"}</option>}
-                        {selectableTeams.map((team) => <option key={team.teamId} value={team.teamId}>{team.type === "protection_civile" ? "🚒 " : "💚 "}{isArabic ? team.nameAr : team.name}{team.activeMission ? (isArabic ? " — في مهمة" : " — en mission") : ""}</option>)}
+                        {selectableTeams.map((team) => <option key={team.teamId} value={team.teamId}>{team.type === "protection_civile" ? " " : " "}{isArabic ? team.nameAr : team.name}{team.activeMission ? (isArabic ? " : في مهمة" : " : en mission") : ""}</option>)}
                       </Select>
                       <Input label={isArabic ? "تعليمات (اختياري)..." : "Notes (optionnel)..."} value={dispatchNotes} onChange={(event) => setDispatchNotes(event.target.value)} placeholder={isArabic ? "تعليمات (اختياري)..." : "Notes (optionnel)..."} />
                       {dispatchError && <p role="alert" className="text-label text-danger-text">{dispatchError}</p>}
@@ -259,9 +259,9 @@ export default function SosPanel({ isArabic, sosCalls, dispatchLoading, register
                   </Button>
                   <Button type="button" variant="secondary" size="sm" className="border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => onResolve(sos)}>
                     {/* axe (Phase 8 part 2): the token bg-success (#10b981) fails with
-                        EITHER text colour — dark text is 4.35:1 once the resolve
+                        EITHER text colour : dark text is 4.35:1 once the resolve
                         dialog's overlay dims the button behind it, white text is
-                        2.53:1 on the undimmed token. bg-emerald-700 (#047857) with
+                        2.53:1 on the undimmed token. bg-success/10 (#047857) with
                         white text is 5.1:1 undimmed and ~8.7:1 dimmed, and keeps the
                         emerald-700 white-text discipline. */}
                     <Check className="size-4" aria-hidden="true" />

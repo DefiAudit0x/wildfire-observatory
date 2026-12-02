@@ -13,6 +13,6 @@ export type { ToastItem, ToastType } from "./ToastStack";
 /** Opt-in Sonner surface for future screens; never mount alongside the legacy
  * stack for the same notifications. Direction is explicit for portal content. */
 export function Toaster({ dir = "rtl", ...props }: ToasterProps) {
-  return <SonnerToaster theme="dark" dir={dir} position="bottom-center" duration={4000} visibleToasts={3} style={{ zIndex: 3000, fontFamily: "var(--font-sans)" }} toastOptions={{ style: { background: "var(--color-elevated)", color: "var(--color-foreground)", borderColor: "var(--color-border)" } }} {...props} />;
+  return <SonnerToaster theme="dark" dir={dir} position="bottom-center" duration={4000} visibleToasts={3} style={{ zIndex: 3000, fontFamily: "var(--font-sans)" }} toastOptions={{ style: { background: "var(--color-elevated)", color: "var(--color-foreground)", borderColor: "var(--color-control-border)", borderRadius: "var(--radius-card)", boxShadow: "none" } }} {...props} />;
 }
 export { toast };

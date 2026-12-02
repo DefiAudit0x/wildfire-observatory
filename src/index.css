@@ -1,26 +1,83 @@
+/*! Hallmark: field/night dark surfaces; phosphor action, amber caution, red fire/SOS; system Arabic and local mono; squared radii; instant focus; no decorative glow. */
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Cairo", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-arabic: "Cairo", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-latin: "Inter", "Cairo", ui-sans-serif, system-ui, sans-serif;
-  --color-page: #0a0505;
-  --color-elevated: #180c0c;
-  --color-panel: #0f0808;
-  --color-foreground: #f8fafc;
-  --color-muted: #cbd5e1;
-  --color-subtle: #94a3b8;
-  --color-border: #64748b;
-  --color-border-subtle: #334155;
-  --color-danger: #dc2626;
-  --color-danger-bright: #ef4444;
-  --color-danger-text: #fca5a5;
-  --color-warning: #f59e0b;
-  --color-success: #10b981;
-  --color-info: #38bdf8;
-  --color-on-danger: #ffffff;
-  --color-on-semantic: #0a0505;
-  --color-focus: #f87171;
+:root {
+  --font-sans: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, system-ui, sans-serif;
+  --font-arabic: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-latin: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --color-page: #060a07;
+  --color-elevated: #0b120c;
+  --color-panel: #0e170f;
+  --color-phosphor: #33ff66;
+  --color-amber: #ffb000;
+  /* R-31: Orange separates high risk from amber caution while passing contrast on both dark surfaces. */
+  --color-orange: #ff8c1a;
+  --color-on-orange: var(--color-page);
+  --color-danger: #ff453a;
+  --color-text: #d9e8d9;
+  --color-muted: #7d9080;
+  --color-border: #1d2b20;
+  --color-focus: #33ff66;
+  --color-foreground: var(--color-text);
+  --color-subtle: var(--color-muted);
+  --color-border-subtle: var(--color-border);
+  --color-danger-bright: var(--color-danger);
+  --color-danger-text: var(--color-danger);
+  --color-warning: var(--color-amber);
+  --color-success: var(--color-phosphor);
+  --color-info: var(--color-text);
+  --color-on-danger: var(--color-page);
+  --color-on-semantic: var(--color-page);
+  --color-control-border: #697d6c;
+  --color-hover: #142318;
+  --color-active: #182619;
+  --color-overlay: #060a07bf;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-control: var(--radius-sm);
+  --radius-card: var(--radius-md);
+  --radius-dialog: var(--radius-lg);
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-arabic: var(--font-arabic);
+  --font-latin: var(--font-latin);
+  --font-mono: var(--font-mono);
+  --color-page: var(--color-page);
+  --color-elevated: var(--color-elevated);
+  --color-panel: var(--color-panel);
+  --color-phosphor: var(--color-phosphor);
+  --color-amber: var(--color-amber);
+  --color-orange: var(--color-orange);
+  --color-on-orange: var(--color-on-orange);
+  --color-danger: var(--color-danger);
+  --color-text: var(--color-text);
+  --color-muted: var(--color-muted);
+  --color-border: var(--color-border);
+  --color-focus: var(--color-focus);
+  --color-foreground: var(--color-text);
+  --color-subtle: var(--color-muted);
+  --color-border-subtle: var(--color-border);
+  --color-danger-bright: var(--color-danger);
+  --color-danger-text: var(--color-danger);
+  --color-warning: var(--color-amber);
+  --color-success: var(--color-phosphor);
+  --color-info: var(--color-text);
+  --color-on-danger: var(--color-page);
+  --color-on-semantic: var(--color-page);
+  --color-control-border: var(--color-control-border);
+  --color-hover: var(--color-hover);
+  --color-active: var(--color-active);
+  --color-overlay: var(--color-overlay);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-control: var(--radius-sm);
+  --radius-card: var(--radius-md);
+  --radius-dialog: var(--radius-lg);
   --spacing: 0.25rem;
   --spacing-1: 0.25rem;
   --spacing-2: 0.5rem;
@@ -29,9 +86,6 @@
   --spacing-6: 1.5rem;
   --spacing-8: 2rem;
   --spacing-12: 3rem;
-  --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
-  --radius-dialog: 1rem;
   --text-display: 2rem;
   --text-display--line-height: 1.25;
   --text-body: 1rem;
@@ -40,7 +94,6 @@
   --text-label--line-height: 1.5;
   --text-metric: 0.875rem;
   --text-metric--line-height: 1.5;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 /* Base style resets */
@@ -50,6 +103,13 @@
   --focus-ring-offset: 2px;
 }
 
+html, body { overflow-x: clip; }
+
+@layer base {
+  button, select, summary, a[href], [role="button"], [role="tab"], [role="menuitem"], input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+  :disabled, [aria-disabled="true"], [data-disabled] { cursor: not-allowed; }
+}
+
 html {
   /* Keep elements scrolled into view clear of the sticky app header */
   scroll-padding-top: var(--header-height, 65px);
@@ -57,14 +117,18 @@ html {
 
 body {
   font-family: var(--font-sans);
+  background: var(--color-page);
+  color: var(--color-text);
 }
+
+:lang(ar) { font-family: var(--font-arabic); }
 
 /* Custom leaflet marker and container styling to look modern and dark-themed */
 .leaflet-container {
   background-color: var(--color-page) !important;
   font-family: inherit;
   border-radius: var(--radius-card);
-  border: 1px solid rgba(239, 68, 68, 0.2) !important;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 20%, transparent) !important;
 }
 
 .leaflet-bar {
@@ -74,26 +138,26 @@ body {
 .leaflet-bar a {
   background-color: var(--color-elevated) !important;
   color: var(--color-foreground) !important;
-  border-bottom: 1px solid rgba(220, 38, 38, 0.2) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-danger) 20%, transparent) !important;
 }
 
 .leaflet-bar a:hover {
   background-color: var(--color-danger-bright) !important;
-  color: white !important;
+  color: var(--color-on-danger) !important;
 }
 
 .leaflet-popup-content-wrapper {
-  background-color: rgba(15, 8, 8, 0.95) !important;
+  background-color: color-mix(in srgb, var(--color-panel) 95%, transparent) !important;
   backdrop-filter: blur(8px);
   color: var(--color-foreground) !important;
   border-radius: var(--radius-card) !important;
-  box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.3) !important;
-  border: 1px solid rgba(220, 38, 38, 0.4) !important;
+  box-shadow: 0 10px 25px -5px color-mix(in srgb, var(--color-danger) 30%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent) !important;
 }
 
 .leaflet-popup-tip {
-  background-color: rgba(15, 8, 8, 0.95) !important;
-  border: 1px solid rgba(220, 38, 38, 0.4) !important;
+  background-color: color-mix(in srgb, var(--color-panel) 95%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent) !important;
 }
 
 /* Pulse animation for active satellite thermal points */
@@ -111,9 +175,9 @@ body {
   position: relative;
   width: 24px;
   height: 24px;
-  background-color: rgba(239, 68, 68, 0.4);
+  background-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
   border-radius: 50%;
-  border: 2px solid rgb(239, 68, 68);
+  border: 2px solid var(--color-danger);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -125,7 +189,7 @@ body {
   position: absolute;
   width: 48px;
   height: 48px;
-  border: 2px solid rgb(239, 68, 68);
+  border: 2px solid var(--color-danger);
   border-radius: 50%;
   animation: pulse-ring 2s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
 }
@@ -133,15 +197,14 @@ body {
 .satellite-pulse-dot {
   width: 8px;
   height: 8px;
-  background-color: rgb(239, 68, 68);
+  background-color: var(--color-danger);
   border-radius: 50%;
 }
 
 /* Keyboard operability: visible focus ring for every interactive element */
 :focus-visible {
-  outline: 2px solid rgb(248, 113, 113);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: var(--focus-ring-width) solid var(--color-focus) !important;
+  outline-offset: var(--focus-ring-offset) !important;
 }
 
 /* Vestibular safety: kill decorative motion for users who ask for it */
@@ -165,18 +228,20 @@ body {
   filter: invert(1) hue-rotate(185deg) brightness(0.92) contrast(0.92) saturate(0.65);
 }
 
-/* Foundation styles are opt-in so legacy screens keep their current appearance.
-   Border #64748b exceeds 3:1 on all three surfaces; muted text exceeds 4.5:1.
-   White on #dc2626 exceeds 4.5:1; bright red is an accent, never white-text fill. */
-.ui-control { border: 1px solid var(--color-border); border-radius: var(--radius-control); padding-block: 0.5rem; padding-inline: 0.75rem; background: var(--color-panel); color: var(--color-foreground); inline-size: 100%; min-block-size: 2.75rem; }
+/* Shared surfaces use structural hairlines; controls get a separate 3:1 boundary.
+   Disabled states retain contrast. Focus uses outline, never a glow. */
+.ui-control { font: inherit; transition: background-color 120ms, border-color 120ms; border: 1px solid var(--color-control-border); border-radius: var(--radius-control); padding-block: 0.5rem; padding-inline: 0.75rem; background: var(--color-panel); color: var(--color-foreground); inline-size: 100%; min-block-size: 2.75rem; }
 .ui-control::placeholder { color: var(--color-subtle); opacity: 1; }
-.ui-control:disabled { cursor: not-allowed; opacity: 0.65; }
+.ui-control:hover:not(:disabled) { background: var(--color-hover); }
+.ui-control:disabled { cursor: not-allowed; color: var(--color-muted); background: var(--color-elevated); }
 .ui-control[aria-invalid="true"] { border-color: var(--color-danger-text); }
 .ui-focus:focus-visible { outline: var(--focus-ring-width) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
-.ui-overlay { position: fixed; inset: 0; z-index: 2100; background: rgb(0 0 0 / 75%); }
+.ui-overlay { position: fixed; inset: 0; z-index: 2100; background: var(--color-overlay); }
 .ui-dialog-position { position: fixed; inset: 0; z-index: 2101; display: grid; place-items: center; padding-block: 1rem; padding-inline: 1rem; pointer-events: none; }
 .ui-dialog { border-radius: var(--radius-dialog); pointer-events: auto; inline-size: 100%; max-inline-size: 32rem; max-block-size: 85dvh; overflow-y: auto; padding-block: 1.5rem; padding-inline: 1.5rem; }
-.ui-floating { z-index: 2200; max-inline-size: min(24rem, calc(100vw - 2rem)); padding-block: 0.75rem; padding-inline: 0.75rem; }
+.ui-dialog[data-fullscreen="true"] { inline-size: 100%; max-inline-size: none; block-size: 100%; max-block-size: none; border: 0; border-radius: 0; padding: 0; }
+.ui-dialog-position:has(.ui-dialog[data-fullscreen="true"]) { padding: 0; }
+.ui-floating { z-index: 2200; max-inline-size: min(24rem, calc(100vi - 2rem)); padding-block: 0.75rem; padding-inline: 0.75rem; }
 .ui-surface { background: var(--color-elevated); color: var(--color-foreground); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
 .ui-table-scroll { overflow-x: auto; max-inline-size: 100%; }
 .ui-table { inline-size: 100%; border-collapse: collapse; text-align: start; color: var(--color-foreground); }
@@ -188,3 +253,9 @@ body {
   .ui-table[data-responsive="list"] td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.75rem; overflow-wrap: anywhere; }
   .ui-table[data-responsive="list"] td::before { content: attr(data-label); font-weight: 700; color: var(--color-muted); }
 }
+
+.ui-table th { font-weight: 500; font-size: var(--text-label); color: var(--color-muted); background: var(--color-elevated); }
+.ui-table tbody tr:hover { background: var(--color-hover); }
+.ui-table td { overflow-wrap: anywhere; }
+.ui-workshop { inline-size: 100%; max-inline-size: 64rem; margin-inline: auto; }
+.ui-button:disabled, .ui-button[aria-disabled="true"] { background: var(--color-elevated); border-color: var(--color-control-border); color: var(--color-muted); }

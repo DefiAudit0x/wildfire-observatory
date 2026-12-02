@@ -9,7 +9,7 @@ function useField(props: FieldProps & ControlProps) {
   return { id, "aria-describedby": describedBy, "aria-invalid": props.error ? true : props["aria-invalid"], "aria-busy": props.loading || undefined };
 }
 function Field({ label, error, description, wrapperClassName, id, dir, children }: FieldProps & { id: string; dir?: string; children: ReactNode }) {
-  return <div dir={dir} className={cn("grid gap-2 text-start text-label text-foreground", wrapperClassName)}><label htmlFor={id} className="font-bold">{label}</label>{children}{description && <p id={`${id}-description`} className="text-muted">{description}</p>}{error && <p id={`${id}-error`} className="text-danger-text">{error}</p>}</div>;
+  return <div dir={dir} className={cn("grid gap-2 text-start text-label text-foreground", wrapperClassName)}><label htmlFor={id} className="font-normal">{label}</label>{children}{description && <p id={`${id}-description`} className="text-muted">{description}</p>}{error && <p id={`${id}-error`} className="text-danger-text">{error}</p>}</div>;
 }
 export type InputProps = InputHTMLAttributes<HTMLInputElement> & FieldProps;
 export function Input({ label, error, description, loading, wrapperClassName, className, ...props }: InputProps) {

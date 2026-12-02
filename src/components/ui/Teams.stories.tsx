@@ -13,7 +13,7 @@ const session = {
 };
 
 function TeamExperience({ lang = "ar" }: { lang?: "ar" | "fr"; activeSession?: boolean }) {
-  return <main><TeamPanel lang={lang} /></main>;
+  return <main className="mx-auto w-full max-w-3xl" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}><TeamPanel lang={lang} /></main>;
 }
 
 const meta = {

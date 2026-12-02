@@ -239,7 +239,7 @@ export default function InteractiveMap({
           const currentVal = parseInt(countEl.textContent || "0", 10);
           countEl.textContent = String(currentVal + 1);
         }
-        btn.className = "px-2 py-1 bg-slate-800 text-slate-400 rounded text-xs cursor-not-allowed";
+        btn.className = "min-h-11 px-2 py-1 bg-panel text-muted rounded-sm text-xs cursor-not-allowed";
         btn.textContent = btn.getAttribute("data-done-text") || "✓";
       } catch {
         btn.removeAttribute("disabled");
@@ -271,7 +271,7 @@ export default function InteractiveMap({
         case "critical":
           return "#ef4444"; // red
         case "high":
-          return "#f97316"; // orange
+          return "#ff8c1a"; // orange (== --color-orange token; literal like its siblings so the marker colour never depends on a runtime stylesheet read)
         case "medium":
           return "#f59e0b"; // amber
         default:
@@ -326,14 +326,13 @@ export default function InteractiveMap({
       });
 
       const popupContent = `
-        <div class="p-2 text-slate-100 text-sm font-sans" dir="${isArabic ? "rtl" : "ltr"}">
+        <div class="p-2 text-text text-sm font-sans" dir="${isArabic ? "rtl" : "ltr"}">
           <div class="flex items-center gap-2 mb-1">
-            <span class="flex h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse"></span>
-            <strong class="text-red-400 font-bold text-base">
+            <strong class="text-danger font-bold text-base">
               ${isArabic ? "رصد حراري بالأقمار الصناعية" : "Alerte Thermique Satellite"}
             </strong>
           </div>
-          <div class="space-y-1 mt-2 text-xs border-t border-slate-700 pt-2 text-slate-300">
+          <div class="space-y-1 mt-2 text-xs border-t border-border pt-2 text-text">
             <p><strong>${isArabic ? "الولاية" : "Wilaya"}:</strong> ${esc(sat.wilaya)}</p>
             <p><strong>${isArabic ? "القمر الصناعي" : "Satellite"}:</strong> NASA ${esc(sat.satellite)}</p>
             <p><strong>${isArabic ? "الإحداثيات" : "Coordonnées"}:</strong> ${safeNumber(sat.lat).toFixed(4)}, ${safeNumber(sat.lng).toFixed(4)}</p>
@@ -341,7 +340,7 @@ export default function InteractiveMap({
             <p><strong>${isArabic ? "نسبة التأكيد" : "Confiance"}:</strong> ${safeNumber(sat.confidence)}%</p>
             <p><strong>${isArabic ? "آخر تحديث" : "Dernière mise à jour"}:</strong> ${esc(new Date(sat.scanTime).toLocaleString(isArabic ? "ar-DZ" : "fr-FR"))}</p>
           </div>
-          <p class="text-[10px] text-slate-400 mt-2 italic text-center">
+          <p class="text-xs text-muted mt-2 italic text-center">
             ${isArabic ? "مصدر البيانات: وكالة ناسا FIRMS" : "Source : NASA FIRMS Near Real-Time"}
           </p>
         </div>
@@ -364,8 +363,8 @@ export default function InteractiveMap({
         html: `
           <div class="relative flex items-center justify-center pointer-events-none" style="width: 24px; height: 24px;">
             <div class="absolute rounded-full opacity-40 animate-ping pointer-events-none" style="width: 24px; height: 24px; background-color: ${color};"></div>
-            <div class="rounded-full shadow-lg border-2 border-white flex items-center justify-center text-white" style="width: 14px; height: 14px; background-color: ${color}; font-size: 8px;">
-              ${safeNumber(rep.consensusCount)}
+            <div class="shadow-lg border-2 border-white flex items-center justify-center" style="width: 14px; height: 14px; transform: rotate(45deg); background-color: ${color};">
+              <span style="transform: rotate(-45deg); color: #060a07; font: 700 8px ui-monospace, monospace;">${safeNumber(rep.consensusCount)}</span>
             </div>
           </div>
         `,
@@ -375,25 +374,25 @@ export default function InteractiveMap({
 
       const aiStatusHtml = rep.aiVerification?.isVerified === true
         ? `
-          <div class="mt-2 bg-emerald-950/40 border border-emerald-500/30 rounded p-1.5 text-[11px] text-emerald-300">
-            <div class="flex items-center gap-1 font-bold">
-              <span>🤖 ${isArabic ? "تحليل آلي استرشادي — يرجّح وجود حريق" : "Analyse IA indicative — incendie probable"}</span>
-              <span class="bg-emerald-500 text-slate-950 text-[9px] px-1 rounded">${esc(rep.aiVerification.confidence)}%</span>
+          <div class="mt-2 bg-panel/40 border border-phosphor/30 rounded p-1.5 text-xs text-phosphor">
+            <div class="flex flex-wrap items-center gap-1 font-bold">
+              <span>${isArabic ? "تحليل آلي استرشادي : يرجّح وجود حريق" : "Analyse IA indicative : incendie probable"}</span>
+              <span class="bg-phosphor text-page font-mono text-xs px-1 rounded">${esc(rep.aiVerification.confidence)}%</span>
             </div>
-            <p class="mt-1 text-[10px] text-slate-300">${esc(rep.aiVerification.aiComments)}</p>
+            <p class="mt-1 text-xs text-text">${esc(rep.aiVerification.aiComments)}</p>
           </div>
         `
         : rep.aiVerification
         ? `
-          <div class="mt-2 bg-amber-950/40 border border-amber-500/30 rounded p-1.5 text-[11px] text-amber-300">
-            <div class="flex items-center gap-1 font-bold">
-              <span>🤖 ${isArabic ? "تحليل آلي استرشادي غير حاسم" : "Analyse IA indicative non concluante"}</span>
+          <div class="mt-2 bg-panel/40 border border-amber/30 rounded p-1.5 text-xs text-amber">
+            <div class="flex flex-wrap items-center gap-1 font-bold">
+              <span>${isArabic ? "تحليل آلي استرشادي غير حاسم" : "Analyse IA indicative non concluante"}</span>
             </div>
-            <p class="mt-1 text-[10px] text-slate-300">${esc(rep.aiVerification.aiComments)}</p>
+            <p class="mt-1 text-xs text-text">${esc(rep.aiVerification.aiComments)}</p>
           </div>
         `
         : `
-          <div class="mt-2 bg-slate-800 border border-slate-700 rounded p-1.5 text-[10px] text-slate-300 text-center">
+          <div class="mt-2 bg-panel border border-border rounded p-1.5 text-xs text-text text-center">
             ${isArabic ? "التحليل الآلي غير متاح أو لم يُجرَ" : "Analyse IA indisponible ou non effectuée"}
           </div>
         `;
@@ -401,30 +400,30 @@ export default function InteractiveMap({
       const getReporterBadgeHtml = (type?: string) => {
         if (rep.status === 'verified' && type === 'official') {
           return `
-            <span class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[9px] font-black">
-              🛡️ ${isArabic ? "الحماية المدنية" : "Protection Civile"}
+            <span class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber/15 border border-amber/30 text-amber text-xs font-black">
+              ${isArabic ? "الحماية المدنية" : "Protection Civile"}
             </span>
           `;
         }
         if (rep.status === 'verified' && type === 'volunteer') {
           return `
-            <span class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[9px] font-bold">
-              💚 ${isArabic ? "متطوع معتمد" : "Bénévole Météo"}
+            <span class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-phosphor/15 border border-phosphor/30 text-phosphor text-xs font-bold">
+              ${isArabic ? "متطوع معتمد" : "Bénévole Météo"}
             </span>
           `;
         }
         return `
-          <span class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-zinc-800 border border-white/5 text-gray-400 text-[9px] font-medium">
-            👤 ${isArabic ? "مواطن" : "Citoyen"}
+          <span class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-panel border border-border text-muted text-xs font-medium">
+            ${isArabic ? "مواطن" : "Citoyen"}
           </span>
         `;
       };
 
       const clusterHtml = (rep.clusterSize && rep.clusterSize > 1)
         ? `
-          <div class="mt-2 bg-orange-950/20 border border-orange-500/30 rounded p-1.5 text-[10px] text-orange-300">
-            <span class="font-bold">📍 ${isArabic ? "بؤرة متزامنة جغرافياً (Geo-Cluster)" : "Geo-Cluster Actif"}</span>
-            <p class="text-[9px] text-slate-300 mt-0.5">
+          <div class="mt-2 bg-panel/20 border border-amber/30 rounded p-1.5 text-xs text-amber">
+            <span class="font-bold">${isArabic ? "بؤرة متزامنة جغرافياً (Geo-Cluster)" : "Geo-Cluster Actif"}</span>
+            <p class="text-xs text-text mt-0.5">
               ${isArabic 
                 ? `تم دمج ${safeNumber(rep.clusterSize)} بلاغات متشابهة في نطاق 3 كلم للحد من التكرار.` 
                 : `${safeNumber(rep.clusterSize)} rapports fusionnés dans un rayon de 3km.`}
@@ -434,38 +433,39 @@ export default function InteractiveMap({
         : '';
 
       const severityBadge = `
-        <span class="px-1.5 py-0.5 text-[10px] rounded font-bold uppercase" style="background-color: ${color}20; color: ${color}; border: 1px solid ${color}40">
+        <span class="px-1.5 py-0.5 text-xs rounded-sm font-bold border ${rep.severity === "critical" ? "border-danger text-danger" : rep.severity === "high" ? "border-orange text-orange" : rep.severity === "medium" ? "border-amber text-amber" : "border-phosphor text-phosphor"}">
           ${isArabic ? getSeverityTextAr(rep.severity) : getSeverityTextFr(rep.severity)}
         </span>
       `;
 
       const popupContent = document.createElement("div");
       popupContent.dir = isArabic ? "rtl" : "ltr";
-      popupContent.className = "p-2 text-slate-100 text-sm font-sans max-w-xs";
+      popupContent.className = "p-2 text-text text-sm font-sans max-w-xs";
       popupContent.innerHTML = `
         <div class="flex items-start justify-between gap-2 mb-1">
           <div>
-            <h3 class="font-bold text-slate-200 text-base leading-tight">${esc(rep.locationName)}</h3>
-            <div class="flex items-center gap-1.5 flex-wrap mt-1">
-              <span class="text-[10px] text-slate-400">${new Date(rep.timestamp).toLocaleTimeString()} | ${esc(rep.wilaya)}</span>
+            <h3 class="font-bold text-text text-base leading-tight">${esc(rep.locationName)}</h3>
+            <div class="space-y-1 mt-1">
+              <span class="block text-xs text-muted font-mono">${new Date(rep.timestamp).toLocaleTimeString()}</span>
+              <span class="block text-xs text-muted">${esc(rep.wilaya)}</span>
               ${getReporterBadgeHtml(rep.reporterType)}
             </div>
           </div>
           ${severityBadge}
         </div>
-        <p class="text-xs text-slate-300 mt-2 bg-slate-900/60 p-2 rounded border border-slate-800 leading-relaxed">${esc(rep.description)}</p>
+        <p class="text-xs text-text mt-2 bg-panel/60 p-2 rounded border border-border leading-relaxed">${esc(rep.description)}</p>
         
-        ${rep.hasImage ? `<img src="/api/reports/${encodeURIComponent(rep.id)}/image" class="w-full h-24 object-cover rounded mt-2 border border-slate-700" alt="Wildfire image" referrerPolicy="no-referrer" />` : ""}
+        ${rep.hasImage ? `<img src="/api/reports/${encodeURIComponent(rep.id)}/image" class="w-full h-24 object-cover rounded mt-2 border border-border" alt="Wildfire image" referrerPolicy="no-referrer" />` : ""}
         
         ${clusterHtml}
         ${aiStatusHtml}
 
-        <div class="mt-3 flex items-center justify-between border-t border-slate-700 pt-2">
-          <span class="text-[11px] text-slate-400">
+        <div class="mt-3 flex flex-wrap gap-2 items-center justify-between border-t border-border pt-2">
+          <span class="text-xs text-muted">
             ${isArabic ? "تأكيدات المجتمع:" : "Confirmations:"} <strong>${rep.consensusCount}</strong>
           </span>
-          <button type="button" data-confirm-report="${esc(rep.id)}" data-done-text="${isArabic ? "✓ تم التأكيد" : "✓ Confirmé"}" class="px-2 py-1 bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white rounded text-xs transition-colors font-bold cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
-            🔥 ${isArabic ? "تأكيد وجود حريق" : "Confirmer le feu"}
+          <button type="button" data-confirm-report="${esc(rep.id)}" data-done-text="${isArabic ? "✓ تم التأكيد" : "✓ Confirmé"}" class="min-h-11 px-2 py-1 bg-danger/10 hover:bg-danger text-danger hover:text-page rounded text-xs transition-colors font-bold cursor-pointer flex items-center gap-1  focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2">
+            ${isArabic ? "تأكيد وجود حريق" : "Confirmer le feu"}
           </button>
         </div>
       `;
@@ -516,50 +516,50 @@ export default function InteractiveMap({
   }, [selectedReportId, selectionVersion]);
 
   return (
-    <Card className="relative w-full h-[300px] md:h-[450px] bg-slate-900 rounded-xl overflow-hidden shadow-2xl border border-slate-800 p-0">
+    <Card className="relative w-full h-[300px] md:h-[450px] bg-page rounded-md overflow-hidden border border-border p-0 [&_.leaflet-popup-content-wrapper]:shadow-none! [&_.leaflet-popup-content-wrapper]:border-border! [&_.leaflet-popup-tip]:border-border!">
       <div id="map-target" ref={mapContainerRef} className="absolute inset-0" />
       
       {/* Legend overlay: on a 360dp map (328px inner) the legend's intrinsic
           width collided with the filter panel on the same top row and both
           clipped. Wrap + width cap; hide entirely on the smallest screens
           (the severity colors are repeated inside the filter chips). */}
-      <div className="hidden sm:flex absolute top-3 right-3 z-[1000] max-w-[62%] bg-slate-950/95 border border-slate-800 backdrop-blur text-xs py-1.5 px-3 rounded-lg shadow-lg flex-wrap items-center gap-3 pointer-events-none">
+      <div className="hidden sm:flex absolute top-3 right-3 z-[1000] max-w-[62%] bg-elevated border border-border text-xs py-2 px-3 rounded-sm flex-wrap items-center gap-3 pointer-events-none">
         <div className="flex items-center gap-1.5">
-          <span className="flex h-2 w-2 rounded-full bg-red-500 animate-pulse"></span>
-          <span className="text-slate-300 font-medium">
+          <span className="h-3 w-3 border border-danger"></span>
+          <span className="text-text font-medium">
             {isArabic ? "الأقمار الصناعية (NASA)" : "Satellite (NASA)"}
           </span>
         </div>
-        <div className="w-px h-3 bg-slate-800"></div>
+        <div className="w-px h-3 bg-border"></div>
         <div className="flex items-center gap-1.5">
-          <span className="flex h-2 w-2 rounded-full bg-amber-500"></span>
-          <span className="text-slate-300 font-medium">
+          <span className="h-3 w-3 border border-amber"></span>
+          <span className="text-text font-medium">
             {isArabic ? "بلاغات المجتمع" : "Citoyens"}
           </span>
         </div>
       </div>
 
-      <div className="absolute bottom-3 left-3 z-[1000] bg-slate-950/90 text-[10px] text-slate-400 px-2 py-1 rounded border border-slate-800 pointer-events-none">
+      <div className="absolute bottom-3 left-3 z-[1000] bg-elevated text-xs text-text px-2 py-1 rounded-sm border border-border pointer-events-none">
         {isArabic
-          ? "💡 انقر على أي مكان بالخريطة لتحديد موقع وإبلاغ عن حريق"
-          : "💡 Cliquez sur la carte pour épingler un feu"}
+          ? "انقر على أي مكان بالخريطة لتحديد موقع وإبلاغ عن حريق"
+          : "Cliquez sur la carte pour épingler un feu"}
       </div>
 
       {/* Map Filters Toolbar: full-width strip on phones (the fixed 210px
           max-width ate ~64% of a 328px map and its chips stacked into a
           narrow column); docked panel from sm up. */}
-      <Card className="absolute top-3 left-3 right-3 sm:right-auto z-[1000] bg-slate-950/95 border border-slate-800 backdrop-blur rounded-lg p-2 shadow-lg space-y-1.5 sm:max-w-[210px]">
-        <p id="map-filter-label" className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+      <Card className="absolute top-3 left-3 right-3 sm:right-auto z-[1000] bg-elevated border border-border rounded-sm p-2 space-y-1.5 sm:max-w-[280px]">
+        <p id="map-filter-label" className="text-xs font-bold text-muted">
           {isArabic ? "فلاتر العرض" : "Filtres"}
         </p>
         <div className="flex items-center gap-1 flex-wrap">
           {(["critical", "high", "medium", "low"] as const).map((sev) => {
             const active = severityFilter.has(sev);
-            const colors: Record<string, string> = {
-              critical: "#ef4444",
-              high: "#f97316",
-              medium: "#f59e0b",
-              low: "#10b981",
+            const tones = {
+              critical: "bg-danger/15 border-danger text-danger",
+              high: "bg-orange/15 border-orange text-orange",
+              medium: "bg-amber/15 border-amber text-amber",
+              low: "bg-phosphor/15 border-phosphor text-phosphor",
             };
             return (
               <Button
@@ -576,10 +576,9 @@ export default function InteractiveMap({
                   setSeverityFilter(next);
                 }}
                 aria-pressed={active}
-                className={`min-h-0 h-6 px-1.5 py-0.5 rounded text-[9px] font-bold border transition-all cursor-pointer ${
-                  active ? "text-white" : "text-slate-400 border-slate-800"
+                className={`min-h-11 px-1.5 py-0.5 rounded text-xs font-bold border transition-colors cursor-pointer ${
+                  active ? tones[sev] : "text-muted border-control-border"
                 }`}
-                style={active ? { backgroundColor: `${colors[sev]}33`, borderColor: colors[sev] } : undefined}
               >
                 {isArabic
                   ? { critical: "كارثي", high: "مرتفع", medium: "متوسط", low: "خفيف" }[sev]
@@ -593,7 +592,7 @@ export default function InteractiveMap({
             value={statusFilter}
             aria-labelledby="map-filter-label"
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="flex-1 bg-slate-900 border border-slate-800 rounded text-[9px] text-slate-300 px-1.5 py-1 focus:outline-none"
+            className="flex-1 min-h-11 bg-panel border border-control-border rounded-sm text-xs text-text px-2 py-1 focus:outline focus:outline-2 focus:outline-focus focus:outline-offset-2"
           >
             {(["all", "pending", "verified", "resolved", "rejected"] as const).map((st) => (
               <option key={st} value={st}>
@@ -608,13 +607,13 @@ export default function InteractiveMap({
             size="sm"
             onClick={() => setHeatEnabled((v) => !v)}
             aria-pressed={heatEnabled}
-            className={`min-h-0 h-7 px-2 py-1 rounded text-[9px] font-bold border transition-all cursor-pointer ${
+            className={`min-h-11 px-2 py-1 rounded text-xs font-bold border transition-colors cursor-pointer ${
               heatEnabled
-                ? "bg-orange-500/20 text-orange-400 border-orange-500/40"
-                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-300"
+                ? "bg-amber/15 text-amber border-amber"
+                : "bg-panel text-muted border-control-border hover:text-text"
             }`}
           >
-            {isArabic ? "🔥 حرارة" : "🔥 Chaleur"}
+            {isArabic ? "حرارة" : "Chaleur"}
           </Button>
         </div>
       </Card>
@@ -626,25 +625,25 @@ export default function InteractiveMap({
 function getSeverityTextAr(sev: string) {
   switch (sev) {
     case "critical":
-      return "كارثي 🚨";
+      return "كارثي";
     case "high":
-      return "مرتفع ⚠️";
+      return "مرتفع";
     case "medium":
-      return "متوسط 🟡";
+      return "متوسط";
     default:
-      return "خفيف 🟢";
+      return "خفيف";
   }
 }
 
 function getSeverityTextFr(sev: string) {
   switch (sev) {
     case "critical":
-      return "Critique 🚨";
+      return "Critique";
     case "high":
-      return "Élevé ⚠️";
+      return "Élevé";
     case "medium":
-      return "Moyen 🟡";
+      return "Moyen";
     default:
-      return "Faible 🟢";
+      return "Faible";
   }
 }

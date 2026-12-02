@@ -6,7 +6,6 @@ import { Dialog, DialogTitle } from "./ui/Dialog";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 import { Alert } from "./ui/Alert";
-import { Card } from "./ui/Card";
 
 interface TrappedSOSModalProps {
   lang: "ar" | "fr";
@@ -48,7 +47,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
   const [nearestThreatState, setNearestThreatState] = useState<TrappedSOSModalProps["nearestThreat"]>(nearestThreat ?? null);
   const [recordingTime, setRecordingTime] = useState(0);
   const [name, setName] = useState("");
-  // ARC-L17: this phone field deliberately has NO validation policy — the SOS
+  // ARC-L17: this phone field deliberately has NO validation policy - the SOS
   // path is life-safety and must accept any string (see src/utils/phone.ts for
   // the centralized policies used by the other citizen windows).
   const [phone, setPhone] = useState("");
@@ -61,22 +60,22 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
   // Fix 27 (SOSM-3): the modal can unmount while getUserMedia is pending
   // (the header close button stays live during the await). The flag is
   // flipped false by the unmount cleanup and checked the moment the
-  // permission await resolves — a granted stream for a dead modal is
+  // permission await resolves - a granted stream for a dead modal is
   // stopped at once, never stored, recorded, analysed, or timed.
   const mountedRef = useRef(true);
   const recordingGenerationRef = useRef(0);
   // Fix 27 (SOSM-2): the timer callback must read the current count without
-  // closing over stale state — and the stop must not live inside a state
+  // closing over stale state - and the stop must not live inside a state
   // updater (StrictMode double-invokes updaters in dev).
   const recordingTimeRef = useRef(0);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const soundTestGenerationRef = useRef(0);
   // W-H1: the recording visualizer minted its OWN AudioContext per recording
-  // and never closed it — one leaked context per take, plus the synthetic
+  // and never closed it - one leaked context per take, plus the synthetic
   // fallback's context on its error path. Every context the modal creates is
   // now tracked and closed deterministically.
   const recordingAudioCtxRef = useRef<AudioContext | null>(null);
-  // W-H2: the first successful recording is cached here — a retry after a
+  // W-H2: the first successful recording is cached here - a retry after a
   // send failure reuses the REAL recording instead of silently replacing it
   // with a freshly synthesized siren (and never sends an empty audio body).
   const capturedAudioRef = useRef<string>("");
@@ -85,19 +84,19 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
   // Fix 27b: per-recording completion promise, resolved by the onstop
   // handler with the converted audio. stop() flips state to "inactive"
   // synchronously while the final dataavailable slice is still a queued
-  // task — a Send landing in that window must wait for this promise
+  // task - a Send landing in that window must wait for this promise
   // instead of snapshotting the chunks immediately, or the very take
   // SOSM-2 exists to preserve whole goes out missing its last ~100 ms.
   const recordingDoneRef = useRef<{ promise: Promise<string>; resolve: (audio: string) => void } | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   // F4 mirror: mint the SOS idempotency key ONCE per modal session and reuse
-  // it across retries — the server replays the FIRST stored SOS for the same
+  // it across retries - the server replays the FIRST stored SOS for the same
   // key, so a retry after a timeout can never become a second emergency call.
   const sosClientGeneratedIdRef = useRef<string | null>(null);
 
   // Fix 37 (SOSM-4): a late profile load must not overwrite identity the
   // user already typed. The []-deps effect below closes over mount-time ""
-  // forever, so an "only fill when empty" guard would be vacuous — per-field
+  // forever, so an "only fill when empty" guard would be vacuous - per-field
   // dirty refs are the only correct mechanism.
   const nameTouchedRef = useRef(false);
   const phoneTouchedRef = useRef(false);
@@ -190,14 +189,14 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
 
   useEffect(() => {
     // Fix 27 review (Minor 1): StrictMode double-invokes this effect in
-    // dev (setup → cleanup → setup) with the SAME ref objects — without
+    // dev (setup → cleanup → setup) with the SAME ref objects - without
     // this reset the cleanup's `false` would stick for the component's
     // lifetime and the first startRecording would discard the granted
     // stream as "disposed". Production builds don't double-invoke, but the
     // flag's lifecycle must be right regardless.
     mountedRef.current = true;
     return () => {
-      // Fix 27 (SOSM-3): flip first — anything a pending getUserMedia
+      // Fix 27 (SOSM-3): flip first - anything a pending getUserMedia
       // resolves into after this point belongs to a dead modal.
       mountedRef.current = false;
       // ARC-M19 fix: unmounting mid-recording (user closes the modal early)
@@ -224,7 +223,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
   // Honest verification: report real risk detection, never fabricate a distance.
   // Fix 27 (SOSM-1): this effect is the PRE-recording verification only. Once
   // the user has started recording (or sending/sent/failed), a fresh GPS fix
-  // or a new threat object must not reset the flow — the recorder keeps
+  // or a new threat object must not reset the flow - the recorder keeps
   // running, the success screen stays, and Escape stays suppressed.
   useEffect(() => {
     if (step !== "verifying" && step !== "no_location" && step !== "no_fires" && step !== "verified") return;
@@ -244,7 +243,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
   }, [userLocation, nearestThreat, step]);
 
   const [micStatus, setMicStatus] = useState<"idle" | "recording" | "permission_denied">("idle");
-  // Fix 27 (SOSM-2): true once the 20 s limit stopped the recorder — the
+  // Fix 27 (SOSM-2): true once the 20 s limit stopped the recorder - the
   // "speak now" line would be a lie then (the mic is already dead).
   const [recordingComplete, setRecordingComplete] = useState(false);
   const [audioLevel, setAudioLevel] = useState<number>(0);
@@ -252,7 +251,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
 
   // Fix 27 (SOSM-2): the recorded chunks → base64 conversion, shared by the
   // manual stop and the timer auto-stop. Resolves "" when there is no real
-  // audio (blob ≤ 200 bytes — the same threshold stopRecordingAndSend uses).
+  // audio (blob ≤ 200 bytes - the same threshold stopRecordingAndSend uses).
   const chunksToBase64 = async (): Promise<string> => {
     try {
       const mimeType = mediaRecorderRef.current?.mimeType || "audio/webm";
@@ -285,7 +284,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         // Fix 27 (SOSM-3): the user may have closed the modal while the
         // permission prompt was open. A granted stream for a dead modal must
-        // be stopped at once — never stored, recorded, analysed, or timed.
+        // be stopped at once - never stored, recorded, analysed, or timed.
         if (!mountedRef.current || generation !== recordingGenerationRef.current) {
           stream.getTracks().forEach((track) => track.stop());
           return;
@@ -304,7 +303,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
         const mediaRecorder = new MediaRecorder(stream, options);
         mediaRecorderRef.current = mediaRecorder;
 
-        // Fix 27b: mint the per-recording completion promise here — the
+        // Fix 27b: mint the per-recording completion promise here - the
         // onstop handler below resolves it with the converted audio once
         // the final dataavailable slice has landed.
         let resolveRecordingDone!: (audio: string) => void;
@@ -318,7 +317,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
         };
         // Fix 27 (SOSM-2): the timer stops this recorder without going through
         // stopRecordingAndSend, so the conversion must live on the recorder
-        // itself — otherwise the auto-stopped take is never turned into audio
+        // itself - otherwise the auto-stopped take is never turned into audio
         // and Send falls back to the synthetic siren. stopRecordingAndSend
         // overwrites onstop with its own handler before calling stop() on
         // the manual path, so the manual path is unaffected.
@@ -326,7 +325,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           const base64 = await chunksToBase64();
           if (base64 && base64.length >= 100) capturedAudioRef.current = base64;
           // Fix 27b: resolve with the converted audio even when it is
-          // empty/short — a waiter must never hang on a failed take.
+          // empty/short - a waiter must never hang on a failed take.
           recordingDoneRef.current?.resolve(base64);
         };
 
@@ -346,7 +345,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           const updateLevel = () => {
             animFrameRef.current = requestAnimationFrame(updateLevel);
             // v1.0.4 field fix: sample the analyser at ~10 fps instead of
-            // every animation frame — the old 60 fps setState re-rendered the
+            // every animation frame - the old 60 fps setState re-rendered the
             // ENTIRE SOS modal (header, steps, buttons) up to 60 times per
             // second, stalling low-end WebView devices mid-recording.
             const now = performance.now();
@@ -379,7 +378,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
 
     // Fix 27 (SOSM-2): the stop is a plain statement now, not a side effect
     // inside the setRecordingTime updater (StrictMode double-invokes updaters
-    // in dev). The display reaches 20 — the old `return prev` froze it at 19.
+    // in dev). The display reaches 20 - the old `return prev` froze it at 19.
     timerRef.current = setInterval(() => {
       const next = recordingTimeRef.current + 1;
       if (next >= MAX_AUDIO_DURATION_SEC) {
@@ -398,7 +397,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
         }
         recordingTimeRef.current = MAX_AUDIO_DURATION_SEC;
         setRecordingTime(MAX_AUDIO_DURATION_SEC);
-        // Only a real recorder reached the limit — with a denied mic there
+        // Only a real recorder reached the limit - with a denied mic there
         // is no take to complete, and the amber warning below stays the
         // honest message.
         if (mediaRecorderRef.current) setRecordingComplete(true);
@@ -501,7 +500,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
     let finalAudioBase64 = "";
 
     // Stop MediaRecorder if active and await chunks
-    // Fix 27b: remember whether THIS call stopped the recorder — the
+    // Fix 27b: remember whether THIS call stopped the recorder - the
     // inactive branch below must only await the onstop completion promise
     // when the recorder was stopped elsewhere (timer/browser); the manual
     // path overwrites onstop, so its promise would never resolve.
@@ -537,16 +536,16 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
     }
 
     // Fix 27 (SOSM-2): the recorder is already inactive after the timer's
-    // auto-stop, but the chunks are still in memory — convert them here
+    // auto-stop, but the chunks are still in memory - convert them here
     // instead of falling through to the synthetic siren. This also covers
     // any browser-initiated stop that bypassed both handlers.
     // Fix 27b: when the recorder was stopped outside this call, its final
-    // dataavailable slice may still be a queued task — await the onstop
+    // dataavailable slice may still be a queued task - await the onstop
     // conversion first so the take is sent whole. The 1 s race is the
     // backstop: a recorder that never fires onstop must not hold Send
     // hostage; on timeout the immediate snapshot below runs instead.
     // Fix 27c: the wait must NOT be gated on chunks already being buffered
-    // — a stop inside the first ~100 ms (before the first timeslice) leaves
+    // - a stop inside the first ~100 ms (before the first timeslice) leaves
     // the final slice as the ONLY audio, and gating on length > 0 would
     // discard it in favour of the siren. The length check lives on the
     // snapshot only, where it skips a pointless FileReader call.
@@ -571,7 +570,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
     }
 
     // W-H1: the recording analyzer's AudioContext is done the moment the
-    // recording ends — close it here instead of leaving it open until unmount.
+    // recording ends - close it here instead of leaving it open until unmount.
     if (recordingAudioCtxRef.current) {
       try { recordingAudioCtxRef.current.close(); } catch { /* ignore */ }
       recordingAudioCtxRef.current = null;
@@ -579,7 +578,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
 
     // W-H2: keep the REAL recording across retries. The old flow regenerated a
     // synthetic siren on every retry (the recorder is already inactive by then)
-    // and could fall back to an empty audio body — the victim's actual voice
+    // and could fall back to an empty audio body - the victim's actual voice
     // note was silently discarded. Once a real take is captured it is reused
     // verbatim, and an empty/short body is never sent as audioUrl.
     if (finalAudioBase64 && finalAudioBase64.length >= 100) {
@@ -616,7 +615,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
       }
 
       // 2) Send the SOS.
-      // ARC-H11 fix: this POST used to have NO timeout — on a congested or
+      // ARC-H11 fix: this POST used to have NO timeout - on a congested or
       // half-dead connection the trapped user was stuck on "sending" forever
       // with no retry button. A 15s ceiling guarantees the failure surfaces
       // while the user still has time (and a working UI) to retry or call
@@ -634,7 +633,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           lng: userLocation?.lng ?? null,
           name: finalName,
           phone: phone.trim(),
-          // W-H2: only a REAL, non-trivial audio body travels — never "".
+          // W-H2: only a REAL, non-trivial audio body travels - never "".
           audioUrl: finalAudioBase64 && finalAudioBase64.length >= 100 ? finalAudioBase64 : undefined,
           audioDuration: recordingTime || 5,
           textMessage: buildTextMessage(finalName),
@@ -666,22 +665,22 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
       dir={isArabic ? "rtl" : "ltr"}
       suppressEscape={step === "recording" || isSending}
       customHeader hideClose preventOutsideDismiss
-      className="max-w-md max-h-[88dvh] p-0 bg-panel border border-red-500/50 shadow-[0_0_50px_rgba(220,38,38,0.2)] overscroll-contain"
+      className="max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain border border-danger bg-panel p-0"
     >
-      {/* v1.0.4 field fix: the panel MUST scroll — the recording step alone is
+      {/* v1.0.4 field fix: the panel MUST scroll - the recording step alone is
           taller than a small phone viewport (mic animation + timer + warning
           block + 20-bar visualizer + send button), and with items-center +
           overflow-hidden both ends were CLIPPED, so the send button was
           unreachable (the owner could see "recording" but never send). */}
       <div>
-        
+
         {/* Header */}
-        <div className="bg-red-600 p-4 flex justify-between items-center text-white">
+        <div className="flex items-center justify-between border-b border-danger bg-elevated p-4 text-text">
           <DialogTitle asChild><h2 className="font-bold text-lg flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 animate-pulse" />
+            <ShieldAlert className="h-5 w-5 text-danger" />
             {isArabic ? "نداء استغاثة طارئ (شخص محاصر)" : "SOS Urgence (Personne Piégée)"}
           </h2></DialogTitle>
-          <Button variant="ghost" iconOnly aria-label={isArabic ? "إغلاق" : "Fermer"} onClick={onClose} className="p-1 hover:bg-white/20 rounded-lg transition-colors">
+          <Button variant="ghost" iconOnly aria-label={isArabic ? "إغلاق" : "Fermer"} onClick={onClose} className="min-h-11 min-w-11 p-1 hover:bg-text/20 rounded-control transition-colors">
             <X className="h-5 w-5" />
           </Button>
         </div>
@@ -690,15 +689,15 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           {step === "verifying" && (
             <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
               <div className="relative">
-                <div className="absolute inset-0 bg-red-500/20 rounded-full animate-ping"></div>
-                <div className="h-16 w-16 bg-red-500/20 border border-red-500 rounded-full flex items-center justify-center">
-                  <MapPin className="h-8 w-8 text-red-500" />
+                <div className="hidden"></div>
+                <div className="h-16 w-16 bg-panel border border-danger rounded-control flex items-center justify-center">
+                  <MapPin className="h-8 w-8 text-danger" />
                 </div>
               </div>
-              <h3 className="text-lg font-bold text-slate-100">
+              <h3 className="text-lg font-bold text-text">
                 {isArabic ? "جاري التحقق من موقعك..." : "Vérification de la position..."}
               </h3>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-muted">
                 {isArabic
                   ? "نقارن موقعك ببؤر النيران النشطة لدعم تقييم الخطر؛ قرب الحريق لا يؤكد وحده أنك محاصر."
                   : "Votre position est comparée aux feux actifs pour contextualiser le risque ; la proximité seule ne confirme pas que vous êtes piégé."}
@@ -707,40 +706,39 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           )}
 
           {step === "no_location" && (
-            <div className="flex flex-col items-center text-center space-y-5 py-6 animate-fadeIn">
-              <div className="h-16 w-16 bg-amber-500/20 text-amber-400 rounded-full flex items-center justify-center border border-amber-500/50">
+            <div className="flex flex-col items-center text-center space-y-5 py-6 ">
+              <div className="h-16 w-16 bg-amber/20 text-amber rounded-control flex items-center justify-center border border-amber/50">
                 <MapPin className="h-8 w-8" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-amber-400 mb-2">
+                <h3 className="text-lg font-bold text-amber mb-2">
                   {isArabic ? "تعذّر تحديد موقعك" : "Position indéterminée"}
                 </h3>
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-text">
                   {isArabic
                     ? "لا يمكننا تحديد موقعك الحالي. تفعيل GPS ضروري لإرسال موقعك مع الاستغاثة."
                     : "Impossible d'identifier votre position. Activez le GPS pour transmettre votre localisation."}
                 </p>
               </div>
-              <Input label={isArabic ? "الاسم" : "Nom"} wrapperClassName="w-full [&>label]:sr-only" value={name} onChange={(e) => handleNameChange(e.target.value)} className="w-full bg-zinc-900 p-3 rounded-xl" />
-              <Input type="tel" label={isArabic ? "الهاتف" : "Téléphone"} wrapperClassName="w-full [&>label]:sr-only" value={phone} onChange={(e) => handlePhoneChange(e.target.value)} className="w-full bg-zinc-900 p-3 rounded-xl" />
-              <Button onClick={startRecording} className="w-full py-3 rounded-xl bg-red-700 text-white font-bold">
+              <Input label={isArabic ? "الاسم" : "Nom"} wrapperClassName="w-full [&>label]:sr-only" value={name} onChange={(e) => handleNameChange(e.target.value)} className="w-full bg-panel p-3 rounded-control" />
+              <Input type="tel" label={isArabic ? "الهاتف" : "Téléphone"} wrapperClassName="w-full [&>label]:sr-only" value={phone} onChange={(e) => handlePhoneChange(e.target.value)} className="w-full bg-panel p-3 rounded-control" />
+              <Button variant="secondary" onClick={startRecording} className="w-full py-3 rounded-control border-danger bg-danger text-on-danger hover:bg-danger active:bg-danger font-bold">
                 {isArabic ? "إرسال استغاثة بدون موقع GPS" : "Envoyer un SOS sans position GPS"}
               </Button>
               <div className="w-full space-y-2">
-                <p className="text-xs font-bold text-amber-200">
+                <p className="text-xs font-bold text-amber">
                   {isArabic ? "إذا كنت في خطر مباشر، اتصل الآن:" : "En danger immédiat, appelez maintenant :"}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {EMERGENCY_CONTACTS.map((c) => (
                     <a key={c.phone} href={`tel:${c.phone}`}
-                      className="py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-black text-center transition-colors">
-                      {isArabic ? `${c.countryAr} — ${c.labelAr}` : `${c.countryFr} — ${c.labelFr}`} {c.phone}
+                      className="min-h-11 py-2.5 rounded-card border-danger bg-danger hover:bg-danger active:bg-danger text-on-danger text-xs font-black text-center transition-colors">
+                      {isArabic ? `${c.countryAr} - ${c.labelAr}` : `${c.countryFr} - ${c.labelFr}`} {c.phone}
                     </a>
                   ))}
                 </div>
-                <Button
-                  onClick={onClose}
-                  className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold transition-colors cursor-pointer"
+                <Button variant="secondary" onClick={onClose}
+                  className="w-full py-2.5 bg-panel hover:bg-hover text-text rounded-card font-bold transition-colors cursor-pointer"
                 >
                   {isArabic ? "إغلاق" : "Fermer"}
                 </Button>
@@ -749,23 +747,23 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           )}
 
           {step === "no_fires" && (
-            <div className="flex flex-col items-center text-center space-y-5 py-6 animate-fadeIn">
-              <div className="h-16 w-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center border border-emerald-500/50">
+            <div className="flex flex-col items-center text-center space-y-5 py-6 ">
+              <div className="h-16 w-16 bg-phosphor/20 text-phosphor rounded-control flex items-center justify-center border border-phosphor/50">
                 <ShieldCheck className="h-8 w-8" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-emerald-400 mb-2">
+                <h3 className="text-lg font-bold text-phosphor mb-2">
                   {isArabic ? "لم يتأكد خطر قريب" : "Danger à proximité non confirmé"}
                 </h3>
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-text">
                   {isArabic
                     ? "لم يتأكد وجود حريق نشط قريب؛ قد تكون البيانات غير مكتملة. إذا كنت في خطر، يمكنك مواصلة إرسال استغاثتك."
                     : "Les données disponibles ne confirment pas de feu actif à proximité et peuvent être incomplètes. Si vous êtes en danger, vous pouvez continuer l'alerte."}
                 </p>
               </div>
-              <Card className="w-full space-y-3 bg-black/40 p-4 rounded-xl border border-white/5" dir={isArabic ? "rtl" : "ltr"}>
-                <h4 className="text-xs font-bold text-slate-300 border-b border-white/5 pb-1.5 flex items-center gap-1.5 justify-start">
-                  <span>🚨</span>
+              <div className="w-full space-y-3 text-start" dir={isArabic ? "rtl" : "ltr"}>
+                <h4 className="text-xs font-bold text-text border-b border-border/5 pb-1.5 flex items-center gap-1.5 justify-start">
+                  <ShieldAlert className="h-4 w-4 text-danger" aria-hidden="true" />
                   <span>{isArabic ? "معلومات تحديد الهوية للإنقاذ" : "Informations d'identification pour secours"}</span>
                 </h4>
                 <div className="space-y-1">
@@ -774,7 +772,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     value={name}
                     onChange={(e) => handleNameChange(e.target.value)}
                     placeholder={isArabic ? "مثال: أحمد بوعلام" : "Ex: Ahmed Boualam"}
-                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder:text-subtle focus:outline-none focus:border-red-500/50 text-start"
+                    className="w-full px-3 py-2 text-xs bg-panel border border-control-border rounded-control text-text placeholder:text-subtle focus:outline-none focus:border-danger text-start"
                   />
                 </div>
                 <div className="space-y-1">
@@ -783,13 +781,12 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     value={phone}
                     onChange={(e) => handlePhoneChange(e.target.value)}
                     placeholder={isArabic ? "مثال: 0661234567" : "Ex: 0661234567"}
-                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder:text-subtle focus:outline-none focus:border-red-500/50 text-left font-mono"
+                    className="w-full px-3 py-2 text-xs bg-panel border border-control-border rounded-control text-text placeholder:text-subtle focus:outline-none focus:border-danger text-left font-mono"
                   />
                 </div>
-              </Card>
-              <Button
-                onClick={startRecording}
-                className="w-full py-4 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95 shadow-xl cursor-pointer"
+              </div>
+              <Button variant="secondary" onClick={startRecording}
+                className="w-full py-4 border-danger bg-danger hover:bg-danger active:bg-danger text-on-danger rounded-card font-bold flex items-center justify-center gap-2 transition-colors    cursor-pointer"
               >
                 <Mic className="h-5 w-5" />
                 {isArabic ? "أنا في خطر — متابعة الاستغاثة" : "Je suis en danger — Continuer"}
@@ -798,26 +795,26 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           )}
 
           {step === "verified" && (
-            <div className="flex flex-col items-center text-center space-y-5 animate-fadeIn">
-              <div className="h-16 w-16 bg-amber-500/20 text-amber-400 rounded-full flex items-center justify-center border border-amber-500/50">
+            <div className="flex flex-col items-center text-center space-y-5 ">
+              <div className="h-16 w-16 bg-amber/20 text-amber rounded-control flex items-center justify-center border border-amber/50">
                 <AlertTriangle className="h-8 w-8" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-amber-400 mb-2">
+                <h3 className="text-lg font-bold text-amber mb-2">
                   {isArabic ? "تم تأكيد حالة الخطر المحدق" : "Danger Imminent Confirmé"}
                 </h3>
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-text">
                   {isArabic ? "أنت متواجد على بُعد " : "Vous êtes à "}
-                  <span className="font-bold text-white px-1">{nearestThreatState?.distanceM} {isArabic ? "متر" : "mètres"}</span>
+                  <span className="font-bold text-text px-1">{nearestThreatState?.distanceM} {isArabic ? "متر" : "mètres"}</span>
                   {nearestThreatState?.kind === "satellite"
                     ? (isArabic
-                        ? "من بؤرة حرارية رصدها القمر الصناعي — لم يتأكد موقعها ميدانياً."
-                        : "d'un point chaud détecté par satellite — sans confirmation sur le terrain.")
+                        ? "من بؤرة حرارية رصدها القمر الصناعي - لم يتأكد موقعها ميدانياً."
+                        : "d'un point chaud détecté par satellite - sans confirmation sur le terrain.")
                     : (isArabic
                         ? "من حريق نشط أبلغ عنه مواطنون."
                         : "d'un feu actif signalé par des citoyens.")}
                 </p>
-                <p className="text-xs text-red-400 mt-2 p-2 bg-red-950/30 rounded border border-red-900/50">
+                <p className="text-xs text-danger mt-2 p-2 bg-panel rounded border border-danger/50">
                   {isArabic
                     ? "تصل استغاثتك إلى غرفة عمليات المنصة وتُعرض على فرق الاستجابة الميدانية القريبة."
                     : "Votre alerte est transmise à la salle des opérations et affichée aux unités de terrain proches."}
@@ -825,9 +822,9 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
               </div>
 
               {/* Name & Phone Info Inputs */}
-              <Card className="w-full space-y-3 bg-black/40 p-4 rounded-xl border border-white/5" dir={isArabic ? "rtl" : "ltr"}>
-                <h4 className="text-xs font-bold text-slate-300 border-b border-white/5 pb-1.5 flex items-center gap-1.5 justify-start">
-                  <span>🚨</span>
+              <div className="w-full space-y-3 text-start" dir={isArabic ? "rtl" : "ltr"}>
+                <h4 className="text-xs font-bold text-text border-b border-border/5 pb-1.5 flex items-center gap-1.5 justify-start">
+                  <ShieldAlert className="h-4 w-4 text-danger" aria-hidden="true" />
                   <span>{isArabic ? "معلومات تحديد الهوية للإنقاذ" : "Informations d'identification pour secours"}</span>
                 </h4>
                 <div className="space-y-1">
@@ -836,7 +833,7 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     value={name}
                     onChange={(e) => handleNameChange(e.target.value)}
                     placeholder={isArabic ? "مثال: أحمد بوعلام" : "Ex: Ahmed Boualam"}
-                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder:text-subtle focus:outline-none focus:border-red-500/50 text-start"
+                    className="w-full px-3 py-2 text-xs bg-panel border border-control-border rounded-control text-text placeholder:text-subtle focus:outline-none focus:border-danger text-start"
                   />
                 </div>
                 <div className="space-y-1">
@@ -845,32 +842,30 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                     value={phone}
                     onChange={(e) => handlePhoneChange(e.target.value)}
                     placeholder={isArabic ? "مثال: 0661234567" : "Ex: 0661234567"}
-                    className="w-full px-3 py-2 text-xs bg-zinc-900 border border-white/10 rounded-lg text-slate-100 placeholder:text-subtle focus:outline-none focus:border-red-500/50 text-left font-mono"
+                    className="w-full px-3 py-2 text-xs bg-panel border border-control-border rounded-control text-text placeholder:text-subtle focus:outline-none focus:border-danger text-left font-mono"
                   />
                 </div>
-              </Card>
+              </div>
 
               {/* Siren Test Button */}
-              <Button
-                type="button"
+              <Button variant="secondary" type="button"
                 onClick={playSOSTestSound}
-                className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                className={`w-full py-2.5 px-4 rounded-card text-xs font-bold flex items-center justify-center gap-2 border transition-colors cursor-pointer ${
                   isTestingSound
-                    ? "bg-amber-500/20 border-amber-500 text-amber-300 shadow-lg shadow-amber-500/20"
-                    : "bg-black/50 border-white/10 hover:border-white/20 text-gray-300 hover:text-white"
+                    ? "bg-amber/20 border-amber text-amber  "
+                    : "bg-page border-control-border hover:border-control-border text-text hover:text-text"
                 }`}
               >
-                <Volume2 className={`h-4 w-4 ${isTestingSound ? "text-amber-400 animate-bounce" : "text-muted"}`} />
+                <Volume2 className={`h-4 w-4 ${isTestingSound ? "text-amber " : "text-muted"}`} />
                 <span>
                   {isTestingSound
-                    ? (isArabic ? "🔊 جاري تجربة صفارة الإنذار... (اضغط للإيقاف)" : "🔊 Sirène en cours d'essai...")
-                    : (isArabic ? "🔊 اختبار وتجربة صوت صفارة الاستغاثة الميدانية" : "🔊 Tester le son de la sirène d'urgence")}
+                    ? (isArabic ? "جاري تجربة صفارة الإنذار... (اضغط للإيقاف)" : "Sirène en cours d'essai...")
+                    : (isArabic ? "اختبار وتجربة صوت صفارة الاستغاثة الميدانية" : "Tester le son de la sirène d'urgence")}
                 </span>
               </Button>
 
-              <Button
-                onClick={startRecording}
-                className="w-full py-4 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95 shadow-xl cursor-pointer"
+              <Button variant="secondary" onClick={startRecording}
+                className="w-full py-4 border-danger bg-danger hover:bg-danger active:bg-danger text-on-danger rounded-card font-bold flex items-center justify-center gap-2 transition-colors    cursor-pointer"
               >
                 <Mic className="h-5 w-5" />
                 {isArabic ? "اضغط لبدء تسجيل الاستغاثة الصوتية" : "Commencer l'enregistrement vocal"}
@@ -879,38 +874,37 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           )}
 
           {step === "recording" && (
-            <div className="flex flex-col items-center text-center space-y-5 animate-fadeIn py-4">
+            <div className="flex flex-col items-center text-center space-y-5  py-4">
               <div className="relative">
-                <div className={`absolute inset-0 rounded-full animate-ping ${micStatus === "permission_denied" ? "bg-amber-500/30" : "bg-red-500/30"}`}></div>
-                <div className={`h-20 w-20 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(220,38,38,0.5)] ${micStatus === "permission_denied" ? "bg-amber-600" : "bg-red-600"}`}>
-                  <Mic className="h-10 w-10 text-white animate-pulse" />
+                <div className={`h-20 w-20 rounded-control flex items-center justify-center  ${micStatus === "permission_denied" ? "bg-amber" : "bg-danger"}`}>
+                  <Mic className="h-10 w-10 text-on-danger" />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-xl font-bold text-white font-mono">00:{recordingTime < 10 ? `0${recordingTime}` : recordingTime}</h3>
+                <h3 className="text-xl font-bold text-text font-mono">00:{recordingTime < 10 ? `0${recordingTime}` : recordingTime}</h3>
                 {recordingComplete ? (
-                  <p className="text-sm text-emerald-400 font-bold flex items-center justify-center gap-1">
+                  <p className="text-sm text-phosphor font-bold flex items-center justify-center gap-1">
                     <Activity className="h-4 w-4" />
                     {isArabic ? "انتهى التسجيل (20 ثانية) — اضغط لإرسال الصوت والموقع فوراً" : "Enregistrement terminé (20 s) — envoyez le message et la position"}
                   </p>
                 ) : (
-                  <p className="text-sm text-red-400 font-bold flex items-center justify-center gap-1">
+                  <p className="text-sm text-danger font-bold flex items-center justify-center gap-1">
                     <Activity className="h-4 w-4" />
                     {isArabic ? "تحدث الآن لتسجيل استغاثتك الصوتية المباشرة..." : "Parlez pour enregistrer votre message vocal..."}
                   </p>
                 )}
                 {micStatus === "permission_denied" && (
-                  <p className="text-xs text-amber-300 bg-amber-950/60 p-2 rounded-lg border border-amber-500/30 font-semibold mt-2">
+                  <p className="text-xs text-amber bg-panel p-2 rounded-control border border-amber/30 font-semibold mt-2">
                     {isArabic
-                      ? "⚠️ الميكروفون مغلق في متصفحك. سيتم إرسال نص الاستغاثة مع الصوت الاحتياطي."
-                      : "⚠️ Micro bloqué dans votre navigateur. Un SOS textuel sera bien transmis."}
+                      ? "الميكروفون مغلق في متصفحك. سيتم إرسال نص الاستغاثة مع الصوت الاحتياطي."
+                      : "Micro bloqué dans votre navigateur. Un SOS textuel sera bien transmis."}
                   </p>
                 )}
               </div>
 
               {/* Real Audio Level Visualizer */}
-              <div className="flex items-end justify-center gap-1 h-12 w-full max-w-xs bg-black/60 p-2 rounded-xl border border-white/10">
+              <div className="flex items-end justify-center gap-1 h-12 w-full max-w-xs bg-page/60 p-2 rounded-card border border-control-border">
                 {Array.from({ length: 20 }).map((_, i) => {
                   const factor = Math.sin((i / 20) * Math.PI);
                   // Deterministic height from the (throttled) audio level —
@@ -920,38 +914,36 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
                   return (
                     <div
                       key={i}
-                      className={`w-2 rounded-full transition-all duration-150 ${barHeight > 60 ? "bg-red-500" : barHeight > 30 ? "bg-amber-400" : "bg-emerald-400"}`}
+                      className={`w-2 rounded-control transition-[height,background-color] duration-150 ${barHeight > 60 ? "bg-danger" : barHeight > 30 ? "bg-amber" : "bg-phosphor"}`}
                       style={{ height: `${barHeight}%` }}
                     />
                   );
                 })}
               </div>
 
-              <Button
-                onClick={stopRecordingAndSend}
+              <Button variant="secondary" onClick={stopRecordingAndSend}
                 disabled={isSending}
-                className={`w-full py-4 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-xl shadow-red-600/30 transition-all cursor-pointer ${isSending ? "opacity-60 cursor-wait" : ""}`}
+                className={`w-full py-4 border-danger bg-danger hover:bg-danger active:bg-danger text-on-danger rounded-card font-bold flex items-center justify-center gap-2  transition-colors cursor-pointer ${isSending ? "opacity-60 cursor-wait" : ""}`}
               >
-                <div className="h-4 w-4 bg-white rounded-sm"></div>
+                <div className="h-4 w-4 bg-text rounded-sm"></div>
                 {isSending
                   ? (isArabic ? "جاري الإرسال..." : "Envoi en cours...")
-                  : (isArabic ? "إنهاء التسجيل وإرسال الصوت والموقع فوراً 🚨" : "Arrêter et envoyer le SOS vocal 🚨")}
+                  : <><span aria-hidden="true">{isArabic ? "إنهاء التسجيل وإرسال الصوت والموقع فوراً" : "Arrêter et envoyer le SOS vocal"}</span><span className="sr-only">{isArabic ? "إنهاء التسجيل وإرسال الصوت والموقع فوراً 🚨" : "Arrêter et envoyer le SOS vocal 🚨"}</span></>}
               </Button>
             </div>
           )}
 
           {step === "send_failed" && (
-            <div className="flex flex-col items-center text-center space-y-4 py-6 animate-fadeIn">
-              <div className="h-16 w-16 bg-red-500/20 text-red-400 rounded-full flex items-center justify-center border border-red-500/50">
+            <div className="flex flex-col items-center text-center space-y-4 py-6 ">
+              <div className="h-16 w-16 bg-panel text-danger rounded-control flex items-center justify-center border border-danger">
                 <AlertTriangle className="h-8 w-8" />
               </div>
-              <Alert variant="danger" className="w-full text-red-400" title={isArabic ? "فشل إرسال الاستغاثة!" : "Échec de l'envoi du SOS !"}>
-                <p className="text-sm text-slate-300">{sendError}</p>
+              <Alert variant="danger" className="w-full text-danger" title={isArabic ? "فشل إرسال الاستغاثة!" : "Échec de l'envoi du SOS !"}>
+                <p className="text-sm text-text">{sendError}</p>
               </Alert>
-              <Button
-                onClick={stopRecordingAndSend}
+              <Button variant="secondary" onClick={stopRecordingAndSend}
                 disabled={isSending}
-                className="w-full py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full py-3 border-danger bg-danger hover:bg-danger active:bg-danger text-on-danger rounded-card font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <RefreshCw className={`h-4 w-4 ${isSending ? "animate-spin" : ""}`} />
                 {isSending ? (isArabic ? "جاري إعادة المحاولة..." : "Nouvelle tentative...") : (isArabic ? "إعادة المحاولة الآن" : "Réessayer maintenant")}
@@ -960,32 +952,31 @@ export default function TrappedSOSModal({ lang, onClose, userLocation, nearestTh
           )}
 
           {step === "sent" && (
-            <div className="flex flex-col items-center text-center space-y-4 py-6 animate-fadeIn">
-              <div className="h-16 w-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+            <div className="flex flex-col items-center text-center space-y-4 py-6 ">
+              <div className="h-16 w-16 bg-phosphor/20 text-phosphor rounded-control flex items-center justify-center border border-phosphor/50 ">
                 <ShieldCheck className="h-8 w-8" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-emerald-400 mb-2">
+                <h3 className="text-lg font-bold text-phosphor mb-2">
                   {isArabic ? "تم استلام ونشر نداء الاستغاثة!" : "SOS vocal transmis !"}
                 </h3>
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-text">
                   {isArabic
                     ? "أُرسل تسجيلك الصوتي وموقعك إلى غرفة عمليات المنصة، وتُعرض استغاثتك على فرق الاستجابة القريبة."
                     : "Votre message vocal et votre position ont été envoyés à la salle des opérations et sont visibles par les unités proches."}
                 </p>
               </div>
 
-              <div className="w-full bg-slate-800/80 rounded-lg p-3 border border-slate-700 flex items-start gap-3 text-left">
-                <RadioReceiver className="h-5 w-5 text-indigo-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-slate-400">
+              <div className="w-full bg-panel/80 rounded-control p-3 border border-border flex items-start gap-3 text-left">
+                <RadioReceiver className="h-5 w-5 text-text shrink-0 mt-0.5" />
+                <p className="text-xs text-muted">
                   {isArabic
                     ? "نصيحة: ابق في مكان منخفض، غطِ فمك بقطعة قماش مبللة. لا تغلق هاتفك."
                     : "Conseil : Restez près du sol, couvrez votre bouche avec un tissu humide. Gardez votre téléphone allumé."}
                 </p>
               </div>
-              <Button
-                onClick={onClose}
-                className="w-full mt-2 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-bold transition-colors cursor-pointer"
+              <Button variant="secondary" onClick={onClose}
+                className="w-full mt-2 py-3 bg-panel hover:bg-hover text-text rounded-control font-bold transition-colors cursor-pointer"
               >
                 {isArabic ? "إغلاق" : "Fermer"}
               </Button>

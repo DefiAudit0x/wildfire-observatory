@@ -7,8 +7,6 @@ import { reportsToCsv, hotspotsToGeoJson } from "../utils/export";
 import { apiFetch } from "../utils/adminApi";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
-import { Card } from "./ui/Card";
-import { cn } from "../lib/cn";
 
 interface HistoryBucket {
   date: string;
@@ -26,10 +24,11 @@ interface StatisticsPanelProps {
 }
 
 const RISK_STYLES: Record<RiskLevel, { bar: string; text: string; labelAr: string; labelFr: string }> = {
-  low: { bar: "bg-emerald-500", text: "text-emerald-400", labelAr: "منخفض", labelFr: "Faible" },
-  moderate: { bar: "bg-amber-500", text: "text-amber-400", labelAr: "متوسط", labelFr: "Modéré" },
-  high: { bar: "bg-orange-500", text: "text-orange-400", labelAr: "مرتفع", labelFr: "Élevé" },
-  extreme: { bar: "bg-red-600", text: "text-red-500", labelAr: "قصوى", labelFr: "Extrême" },
+  low: { bar: "bg-phosphor", text: "text-phosphor", labelAr: "منخفض", labelFr: "Faible" },
+  moderate: { bar: "bg-amber", text: "text-amber", labelAr: "متوسط", labelFr: "Modéré" },
+  // R-31: Orange gives high risk a distinct hue from moderate caution.
+  high: { bar: "bg-orange", text: "text-orange", labelAr: "مرتفع", labelFr: "Élevé" },
+  extreme: { bar: "bg-danger", text: "text-danger", labelAr: "قصوى", labelFr: "Extrême" },
 };
 
 export default function StatisticsPanel({ reports, satellites, wilayas, lang }: StatisticsPanelProps) {
@@ -110,7 +109,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
     activityTotal: bucket.reports + bucket.sos + (hotspotsUnavailable ? 0 : bucket.hotspots),
   }));
   const historyTooltip = (bucket: HistoryBucket) =>
-    `${bucket.date} — ${isArabic ? "بلاغات" : "Signalements"}: ${bucket.reports} · ${isArabic ? "نداءات" : "SOS"}: ${bucket.sos} · ${isArabic ? "أقمار" : "Satellites"}: ${hotspotsUnavailable ? (isArabic ? "غير متاحة" : "indisponibles") : `${bucket.hotspots}${hotspotsPartial ? (isArabic ? " (جزئي)" : " (partiel)") : ""}`}`;
+    `${bucket.date} : ${isArabic ? "بلاغات" : "Signalements"}: ${bucket.reports} · ${isArabic ? "نداءات" : "SOS"}: ${bucket.sos} · ${isArabic ? "أقمار" : "Satellites"}: ${hotspotsUnavailable ? (isArabic ? "غير متاحة" : "indisponibles") : `${bucket.hotspots}${hotspotsPartial ? (isArabic ? " (جزئي)" : " (partiel)") : ""}`}`;
 
   // Most threatened wilayas, computed live from the wilaya status API
   const mostThreatenedWilayas = useMemo(() => {
@@ -155,7 +154,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
       ? mostThreatenedWilayas.some((w) => w.evacuationRecommended)
         ? (isArabic ? "بلاغات حرجة حديثة في هذه المناطق" : "Signalements critiques récents dans ces zones")
         : threatenedHasReports
-          ? (isArabic ? "بلاغات حديثة دون مستوى حرج — تابع المستجدات" : "Signalements récents non critiques — restez vigilants")
+          ? (isArabic ? "بلاغات حديثة دون مستوى حرج : تابع المستجدات" : "Signalements récents non critiques : restez vigilants")
           : (isArabic ? "رصد أقمار اصطناعية حديث دون بلاغات حرجة" : "Détections satellites récentes sans signalement critique")
       : hasUnknownThreat
         ? (isArabic ? "البيانات غير كافية لتقييم التهديد" : "Données insuffisantes pour évaluer la menace")
@@ -169,9 +168,8 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
       value: totalSatellites,
       descAr: "رصد فوري عبر قمر ناسا VIIRS/MODIS",
       descFr: "Détections NASA FIRMS",
-      icon: <Radio className="h-5 w-5 text-red-500 animate-pulse" />,
-      glowColor: "text-red-500",
-      bg: "bg-red-950/10 border-red-500/20",
+      icon: <Radio className="h-4 w-4 text-danger" />,
+      valueColor: "text-danger",
     },
     {
       id: "stat-2",
@@ -180,9 +178,8 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
       value: totalReports,
       descAr: `منها ${criticalReports} بلاغات بمستوى خطر كارثي`,
       descFr: `Dont ${criticalReports} alertes critiques`,
-      icon: <Users className="h-5 w-5 text-orange-500" />,
-      glowColor: "text-orange-400",
-      bg: "bg-orange-950/10 border-orange-500/20",
+      icon: <Users className="h-4 w-4 text-amber" />,
+      valueColor: "text-amber",
     },
     {
       id: "stat-3",
@@ -191,9 +188,8 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
       value: `${verificationRate}%`,
       descAr: "من إجمالي بلاغات النظام (النشطة والمحلولة)",
       descFr: "Sur tous les signalements (actifs et traités)",
-      icon: <Flame className="h-5 w-5 text-emerald-500" />,
-      glowColor: "text-emerald-400",
-      bg: "bg-emerald-950/10 border-emerald-500/20",
+      icon: <Flame className="h-4 w-4 text-phosphor" />,
+      valueColor: "text-phosphor",
     },
     {
       id: "stat-4",
@@ -202,12 +198,8 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
       value: threatenedWilayasText,
       descAr: threatenedWilayasDesc,
       descFr: threatenedWilayasDesc,
-      icon: <ShieldAlert className="h-5 w-5 text-amber-500" />,
-      glowColor: "text-amber-400",
-      bg: mostThreatenedWilayas.length > 0
-        ? "bg-zinc-900/40 border-amber-500/20"
-        : hasUnknownThreat ? "bg-zinc-900/40 border-zinc-500/20"
-        : "bg-emerald-950/10 border-emerald-500/20",
+      icon: <ShieldAlert className="h-4 w-4 text-amber" />,
+      valueColor: mostThreatenedWilayas.length > 0 || hasUnknownThreat ? "text-amber" : "text-phosphor",
     },
   ];
 
@@ -223,13 +215,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
   };
 
   const riskStyle = RISK_STYLES[risk.level];
-  const riskBadgeBackground = risk.level === "low"
-    ? "bg-emerald-500/20"
-    : risk.level === "moderate"
-      ? "bg-amber-500/20"
-      : risk.level === "high"
-        ? "bg-orange-500/20"
-        : "bg-red-600/20";
+  const riskBadgeBackground = "bg-elevated";
   const topWilaya = risk.topWilayaNameAr ? cleanName(risk.topWilayaNameAr) : null;
   const topWilayaFr = risk.topWilayaNameFr ? cleanName(risk.topWilayaNameFr) : null;
 
@@ -238,97 +224,92 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
       {/* Mobile-first columns: a forced 2-track grid on a 360dp phone squeezed
           each card to ~124px, wrapping Arabic titles one word per line (the
           "vertical strip" field report). Base 1 column, up from sm. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" dir={isArabic ? "rtl" : "ltr"}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border-y border-border py-3" dir={isArabic ? "rtl" : "ltr"}>
         {stats.map((st) => (
-          <Card
-            key={st.id}
-            className={cn(st.bg, "rounded-xl p-4 border shadow-[0_4px_20px_rgba(0,0,0,0.3)] transition-all hover:border-red-500/30 relative overflow-hidden group")}
-          >
-            <div className="absolute top-0 right-0 w-12 h-12 bg-red-500/2 opacity-[0.02] group-hover:opacity-[0.08] transition-opacity rounded-bl-full"></div>
-
-            <div className="flex items-start justify-between gap-3">
+          <div id={st.id} key={st.id} className="min-w-0 border-s-2 border-border ps-3">
+            <div className="flex items-start gap-2">
               <div className="space-y-1 min-w-0">
-                <p className="text-gray-400 text-[10px] uppercase tracking-widest font-bold leading-tight">
+                <p className="text-muted text-xs font-bold leading-tight">
                   {isArabic ? st.titleAr : st.titleFr}
                 </p>
-                <p className={`text-xl md:text-2xl font-light font-mono leading-none mt-1.5 ${st.glowColor}`}>
+                <p className={`text-xl font-mono leading-tight mt-1.5 ${st.valueColor}`}>
                   {st.value}
                 </p>
               </div>
-              <div className="shrink-0 p-2 bg-black/40 rounded-lg border border-white/5 flex items-center justify-center">
+              <div className="shrink-0 flex items-center justify-center">
                 {st.icon}
               </div>
             </div>
-            <p className="text-[10px] text-gray-400 mt-3 font-light italic leading-relaxed">
+            <p className="text-xs text-muted mt-2 leading-relaxed">
               {isArabic ? st.descAr : st.descFr}
             </p>
-          </Card>
+          </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4" dir={isArabic ? "rtl" : "ltr"}>
-        <Card className="rounded-xl p-4 border bg-zinc-900/40 border-red-500/20 shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
+        <section className="border-s-2 border-danger ps-3 py-2">
           <div className="flex items-center justify-between">
-            <p className="text-gray-400 text-[10px] uppercase tracking-widest font-bold">
+            <p className="text-muted text-xs font-bold">
               {isArabic ? "مؤشر الخطر الحالي" : "Indice de Risque Actuel"}
             </p>
-            <Gauge className="h-4 w-4 text-red-500" />
+            <Gauge className="h-4 w-4 text-danger" />
           </div>
           <div className="mt-2 flex items-end gap-3">
             <span className={`text-3xl font-light font-mono ${riskStyle.text}`}>{risk.score}</span>
-            <span className="text-xs text-gray-400 pb-1">/ 100</span>
-            <Badge variant="severity" tone={risk.level === "low" ? "success" : risk.level === "moderate" ? "warning" : "danger"} className={`ml-auto text-xs px-2 py-1 rounded-md border-white/10 ${riskBadgeBackground} ${riskStyle.text}`}>
+            <span className="text-xs text-muted pb-1">/ 100</span>
+            <Badge variant="severity" tone={risk.level === "low" ? "success" : risk.level === "moderate" ? "warning" : "danger"} className={`ml-auto text-xs px-2 py-1 rounded-md border-border ${riskBadgeBackground} ${riskStyle.text}`}>
               {isArabic ? riskStyle.labelAr : riskStyle.labelFr}
             </Badge>
           </div>
-          <div className="mt-2 h-2 w-full rounded-full bg-black/50 overflow-hidden">
+          <div className="mt-2 h-2 w-full rounded-sm bg-page overflow-hidden">
             <div
-              className={`h-full rounded-full ${riskStyle.bar} transition-all duration-700`}
+              className={`h-full rounded-sm ${riskStyle.bar} transition-[width] duration-700`}
               style={{ width: `${risk.score}%` }}
             />
           </div>
-          <p className="text-[10px] text-gray-400 mt-2 font-light">
+          <p className="text-xs text-muted mt-2 font-light">
             {isArabic
               ? `${risk.activeFires} حريق نشط · ${risk.liveHotspots} بقعة حرارية مباشرة` +
                 (topWilaya ? ` · أشد ولاية: ${topWilaya}` : "")
               : `${risk.activeFires} foyers actifs · ${risk.liveHotspots} détections directes` +
                 (topWilayaFr ? ` · Risque max: ${topWilayaFr}` : "")}
           </p>
-        </Card>
+        </section>
 
-        <Card className="md:col-span-2 rounded-xl p-4 border bg-zinc-900/40 border-amber-500/20 shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-gray-400 text-[10px] uppercase tracking-widest font-bold flex items-center gap-2">
-              <History className="h-4 w-4 text-amber-500" />
+        <section className="md:col-span-2 min-w-0 border-s-2 border-border ps-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <p className="text-muted text-xs font-bold flex items-center gap-2">
+              <History className="h-4 w-4 text-amber" />
               {isArabic ? "نشاط آخر 30 يوماً (بلاغات + نداءات + أقمار)" : "Activité 30 derniers jours"}
             </p>
             {/* Fix 36 (STA-2): the server sends buckets oldest→newest, so today
-                is at the RIGHT — the old legend claimed the left. */}
-            <span className="text-[10px] text-gray-400">{isArabic ? "اليوم في أقصى اليمين" : "Aujourd'hui à droite"}</span>
+                is at the RIGHT : the old legend claimed the left. */}
+            <span className="text-xs text-muted">{isArabic ? "اليوم في أقصى اليمين" : "Aujourd'hui à droite"}</span>
           </div>
-          {historyStatus === "ready" && historyPartial && <p role="status" className="text-xs text-amber-300 mb-2">
+          {historyStatus === "ready" && historyPartial && <p role="status" className="text-xs text-amber mb-2">
             {isArabic ? "سجل جزئي من لقطات محدودة؛ ليس إحصاءً كاملاً للفترة. رصد الأقمار يغطي آخر 24 ساعة فقط." : "Historique partiel issu de relevés limités ; pas un décompte complet de la période. Satellites : dernières 24 h seulement."}
           </p>}
-          <div className="h-16 w-full" dir="ltr">
+          <div className="min-h-16 w-full" dir="ltr">
             {historyStatus === "loading" && (
-              <p className="text-xs text-gray-400">{isArabic ? "جاري تحميل السجل…" : "Chargement de l'historique…"}</p>
+              <p className="text-xs text-muted">{isArabic ? "جاري تحميل السجل…" : "Chargement de l'historique…"}</p>
             )}
             {historyStatus === "error" && (
-              <Card role="alert" className="flex flex-wrap items-center gap-2 border-0 bg-transparent p-0">
-                <p className="text-xs text-amber-300">
+              <section role="alert" className="flex flex-wrap items-center gap-2 p-0">
+                <p className="text-xs text-amber">
                   {isArabic
-                    ? "تعذّر تحميل سجل الأيام الثلاثين — تحقق من الاتصال وحاول مجدداً."
-                    : "Impossible de charger l'historique des 30 derniers jours — vérifiez la connexion et réessayez."}
+                    ? "تعذّر تحميل سجل الأيام الثلاثين : تحقق من الاتصال وحاول مجدداً."
+                    : "Impossible de charger l'historique des 30 derniers jours : vérifiez la connexion et réessayez."}
                 </p>
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={loadHistory}
-                  className="min-h-0 px-2 py-1 text-xs text-amber-300 border-amber-500/40 hover:border-amber-400"
+                  className="min-h-11 px-2 py-1 text-xs text-amber border-amber/40 hover:border-amber"
                 >
                   {isArabic ? "إعادة المحاولة" : "Réessayer"}
                 </Button>
-              </Card>
+              </section>
             )}
             {historyStatus === "ready" && historyChartData.length > 0 && (
               <ResponsiveContainer width="100%" height={64} minWidth={1} initialDimension={{ width: 1, height: 64 }}>
@@ -343,8 +324,8 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
                 <YAxis domain={[0, historyMax]} hide />
                 <Bar
                   dataKey="activityTotal"
-                  fill="rgba(239, 68, 68, 0.5)"
-                  activeBar={{ fill: "#ef4444" }}
+                  fill="var(--color-phosphor)"
+                  activeBar={{ fill: "var(--color-amber)" }}
                   radius={[4, 4, 0, 0]}
                   minPointSize={1}
                   isAnimationActive={false}
@@ -358,7 +339,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
                         width={shape.width}
                         height={shape.height}
                         rx={4}
-                        fill={shape.isActive ? "#ef4444" : "rgba(239, 68, 68, 0.5)"}
+                        fill={shape.isActive ? "var(--color-amber)" : "var(--color-phosphor)"}
                         className="transition-colors"
                       >
                         <title>{historyTooltip(bucket)}</title>
@@ -370,17 +351,17 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
               </ResponsiveContainer>
             )}
           </div>
-          <p className="text-[10px] text-gray-400 mt-2 font-light">
+          <p className="text-xs text-muted mt-2 font-light">
             {isArabic
               ? "حسب تواريخ البلاغات والنداءات والبقع الحرارية المستقبلة من المزودين."
               : "Selon les dates des signalements, SOS et détections reçues."}
             {hotspotsPartial && (isArabic ? " بيانات الأقمار جزئية حالياً." : " Données satellites actuellement partielles.")}
             {hotspotsUnavailable &&
               (isArabic
-                ? " بيانات الأقمار غير متاحة حالياً — الأعمدة تعرض البلاغات والنداءات فقط."
-                : " Données satellites actuellement indisponibles — seuls les signalements et SOS sont affichés.")}
+                ? " بيانات الأقمار غير متاحة حالياً : الأعمدة تعرض البلاغات والنداءات فقط."
+                : " Données satellites actuellement indisponibles : seuls les signalements et SOS sont affichés.")}
           </p>
-        </Card>
+        </section>
       </div>
 
       {/* flex-wrap: without it the two export buttons shrank to min-content
@@ -391,7 +372,7 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
           size="sm"
           onClick={() => downloadFile(reportsToCsv(reports), `reports_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8")}
           disabled={reports.length === 0}
-          className="min-h-0 inline-flex items-center gap-2 px-3 py-2 text-xs text-emerald-400 border-white/10 bg-black/40 hover:border-emerald-500/40 disabled:opacity-40"
+          className="min-h-11 inline-flex items-center gap-2 px-3 py-2 text-xs text-phosphor border-control-border bg-page hover:border-phosphor "
         >
           <Download className="h-3.5 w-3.5" />
           {isArabic ? "تصدير CSV (البلاغات)" : "Exporter CSV"}
@@ -401,13 +382,13 @@ export default function StatisticsPanel({ reports, satellites, wilayas, lang }: 
           size="sm"
           onClick={() => downloadFile(hotspotsToGeoJson(reports, satellites), `hotspots_${new Date().toISOString().slice(0, 10)}.geojson`, "application/geo+json")}
           disabled={reports.length === 0 && satellites.length === 0}
-          className="min-h-0 inline-flex items-center gap-2 px-3 py-2 text-xs text-sky-400 border-white/10 bg-black/40 hover:border-sky-500/40 disabled:opacity-40"
+          className="min-h-11 inline-flex items-center gap-2 px-3 py-2 text-xs text-phosphor border-control-border bg-page hover:border-phosphor "
         >
           <Download className="h-3.5 w-3.5" />
           {isArabic ? "تصدير GeoJSON (خرائط GIS)" : "Exporter GeoJSON"}
         </Button>
-        <span className="hidden sm:inline text-[10px] text-gray-400 font-light">
-          {isArabic ? "بيانات حية كما تعرضها المنصة — متاحة للجميع" : "Données en direct, ouvertes à tous"}
+        <span className="hidden sm:inline text-xs text-muted font-light">
+          {isArabic ? "بيانات حية كما تعرضها المنصة : متاحة للجميع" : "Données en direct, ouvertes à tous"}
         </span>
       </div>
     </div>
