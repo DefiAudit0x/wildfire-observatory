@@ -1,4 +1,3 @@
-import { Card } from "./ui/Card";
 import { Select } from "./ui/Input";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
@@ -454,7 +453,7 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
     const updated = { ...roster, posts: roster.posts.filter((p) => p.id !== postId) };
     setRoster(updated);
     noteRosterEdit();
-    setMsg(isArabic ? "تمت إزالة المنصب — اضغط حفظ لتأكيد التغيير." : "Poste retiré — cliquez Enregistrer pour confirmer.");
+    setMsg(isArabic ? "تمت إزالة المنصب : اضغط حفظ لتأكيد التغيير." : "Poste retiré : cliquez Enregistrer pour confirmer.");
   };
 
   const addPersonnel = (postId: string, agentId: string) => {
@@ -556,23 +555,23 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
 
   if (!staffSession.authenticated) {
     return (
-      <div className="max-w-md mx-auto my-12 bg-zinc-950/80 border border-white/5 rounded-2xl p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
-        <div className="mx-auto w-16 h-16 bg-sky-600/10 border border-sky-500/20 rounded-2xl flex items-center justify-center text-sky-400">
+      <div className="max-w-md mx-auto my-12 bg-panel border border-border rounded-sm p-8 text-center space-y-6">
+        <div className="mx-auto w-8 h-8 flex items-center justify-center text-foreground">
           <ClipboardList className="h-8 w-8" />
         </div>
         <div>
-          <h2 className="text-xl font-extrabold tracking-tight text-slate-100">
+          <h2 className="text-xl font-extrabold text-foreground">
             {isArabic ? "جدول مناوبة الوحدة" : "Tableau de Garde"}
           </h2>
-          <p className="text-xs text-gray-400 mt-1.5 leading-normal">
+          <p className="text-xs text-muted mt-1.5 leading-normal">
             {isArabic
               ? "يتطلب هذا القسم جلسة كادر (قائد وحدة أو مشرف). سجّل الدخول من قسم «الكادر والوحدات» في لوحة المشرف، أو اطلب إنشاء حسابك من قائد وحدتك."
               : "Cette section nécessite une session du personnel (chef d'unité ou superviseur)."}
           </p>
         </div>
-        <div className="flex items-center justify-center gap-2 text-[10px] text-gray-400 font-mono">
-          <ShieldCheck className="h-3.5 w-3.5 text-sky-500" />
-          <span>{isArabic ? "صلاحيات: القراءة لجميع الكادر، التعديل للقادة والمشرفين" : "Lecture: tous · Écriture: chefs & superviseurs"}</span>
+        <div className="flex items-center justify-center gap-2 text-xs text-muted font-mono">
+          <ShieldCheck className="h-3.5 w-3.5 text-foreground" />
+          <span>{isArabic ? "صلاحيات: القراءة لجميع الكادر، التعديل للقادة والمشرفين" : "Lecture: tous / Écriture: chefs & superviseurs"}</span>
         </div>
       </div>
     );
@@ -580,85 +579,85 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
 
   return (
     <>
-      <div className="space-y-5 w-full animate-fade-in">
+      <div lang={lang} dir={isArabic ? "rtl" : "ltr"} className="space-y-5 w-full min-w-0 bg-panel p-5">
       {/* Header */}
-      <Card className="bg-zinc-900/50 border border-white/5 p-5 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <section className="border-b border-border pb-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="h-12 w-12 bg-sky-600/10 border border-sky-500/20 rounded-xl flex items-center justify-center text-sky-400">
+          <div className="shrink-0 flex items-center justify-center text-foreground">
             <ClipboardList className="h-6 w-6" />
           </div>
           <div>
-            {isGlobalAdmin && <Select label="" wrapperClassName="min-w-0 [&>label]:sr-only" aria-label={isArabic ? "الوحدة" : "Unité"} value={selectedUnit} onChange={(e) => { setRoster(null); setSelectedUnit(e.target.value); }} className="bg-zinc-900 border border-white/10 rounded p-2">
+            {isGlobalAdmin && <Select label="" wrapperClassName="min-w-0 [&>label]:sr-only" aria-label={isArabic ? "الوحدة" : "Unité"} value={selectedUnit} onChange={(e) => { setRoster(null); setSelectedUnit(e.target.value); }} className="bg-panel border border-control-border rounded p-2">
               <option value="">{isArabic ? "اختر الوحدة" : "Choisir une unité"}</option>
               {units.map((unit) => <option key={unit.code} value={unit.code}>{isArabic ? unit.nameAr : unit.nameFr}</option>)}
             </Select>}
-            <h2 className="text-lg font-black text-slate-100 flex items-center gap-2 flex-wrap">
+            <h2 className="text-lg font-black text-foreground flex items-center gap-2 flex-wrap">
               {isArabic ? "جدول مناوبة الوحدة" : "Tableau de Garde"}
               {staffSession.unitId && (
-                <Badge className="bg-sky-700/20 text-sky-300 border border-sky-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase font-mono">
+                <Badge className="bg-elevated text-foreground border border-border text-xs font-bold px-2 py-0.5 rounded-sm font-mono">
                   {staffSession.unitId}
                 </Badge>
               )}
             </h2>
-            <p className="text-xs text-gray-400 mt-1">
-              {staffSession.name ? <span className="font-bold text-slate-300">{staffSession.name}</span> : null}
-              {staffSession.role ? <span className="text-slate-400"> · {staffSession.role}</span> : null}
+            <p className="text-xs text-muted mt-1">
+              {staffSession.name ? <span className="font-bold text-foreground">{staffSession.name}</span> : null}
+              {staffSession.role ? <span className="text-muted"> / {staffSession.role}</span> : null}
               {isWritable
-                ? isArabic ? " — وضع التعديل مفعّل" : " — mode édition"
-                : isArabic ? " — وضع القراءة فقط" : " — lecture seule"}
+                ? isArabic ? " : وضع التعديل مفعّل" : " : mode édition"
+                : isArabic ? " : وضع القراءة فقط" : " : lecture seule"}
             </p>
           </div>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-2.5 self-end md:self-auto">
           <Button variant="secondary" type="button"
             onClick={() => { setDate(todayISO()); }}
-            className="px-3 py-2 bg-black/40 hover:bg-zinc-800 text-gray-300 rounded-xl border border-white/5 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-11 min-w-11 px-3 py-2 bg-panel hover:bg-hover text-foreground rounded-sm border border-control-border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <CalendarDays className="h-3.5 w-3.5" />
             <span>{isArabic ? "اليوم" : "Aujourd'hui"}</span>
           </Button>
           <Button variant="secondary" type="button"
             onClick={() => void refetchSession()}
-            className="p-2.5 bg-black/40 hover:bg-zinc-800 text-gray-400 hover:text-white rounded-xl border border-white/5 transition-colors cursor-pointer"
-            title={isArabic ? "تحديث الجلسة" : "Rafraîchir"}
+            className="min-h-11 min-w-11 p-2.5 bg-panel hover:bg-hover text-muted hover:text-foreground rounded-sm border border-control-border transition-colors cursor-pointer"
+            aria-label={isArabic ? "تحديث الجلسة" : "Rafraîchir"} title={isArabic ? "تحديث الجلسة" : "Rafraîchir"}
           >
             <RefreshCw className="h-4 w-4" />
           </Button>
           <Button variant="secondary" type="button"
             onClick={handleLogout}
-            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="min-h-11 min-w-11 px-4 py-2 bg-elevated hover:bg-hover text-foreground rounded-sm text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>{isArabic ? "خروج" : "Déconnexion"}</span>
           </Button>
         </div>
-      </Card>
+      </section>
 
       {/* Date navigation */}
-      <Card className="flex items-center justify-between bg-zinc-900/40 border border-white/5 rounded-xl px-3 py-2.5">
+      <section className="flex items-center justify-between border-b border-border px-0 py-2.5">
         <Button variant="secondary" type="button"
           onClick={() => setDate((d) => shiftDate(d, -1))}
-          className="p-2 bg-black/40 hover:bg-zinc-800 text-gray-400 hover:text-white rounded-lg border border-white/5 cursor-pointer transition-colors"
-          title={isArabic ? "اليوم السابق" : "Jour précédent"}
+          className="min-h-11 min-w-11 p-2 bg-panel hover:bg-hover text-muted hover:text-foreground rounded-sm border border-control-border cursor-pointer transition-colors"
+          aria-label={isArabic ? "اليوم السابق" : "Jour précédent"} title={isArabic ? "اليوم السابق" : "Jour précédent"}
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <div className="text-center">
-          <p className="text-sm font-black text-slate-100">{formatDate(date, isArabic)}</p>
-          <p className="text-[10px] text-gray-400 font-mono">{date}</p>
+          <p className="text-sm font-black text-foreground">{formatDate(date, isArabic)}</p>
+          <p className="text-xs text-muted font-mono">{date}</p>
         </div>
         <Button variant="secondary" type="button"
           onClick={() => setDate((d) => shiftDate(d, 1))}
-          className="p-2 bg-black/40 hover:bg-zinc-800 text-gray-400 hover:text-white rounded-lg border border-white/5 cursor-pointer transition-colors"
-          title={isArabic ? "اليوم التالي" : "Jour suivant"}
+          className="min-h-11 min-w-11 p-2 bg-panel hover:bg-hover text-muted hover:text-foreground rounded-sm border border-control-border cursor-pointer transition-colors"
+          aria-label={isArabic ? "اليوم التالي" : "Jour suivant"} title={isArabic ? "اليوم التالي" : "Jour suivant"}
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
-      </Card>
+      </section>
 
       {msg && (
-        <p className="text-xs text-slate-300 bg-sky-950/30 border border-sky-500/20 px-3 py-2 rounded-lg flex items-center gap-1.5">
-          <AlertTriangle className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+        <p className="text-xs text-foreground bg-elevated border border-border px-3 py-2 rounded-sm flex items-center gap-1.5">
+          <AlertTriangle className="h-3.5 w-3.5 text-foreground shrink-0" />
           <span>{msg}</span>
         </p>
       )}
@@ -666,48 +665,48 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
       {/* Posts */}
       <div className="space-y-4">
         {!loading && roster && roster.posts.length === 0 && (
-          <Card className="text-center py-12 text-xs text-gray-400 bg-zinc-900/30 border border-white/5 rounded-2xl">
+          <section className="text-center py-12 text-xs text-muted bg-panel border border-border rounded-sm">
             {isArabic
               ? "لا توجد مناصب مسجلة لهذا اليوم بعد. أضف أول منصب بالأسفل."
               : "Aucun poste enregistré pour ce jour. Ajoutez le premier poste ci-dessous."}
-          </Card>
+          </section>
         )}
 
         {roster?.posts.map((post) => (
-          <Card key={post.id} className={`bg-zinc-900/40 border rounded-2xl p-4 space-y-3 ${
-            post.status === "maintenance" ? "border-amber-500/20" : "border-white/5"
-          }`}>
+          <section key={post.id} className={`border-s-2 ps-4 py-3 space-y-3 ${
+                    post.status === "maintenance" ? "border-amber" : "border-border"
+                  }`}>
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2.5 min-w-0">
                 {post.status === "maintenance" ? (
-                  <Wrench className="h-4 w-4 text-amber-400 shrink-0" />
+                  <Wrench className="h-4 w-4 text-amber shrink-0" />
                 ) : (
-                  <Building2 className="h-4 w-4 text-sky-400 shrink-0" />
+                  <Building2 className="h-4 w-4 text-foreground shrink-0" />
                 )}
                 <div className="min-w-0">
-                  <h3 className="font-extrabold text-sm text-slate-100 truncate">{post.labelAr}</h3>
+                  <h3 className="font-extrabold text-sm text-foreground truncate">{post.labelAr}</h3>
                   {post.vehicle && (
-                    <p className="text-[10px] text-gray-400 font-mono mt-0.5">{post.vehicle}</p>
+                    <p className="text-xs text-muted font-mono mt-0.5">{post.vehicle}</p>
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
                 {isWritable && (
                   <Select label="" aria-label={isArabic ? "نشط" : "Actif"} wrapperClassName="min-w-0 [&>label]:sr-only"
                     value={post.status}
                     onChange={(e) => setPostStatus(post.id, e.target.value as Post["status"])}
-                    className="bg-black/50 border border-white/10 rounded-lg px-2 py-1 text-[10px] font-bold text-slate-300 focus:outline-none cursor-pointer"
+                    className="bg-panel border border-control-border rounded-sm px-2 py-1 text-xs font-bold text-foreground cursor-pointer"
                   >
                     <option value="active">{isArabic ? "نشط" : "Actif"}</option>
                     <option value="standby">{isArabic ? "احتياط" : "Réserve"}</option>
                     <option value="maintenance">{isArabic ? "صيانة" : "Maintenance"}</option>
                   </Select>
                 )}
-                <Badge className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                  post.status === "active" ? "bg-emerald-500/10 text-emerald-400"
-                  : post.status === "standby" ? "bg-amber-500/10 text-amber-400"
-                  : "bg-orange-500/10 text-orange-400"
-                }`}>
+                <Badge className={`text-xs px-2 py-0.5 rounded-sm font-bold capitalize ${
+                    post.status === "active" ? "bg-panel text-foreground"
+                    : post.status === "standby" ? "bg-elevated text-amber"
+                    : "bg-elevated text-amber"
+                  }`}>
                   {isArabic
                     ? (post.status === "active" ? "نشط" : post.status === "standby" ? "احتياط" : "صيانة")
                     : post.status}
@@ -715,8 +714,8 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
                 {isWritable && (
                   <Button variant="secondary" type="button"
                     onClick={() => removePost(post.id)}
-                    className="p-1.5 bg-zinc-900 hover:bg-red-600/25 border border-white/5 text-gray-400 hover:text-red-400 rounded-lg cursor-pointer transition-colors"
-                    title={isArabic ? "إزالة المنصب" : "Retirer le poste"}
+                    className="min-h-11 min-w-11 p-1.5 bg-panel hover:bg-hover border border-control-border text-muted hover:text-danger rounded-sm cursor-pointer transition-colors"
+                    aria-label={isArabic ? "إزالة المنصب" : "Retirer le poste"} title={isArabic ? "إزالة المنصب" : "Retirer le poste"}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -727,21 +726,21 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
             {/* Personnel — MULTIPLE agents per post */}
             <div className="space-y-2">
               {post.personnel.length === 0 && (
-                <p className="text-[10px] text-gray-400">
-                  {isArabic ? "لا يوجد مناوبون بعد — أضف من الأسفل." : "Aucun agent affecté — ajoutez ci-dessous."}
+                <p className="text-xs text-muted">
+                  {isArabic ? "لا يوجد مناوبون بعد : أضف من الأسفل." : "Aucun agent affecté : ajoutez ci-dessous."}
                 </p>
               )}
               {post.personnel.map((person) => (
-                <Card key={person.agentId} className="flex items-center gap-2 bg-black/40 border border-white/5 rounded-lg px-3 py-2">
-                  <div className="w-7 h-7 bg-sky-600/10 border border-sky-500/20 rounded-full flex items-center justify-center text-sky-400 text-xs font-black shrink-0">
+                <section key={person.agentId} className="flex flex-wrap sm:flex-nowrap items-center gap-2 border-b border-border py-2">
+                  <div className="w-7 text-muted text-xs shrink-0">
                     {person.name.charAt(0).toUpperCase()}
                   </div>
-                  <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex-1 min-w-[min(100%,12rem)] grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
                     <Input label={person.name} wrapperClassName="min-w-0 [&>label]:sr-only"
                       value={person.name}
                       disabled={!isWritable}
                       onChange={(e) => updatePersonnel(post.id, person.agentId, "name", e.target.value)}
-                      className="bg-transparent border border-transparent focus:border-white/10 rounded text-xs font-bold text-slate-100 placeholder:text-gray-400 px-1 py-0.5 focus:outline-none disabled:opacity-100"
+                      className="bg-transparent border border-control-border rounded text-xs font-bold text-foreground placeholder:text-muted px-1 py-0.5 disabled:opacity-100"
                     />
                     <div className="flex items-center gap-2">
                       <Input label={isArabic ? "الرتبة/المهمة (سائق، منقذ…)" : "Rang (chauffeur, secouriste…)"} wrapperClassName="min-w-0 [&>label]:sr-only"
@@ -749,29 +748,29 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
                         disabled={!isWritable}
                         onChange={(e) => updatePersonnel(post.id, person.agentId, "rank", e.target.value)}
                         placeholder={isArabic ? "الرتبة/المهمة (سائق، منقذ…)" : "Rang (chauffeur, secouriste…)"}
-                        className="bg-transparent border border-transparent focus:border-white/10 rounded text-[10px] text-gray-300 placeholder:text-gray-400 px-1 py-0.5 focus:outline-none disabled:opacity-100 w-full"
+                        className="bg-transparent border border-control-border rounded text-xs text-foreground placeholder:text-muted px-1 py-0.5 disabled:opacity-100 w-full"
                       />
                     </div>
                   </div>
                   {isWritable && (
                     <Button variant="secondary" type="button"
                       onClick={() => removePersonnel(post.id, person.agentId)}
-                      className="p-1 text-gray-400 hover:text-red-400 rounded cursor-pointer transition-colors"
-                      title={isArabic ? "إزالة" : "Retirer"}
+                      className="min-h-11 min-w-11 p-1 text-muted hover:text-danger rounded cursor-pointer transition-colors"
+                      aria-label={isArabic ? "إزالة" : "Retirer"} title={isArabic ? "إزالة" : "Retirer"}
                     >
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   )}
-                </Card>
+                </section>
               ))}
 
               {isWritable && (
-                <Card className="flex items-center gap-2 bg-sky-950/10 border border-sky-500/10 rounded-lg px-3 py-2">
-                  <UserPlus className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                <section className="flex items-center gap-2 py-2">
+                  <UserPlus className="h-3.5 w-3.5 text-foreground shrink-0" />
                   <Select label="" aria-label={isArabic ? "+ أضف مناوباً إلى هذا المنصب" : "+ Ajouter un agent à ce poste"} wrapperClassName="min-w-0 [&>label]:sr-only"
                     value=""
                     onChange={(e) => { if (e.target.value) addPersonnel(post.id, e.target.value); e.target.value = ""; }}
-                    className="flex-1 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5 text-[11px] text-slate-300 focus:outline-none cursor-pointer"
+                    className="flex-1 bg-panel border border-control-border rounded-sm px-2 py-1.5 text-xs text-foreground cursor-pointer"
                   >
                     <option value="">{isArabic ? "+ أضف مناوباً إلى هذا المنصب" : "+ Ajouter un agent à ce poste"}</option>
                     {assignableStaff.length === 0 ? (
@@ -783,63 +782,63 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
                         const alreadyAssigned = roster.posts.some((p) => p.personnel.some((x) => x.agentId === s.agentId));
                         return (
                           <option key={s.agentId} value={s.agentId} disabled={alreadyAssigned}>
-                            {s.name} ({s.agentId}){alreadyAssigned ? (isArabic ? " — موزع" : " — affecté") : ""}
+                            {s.name} ({s.agentId}){alreadyAssigned ? (isArabic ? " : موزع" : " : affecté") : ""}
                           </option>
                         );
                       })
                     )}
                   </Select>
-                </Card>
+                </section>
               )}
             </div>
-          </Card>
+          </section>
         ))}
 
         {/* Add post (writable only) */}
         {isWritable && (
-          <Card className="bg-zinc-900/40 border border-dashed border-white/10 rounded-2xl p-4 space-y-3">
-            <p className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <Plus className="h-3.5 w-3.5 text-sky-400" />
+          <section className="border-t border-border pt-4 space-y-3">
+            <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <Plus className="h-3.5 w-3.5 text-foreground" />
               {isArabic ? "منصب جديد (سيارة، برج مراقبة، نقطة تدخل…)" : "Nouveau poste"}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
               <Input label={isArabic ? "اسم المنصب (مثال: سيارة إسعاف 1)" : "Nom du poste"} wrapperClassName="min-w-0 [&>label]:sr-only"
                 value={newPost.labelAr}
                 onChange={(e) => setNewPost((f) => ({ ...f, labelAr: e.target.value }))}
                 placeholder={isArabic ? "اسم المنصب (مثال: سيارة إسعاف 1)" : "Nom du poste"}
-                className="bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-sky-500/40"
+                className="bg-panel border border-control-border rounded-sm px-3 py-2.5 text-xs text-foreground placeholder:text-muted"
               />
               <Input label={isArabic ? "الوسيلة / الرمز (VSAV-1)" : "Véhicule / code"} wrapperClassName="min-w-0 [&>label]:sr-only"
                 value={newPost.vehicle}
                 onChange={(e) => setNewPost((f) => ({ ...f, vehicle: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "") }))}
                 maxLength={20}
                 placeholder={isArabic ? "الوسيلة / الرمز (VSAV-1)" : "Véhicule / code"}
-                className="bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-200 placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-sky-500/40"
+                className="bg-panel border border-control-border rounded-sm px-3 py-2.5 text-xs text-foreground placeholder:text-muted font-mono"
               />
             </div>
             <Button variant="secondary" type="button"
               onClick={addPost}
               disabled={saving || loading}
-              className="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-11 min-w-11 px-4 py-2 bg-elevated hover:bg-hover text-foreground rounded-sm text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               {saving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
               <span>{isArabic ? "إضافة المنصب" : "Ajouter le poste"}</span>
             </Button>
-          </Card>
+          </section>
         )}
       </div>
 
       {/* Save bar (writable only) */}
       {isWritable && (
-        <Card className="sticky bottom-4 flex-wrap bg-zinc-900/90 backdrop-blur border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3">
-          <p className="text-[10px] text-gray-400">
-            {isArabic ? "التغييرات تحفظ يدوياً — تأكد من الحفظ قبل مغادرة اليوم." : "Modifications manuelles — enregistrez avant de quitter."}
+        <section className="sticky bottom-4 flex-wrap bg-panel border-t border-border py-3 flex items-center justify-between gap-3">
+          <p className="text-xs text-muted">
+            {isArabic ? "التغييرات تحفظ يدوياً : تأكد من الحفظ قبل مغادرة اليوم." : "Modifications manuelles : enregistrez avant de quitter."}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" type="button"
               onClick={copyToNextDay}
               disabled={saving || !roster || roster.posts.length === 0 || roster.date !== date}
-              className="px-4 py-2.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+              className="min-h-11 min-w-11 px-4 py-2.5 bg-elevated hover:bg-hover text-foreground rounded-sm text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
               title={isArabic ? "نسخ مناصب هذا اليوم إلى الغد" : "Copier les postes vers demain"}
             >
               {saving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />}
@@ -848,13 +847,13 @@ export default function RosterBoard({ lang }: RosterBoardProps) {
             <Button variant="secondary" type="button"
               onClick={saveRoster}
               disabled={saving || !roster || loading || (roster ? roster.date !== date : false)}
-              className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 cursor-pointer transition-all disabled:opacity-50"
+              className="min-h-11 min-w-11 px-5 py-2.5 border-phosphor bg-phosphor hover:bg-text text-on-semantic rounded-sm text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               {saving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               <span>{isArabic ? "حفظ جدول اليوم" : "Enregistrer"}</span>
             </Button>
           </div>
-        </Card>
+        </section>
       )}
     </div>
 

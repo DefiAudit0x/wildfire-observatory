@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ShieldAlert, BookOpen, HeartPulse, Flame, Home, Printer, Volume2 } from "lucide-react";
-import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
 
 interface SafetyGuidesProps {
@@ -17,9 +16,9 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
 
   const tabs: { id: GuideTabId; labelAr: string; labelFr: string; icon: ReactNode }[] = [
     { id: "before", labelAr: "قبل الحريق (الوقاية)", labelFr: "Avant (Prévention)", icon: <Home className="h-4 w-4" /> },
-    { id: "during", labelAr: "أثناء الحريق (المواجهة)", labelFr: "Pendant (Urgence)", icon: <Flame className="h-4 w-4 text-red-500 animate-pulse" /> },
+    { id: "during", labelAr: "أثناء الحريق (المواجهة)", labelFr: "Pendant (Urgence)", icon: <Flame className="h-4 w-4 text-danger" /> },
     { id: "after", labelAr: "بعد الحريق (الحيطة)", labelFr: "Après (Sécurité)", icon: <ShieldAlert className="h-4 w-4" /> },
-    { id: "firstaid", labelAr: "الإسعافات الأولية", labelFr: "Premiers Secours", icon: <HeartPulse className="h-4 w-4 text-emerald-500" /> },
+    { id: "firstaid", labelAr: "الإسعافات الأولية", labelFr: "Premiers Secours", icon: <HeartPulse className="h-4 w-4 text-foreground" /> },
   ];
 
   const readAloud = () => {
@@ -130,25 +129,25 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
   }, [activeTab, lang]);
 
   return (
-    <Card variant="page" className="bg-zinc-900/50 border-white/5 p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]" dir={isArabic ? "rtl" : "ltr"}>
+    <section className="mx-auto w-full min-w-0 max-w-4xl bg-panel p-5" lang={lang} dir={isArabic ? "rtl" : "ltr"}>
       {/* Title */}
-      <div className="flex items-center gap-2 mb-4 border-b border-white/5 pb-3">
-        <div className="p-1.5 bg-red-600/15 text-red-500 rounded border border-red-500/15">
+      <div className="flex items-center gap-2 mb-4 border-b border-border pb-3">
+        <div className="shrink-0 text-muted">
           <BookOpen className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="font-bold text-base text-slate-100">
+          <h2 className="font-bold text-base text-foreground">
             {isArabic ? "دليل الدفاع المدني للوقاية والنجاة" : "Guide Officiel de Survie et Protection"}
           </h2>
-          <p className="text-[10px] text-gray-400 mt-0.5">
+          <p className="text-xs text-muted mt-0.5">
             {isArabic ? "حقيبة إرشادات السلامة مخصصة للقاطنين بمحاذاة الغابات بالشرق" : "Checklists et conseils de sécurité en zone forestière"}
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1.5 mb-2">
-        <div role="tablist" aria-label={isArabic ? "أقسام دليل السلامة" : "Rubriques du guide"} className="flex flex-wrap gap-1.5 bg-black/50 p-1 rounded-lg border border-white/5 flex-1">
+      <div className="flex flex-wrap items-start gap-3 mb-5">
+        <div role="tablist" aria-label={isArabic ? "أقسام دليل السلامة" : "Rubriques du guide"} className="flex flex-wrap gap-1.5 flex-1 min-w-0">
           {tabs.map((tab, idx) => (
             <Button
               variant="ghost"
@@ -165,11 +164,11 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
               }}
               onKeyDown={(e) => onTabKeyDown(e, tab.id)}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 justify-center min-w-[120px] rounded-md text-xs ${
-                activeTab === tab.id
-                  ? "bg-zinc-800 text-red-400 shadow-sm border border-white/5"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
+              className={`min-h-11 min-w-11 flex-1 justify-center min-w-[min(100%,140px)] rounded-sm text-xs ${
+                    activeTab === tab.id
+                    ? "bg-elevated text-phosphor border border-phosphor"
+                    : "text-muted hover:text-foreground"
+                  }`}
             >
               {tab.icon}
               <span>{isArabic ? tab.labelAr : tab.labelFr}</span>
@@ -178,14 +177,15 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
         </div>
         <div className="flex gap-1.5 shrink-0">
           <Button
-            variant={speaking ? "danger" : "ghost"}
+            variant="ghost"
+            className={speaking ? "text-amber border-amber" : "text-muted"}
             size="icon"
             iconOnly
             onClick={readAloud}
             title={isArabic ? "قراءة الدليل بصوت عالٍ" : "Lire le guide à voix haute"}
             aria-label={isArabic ? "قراءة الدليل بصوت عالٍ" : "Lire à voix haute"}
           >
-            {speaking ? <Volume2 className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
+            <Volume2 className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
@@ -201,11 +201,11 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
       </div>
 
       {/* Content Area */}
-      <div id="guide-panel" role="tabpanel" aria-label={activeTab} className="bg-black/50 rounded-xl p-4 border border-white/5 min-h-[220px]">
+      <div id="guide-panel" role="tabpanel" aria-label={activeTab} className="border-s-2 border-border ps-4 py-2 min-h-[220px]">
         {activeTab === "before" && (
-          <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h3 className="font-extrabold text-slate-200 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
-              🏡 {isArabic ? "إجراءات وقائية لحماية المنازل المحاذية للغابات" : "Protéger sa maison près des forêts"}
+          <div className="space-y-4 text-foreground text-sm leading-relaxed">
+            <h3 className="font-extrabold text-foreground border-b border-border pb-1.5 flex items-center gap-1.5">
+               {isArabic ? "إجراءات وقائية لحماية المنازل المحاذية للغابات" : "Protéger sa maison près des forêts"}
             </h3>
             <ul className="list-decimal pr-5 pl-5 space-y-2">
               <li>
@@ -237,9 +237,9 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
         )}
 
         {activeTab === "during" && (
-          <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h3 className="font-extrabold text-red-400 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
-              🚨 {isArabic ? "بروتوكول الطوارئ في حال اقتراب النيران" : "Protocole d'urgence face aux flammes"}
+          <div className="space-y-4 text-foreground text-sm leading-relaxed">
+            <h3 className="font-extrabold text-danger border-b border-border pb-1.5 flex items-center gap-1.5">
+               {isArabic ? "بروتوكول الطوارئ في حال اقتراب النيران" : "Protocole d'urgence face aux flammes"}
             </h3>
             <ul className="list-decimal pr-5 pl-5 space-y-2">
               <li>
@@ -271,9 +271,9 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
         )}
 
         {activeTab === "after" && (
-          <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h3 className="font-extrabold text-slate-200 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
-              ⚠️ {isArabic ? "توجيهات الأمان بعد إخماد الحريق أو زوال الخطر" : "Consignes de sécurité post-incendie"}
+          <div className="space-y-4 text-foreground text-sm leading-relaxed">
+            <h3 className="font-extrabold text-foreground border-b border-border pb-1.5 flex items-center gap-1.5">
+               {isArabic ? "توجيهات الأمان بعد إخماد الحريق أو زوال الخطر" : "Consignes de sécurité post-incendie"}
             </h3>
             <ul className="list-decimal pr-5 pl-5 space-y-2">
               <li>
@@ -305,13 +305,13 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
         )}
 
         {activeTab === "firstaid" && (
-          <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-            <h3 className="font-extrabold text-emerald-400 border-b border-white/5 pb-1.5 flex items-center gap-1.5">
-              🩺 {isArabic ? "الإسعافات الأولية لحالات الاختناق والحروق" : "Gestes de premiers secours d'urgence"}
+          <div className="space-y-4 text-foreground text-sm leading-relaxed">
+            <h3 className="font-extrabold text-foreground border-b border-border pb-1.5 flex items-center gap-1.5">
+               {isArabic ? "الإسعافات الأولية لحالات الاختناق والحروق" : "Gestes de premiers secours d'urgence"}
             </h3>
             <div className="space-y-3">
-              <div className="bg-black/40 p-2.5 rounded-lg border border-white/5">
-                <p className="font-bold text-slate-200 mb-1">💨 {isArabic ? "في حال استنشاق الدخان والاختناق:" : "Inhalation de fumées :"}</p>
+              <div className="border-b border-border pb-3">
+                <p className="font-bold text-foreground mb-1"> {isArabic ? "في حال استنشاق الدخان والاختناق:" : "Inhalation de fumées :"}</p>
                 <p>
                   {isArabic
                     ? "انقل المصاب فوراً إلى مكان مفتوح به هواء نقي. ابقِ المصاب في وضعية نصف الجلوس لتسهيل التنفس. فك الأزرار الضيقة حول العنق وصدره. اتصل بالإسعاف فوراً."
@@ -319,8 +319,8 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
                 </p>
               </div>
 
-              <div className="bg-black/40 p-2.5 rounded-lg border border-white/5">
-                <p className="font-bold text-slate-200 mb-1">💧 {isArabic ? "في حال التعرض للحروق الجلدية:" : "Brûlures thermiques :"}</p>
+              <div className="border-b border-border pb-3">
+                <p className="font-bold text-foreground mb-1"> {isArabic ? "في حال التعرض للحروق الجلدية:" : "Brûlures thermiques :"}</p>
                 <p>
                   {isArabic
                     ? "صب ماء بارداً جارياً (وليس مثلجاً) فوق الحرق لمدة 15 دقيقة على الأقل لتبريد الأنسجة. غطِّ الحرق بضمادة معقمة رطبة ونظيفة. لا تفرقع البثور المائية ولا تضع الطحين أو معجون الأسنان نهائياً."
@@ -333,12 +333,12 @@ export default function SafetyGuides({ lang }: SafetyGuidesProps) {
       </div>
 
       <div className="mt-4 text-center">
-        <p className="text-[10px] text-gray-400 font-medium italic">
+        <p className="text-xs text-muted font-medium">
           {isArabic
-            ? "📁 تم مراجعة هذا الدليل بالرجوع لكتيبات الدفاع الوطني الجزائري والحماية المدنية."
-            : "📁 Guide conçu selon les manuels de la Protection Civile Algérienne."}
+            ? " تم مراجعة هذا الدليل بالرجوع لكتيبات الدفاع الوطني الجزائري والحماية المدنية."
+            : " Guide conçu selon les manuels de la Protection Civile Algérienne."}
         </p>
       </div>
-    </Card>
+    </section>
   );
 }
