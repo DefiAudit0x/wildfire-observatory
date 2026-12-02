@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Camera, MapPin, Loader2, Upload, AlertTriangle, CheckCircle } from "lucide-react";
+import { Camera, MapPin, Loader2, Upload, AlertTriangle, CheckCircle, Check } from "lucide-react";
 import { useReportFields } from "../hooks/reportForm/useReportFields";
 import { useReportCamera } from "../hooks/reportForm/useReportCamera";
 import { useReportImage } from "../hooks/reportForm/useReportImage";
@@ -9,9 +9,7 @@ import { captureStampedFrame } from "../hooks/reportForm/stampCapture";
 import { getBearingDirection } from "../hooks/reportForm/reportFormShared";
 import type { SyncState } from "../utils/datasetHealth";
 import { Alert } from "./ui/Alert";
-import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
-import { Card } from "./ui/Card";
 import { Dialog, DialogTitle } from "./ui/Dialog";
 import { Input } from "./ui/Input";
 import { Select } from "./ui/Select";
@@ -21,7 +19,7 @@ import { Textarea } from "./ui/Textarea";
  * ARC-H13 — ReportForm is now a THIN ORCHESTRATOR. The former 1905-line
  * god-component fused ~9 concerns; the logic lives in one-owner-per-slice
  * hooks under src/hooks/reportForm/ while this file keeps the EXACT public
- * surface (props + the three exported contract helpers) and the EXACT DOM:
+ * surface (props + the three exported contract helpers) and the same event handlers:
  *
  *   reportFormShared      — types + pure contract helpers (re-exported below)
  *   stampCapture          — pure canvas capture + telemetry HUD stamp
@@ -134,96 +132,98 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
   };
 
   return (
-    <Card className="relative overflow-hidden rounded-xl border-white/5 bg-zinc-900/50 p-5 shadow-[0_4px_25px_rgba(0,0,0,0.5)]" dir={isArabic ? "rtl" : "ltr"}>
+    <section className="min-w-0 bg-page text-foreground" dir={isArabic ? "rtl" : "ltr"}>
       <div className="flex items-center gap-2 mb-4">
-        <div className="p-1.5 bg-red-600/20 text-red-500 rounded border border-red-500/20">
-          <AlertTriangle className="h-5 w-5 animate-pulse" />
+        <div className="text-danger">
+          <AlertTriangle className="h-5 w-5" />
         </div>
-        <h2 className="font-bold text-base text-slate-100">
+        <h2 className="font-bold text-base text-foreground">
           {isArabic ? "إرسال بلاغ عاجل عن حريق" : "Signaler d'urgence un incendie"}
         </h2>
       </div>
 
       {/* --- OFFLINE / ONLINE STATUS SELECTOR & DRAFTS SYNC QUEUE --- */}
-      <Card className="mb-4 flex flex-col gap-2 rounded-lg border-white/5 bg-black/60 p-3">
-        <div className="flex items-center justify-between">
+      <section className="mb-4 flex min-w-0 flex-col gap-2 border-s-2 border-control-border ps-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className={`h-2.5 w-2.5 rounded-full ${isOffline || isOfflineSimulation ? "bg-amber-500 animate-pulse" : "bg-emerald-500 animate-pulse"}`}></span>
-            <Badge variant="status" tone={isOffline || isOfflineSimulation ? "warning" : syncState === "live" ? "success" : "neutral"} className="text-[11px] text-slate-200">
+            <span role="status" className={isOffline || isOfflineSimulation ? "text-xs text-amber" : "text-xs text-muted"}>
               {isOfflineSimulation
-                ? (isArabic ? "محاكاة انقطاع الشبكة — تُحفظ المسودات محليًا" : "Simulation hors-ligne — brouillons enregistrés localement")
+                ? (isArabic ? "محاكاة انقطاع الشبكة : تُحفظ المسودات محليًا" : "Simulation hors-ligne : brouillons enregistrés localement")
                 : isOffline
-                  ? (isArabic ? "الاتصال غير متاح — تُحفظ المسودات محليًا" : "Connexion indisponible — brouillons enregistrés localement")
+                  ? (isArabic ? "الاتصال غير متاح : تُحفظ المسودات محليًا" : "Connexion indisponible : brouillons enregistrés localement")
                   : syncState === "live"
-                    ? (isArabic ? "الخادم متاح — البلاغات تُرسل مباشرة" : "Serveur disponible — envoi direct")
+                    ? (isArabic ? "الخادم متاح : البلاغات تُرسل مباشرة" : "Serveur disponible : envoi direct")
                     : syncState === "partial" || syncState === "degraded" || syncState === "stale"
-                      ? (isArabic ? "الخادم متاح جزئيًا — تحقق من حالة المزامنة" : "Serveur partiellement disponible — vérifiez la synchronisation")
-                      : (isArabic ? "لم تُؤكّد جاهزية الخادم — ستظهر النتيجة بعد الإرسال" : "La disponibilité du serveur n'est pas confirmée — le résultat apparaîtra après l'envoi")}
-            </Badge>
+                      ? (isArabic ? "الخادم متاح جزئيًا : تحقق من حالة المزامنة" : "Serveur partiellement disponible : vérifiez la synchronisation")
+                      : (isArabic ? "لم تُؤكّد جاهزية الخادم : ستظهر النتيجة بعد الإرسال" : "La disponibilité du serveur n'est pas confirmée : le résultat apparaîtra après l'envoi")}
+            </span>
           </div>
 
           {allowOfflineSimulation && (
             <Button
               variant="secondary"
-              size="sm"
+              size="md"
               type="button"
               onClick={toggleOfflineSimulation}
-              className={`px-2 py-1 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+              className={`px-2 py-1 rounded text-xs font-bold border transition-colors cursor-pointer ${
                 isOfflineSimulation
-                  ? "bg-amber-500/25 text-amber-400 border-amber-500/40 hover:bg-amber-500/45"
-                  : "bg-slate-900 text-slate-400 border-white/10 hover:bg-slate-800"
+                  ? "bg-elevated text-amber border-amber hover:bg-elevated"
+                  : "bg-panel text-muted border-control-border hover:bg-hover"
               }`}
             >
               {isOfflineSimulation
-                ? (isArabic ? "🛜 إيقاف المحاكاة" : "🛜 Désactiver la simulation")
-                : (isArabic ? "📴 محاكاة Offline (تطوير)" : "📴 Simuler le hors-ligne (dev)")}
+                ? (isArabic ? "إيقاف المحاكاة" : "Désactiver la simulation")
+                : (isArabic ? "محاكاة Offline (تطوير)" : "Simuler le hors-ligne (dev)")}
             </Button>
           )}
         </div>
 
         {offlineDrafts.length > 0 && (
-          <Card className="mt-2 space-y-2 rounded-lg border-amber-500/20 bg-amber-500/10 p-2.5">
-            <div className="flex items-center justify-between">
-              <Badge variant="coverage" tone="warning" className="text-[10px] text-amber-300">
-                📦 {isArabic ? `لديك ${offlineDrafts.length} مسودة بانتظار المزامنة` : `${offlineDrafts.length} brouillon(s) en attente de synchronisation`}
-              </Badge>
+          <section className="space-y-2 border-s-2 border-amber ps-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-amber">
+                {isArabic ? `لديك ${offlineDrafts.length} مسودة بانتظار المزامنة` : `${offlineDrafts.length} brouillon(s) en attente de synchronisation`}
+              </span>
               {!isOffline && !isOfflineSimulation && (
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   type="button"
                   onClick={syncOfflineDrafts}
                   disabled={isSubmitting}
-                  className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded text-[10px] font-extrabold transition-all cursor-pointer shadow-md flex items-center gap-1"
+                  className="px-2.5 py-1 bg-elevated hover:bg-hover text-amber rounded border border-amber text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
                 >
                   {isSubmitting ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
-                    <span>🚀 {isArabic ? "مزامنة وبث المسودات" : "Mynchroniser les brouillons"}</span>
+                    <span>{isArabic ? "مزامنة وبث المسودات" : "Mynchroniser les brouillons"}</span>
                   )}
                 </Button>
               )}
             </div>
-            {syncStatusMsg && (
-              <p role="status" aria-live="polite" className="text-[9px] text-emerald-400 font-bold leading-normal">{syncStatusMsg}</p>
-            )}
-          </Card>
+          </section>
         )}
-      </Card>
+        {syncStatusMsg && (
+          <p role="status" aria-live="polite" className="text-xs text-foreground leading-relaxed">{syncStatusMsg}</p>
+        )}
+        {offlineDrafts.filter((draft) => draft.lastError).map((draft) => (
+          <p key={draft.id} role="alert" className="border-s-2 border-amber ps-3 text-xs text-amber break-words">{draft.lastError}</p>
+        ))}
+      </section>
 
       {successReport ? (
-        <Card className="animate-fade-in space-y-4 rounded-xl border-emerald-500/30 bg-emerald-950/20 p-5 text-center">
-          <div className="inline-flex p-3 bg-emerald-500/20 text-emerald-400 rounded-full">
+        <section className="space-y-4 border-s-2 border-control-border ps-4">
+          <div className="inline-flex text-phosphor">
             <CheckCircle className="h-10 w-10" />
           </div>
-          <h3 className="font-bold text-lg text-emerald-400">
+          <h3 className="font-bold text-lg text-phosphor">
             {successReport.isOfflineDraft
               ? (isArabic ? "تم حفظ البلاغ كمسودة" : "Signalement enregistré comme brouillon")
               : successReport.responseValid === false
-                ? (isArabic ? "تم قبول البلاغ — جارٍ مزامنته" : "Signalement accepté — synchronisation en cours")
+                ? (isArabic ? "تم قبول البلاغ : جارٍ مزامنته" : "Signalement accepté : synchronisation en cours")
                 : (isArabic ? "تم إرسال البلاغ بنجاح" : "Signalement envoyé avec succès !")}
           </h3>
-          <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">
+          <p className="text-xs text-foreground leading-relaxed max-w-sm mx-auto">
             {successReport.isOfflineDraft
               ? (isArabic
                   ? "حُفظ البلاغ كمسودة على جهازك. ستتم محاولة مزامنته عند عودة الاتصال، والتحقق بالذكاء الاصطناعي يتم بعد وصوله إلى الخادم."
@@ -242,36 +242,36 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
               the evidence photo — a silent drop would mislead the reporter
               into believing the image reached the coordination team. */}
           {successReport.imageNotAttached && (
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-start" dir={isArabic ? "rtl" : "ltr"}>
-              <p className="text-[11px] text-amber-300 font-bold mb-1">
-                ⚠️ {isArabic ? "أُرسل البلاغ بدون الصورة" : "Signalement envoyé SANS photo"}
+            <div className="border-s-2 border-amber ps-3 text-start" dir={isArabic ? "rtl" : "ltr"}>
+              <p className="text-xs text-amber font-bold mb-1">
+                {isArabic ? "أُرسل البلاغ بدون الصورة" : "Signalement envoyé SANS photo"}
               </p>
-              <p className="text-[11px] text-slate-300 leading-relaxed">
+              <p className="text-xs text-foreground leading-relaxed">
                 {isArabic
-                  ? "تعذّر إرسال الصورة (ملف تالف أو غير قابل للقراءة). البلاغ وصل، لكن الصورة لن تصل إلى فريق التنسيق — حاول إعادة الإرسال بصورة أخرى."
-                  : "La photo n'a pas pu être transmise (fichier illisible). Le signalement est bien arrivé, mais l'équipe ne recevra pas l'image — réessayez avec une autre photo."}
+                  ? "تعذّر إرسال الصورة (ملف تالف أو غير قابل للقراءة). البلاغ وصل، لكن الصورة لن تصل إلى فريق التنسيق : حاول إعادة الإرسال بصورة أخرى."
+                  : "La photo n'a pas pu être transmise (fichier illisible). Le signalement est bien arrivé, mais l'équipe ne recevra pas l'image : réessayez avec une autre photo."}
               </p>
             </div>
           )}
 
           {/* AI Feedback presentation */}
           {successReport.aiVerification && (
-            <div className="bg-black/60 p-3.5 rounded-lg border border-emerald-500/20 text-start" dir={isArabic ? "rtl" : "ltr"}>
-              <div className="flex items-center gap-1 text-emerald-300 font-bold text-xs mb-1.5 justify-between">
-                <span>🤖 {isArabic ? "تحليل بصري مساعد بالذكاء الاصطناعي (Gemini)" : "Analyse visuelle assistée par IA (Gemini)"}</span>
-                <span className="bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 px-1.5 py-0.5 rounded text-[10px]">
+            <div className="border-s-2 border-control-border ps-3 text-start" dir={isArabic ? "rtl" : "ltr"}>
+              <div className="flex items-center gap-1 text-muted font-bold text-xs mb-1.5 justify-between">
+                <span>{isArabic ? "تحليل بصري مساعد بالذكاء الاصطناعي (Gemini)" : "Analyse visuelle assistée par IA (Gemini)"}</span>
+                <span className="bg-panel border border-control-border text-muted px-1.5 py-0.5 rounded text-xs">
                   {Number.isFinite(Number(successReport.aiVerification.confidence))
                     ? `${Math.max(0, Math.min(100, Number(successReport.aiVerification.confidence)))}% ${isArabic ? "مؤشر تحليل" : "indice d'analyse"}`
                     : (isArabic ? "غير متاح" : "indisponible")}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mb-2 leading-relaxed">
+              <p className="text-xs text-foreground mb-2 leading-relaxed">
                 {successReport.aiVerification.aiComments}
               </p>
               <div className="flex flex-wrap gap-1">
                 {(Array.isArray(successReport.aiVerification.detectedSigns) ? successReport.aiVerification.detectedSigns : []).map((sign: string, idx: number) => (
-                  <span key={`${sign}-${idx}`} className="bg-zinc-900 text-slate-300 text-[10px] px-2 py-0.5 rounded border border-white/5">
-                    🔍 {sign}
+                  <span key={`${sign}-${idx}`} className="bg-panel text-foreground text-xs px-2 py-0.5 rounded border border-border">
+                    {sign}
                   </span>
                 ))}
               </div>
@@ -285,12 +285,12 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
           >
             {isArabic ? "تقديم بلاغ آخر" : "Faire un autre signalement"}
           </Button>
-        </Card>
+        </section>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 
           {/* Coordinates Grid */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
             <div>
               <div className="relative">
                 <Input
@@ -301,12 +301,12 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   max="90"
                   value={lat}
                   onChange={(e) => setLat(e.target.value)}
-                  placeholder="36.88124"
-                  className="w-full bg-black/50 py-2 pl-3 pr-8 text-xs text-slate-100"
-                  wrapperClassName="gap-1"
+
+                  className="w-full bg-panel py-2 pl-3 pr-8 text-sm text-foreground"
+                  wrapperClassName="gap-1 text-xs"
                   required
                   id="report-lat" />
-                <MapPin aria-hidden="true" className="absolute right-2.5 top-[2.4rem] h-3.5 w-3.5 text-gray-500" />
+                <MapPin aria-hidden="true" className="absolute right-2.5 top-[2.4rem] h-3.5 w-3.5 text-muted" />
               </div>
             </div>
             <div>
@@ -319,12 +319,12 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   max="180"
                   value={lng}
                   onChange={(e) => setLng(e.target.value)}
-                  placeholder="8.41125"
-                  className="w-full bg-black/50 py-2 pl-3 pr-8 text-xs text-slate-100"
-                  wrapperClassName="gap-1"
+
+                  className="w-full bg-panel py-2 pl-3 pr-8 text-sm text-foreground"
+                  wrapperClassName="gap-1 text-xs"
                   required
                   id="report-lng" />
-                <MapPin aria-hidden="true" className="absolute right-2.5 top-[2.4rem] h-3.5 w-3.5 text-gray-500" />
+                <MapPin aria-hidden="true" className="absolute right-2.5 top-[2.4rem] h-3.5 w-3.5 text-muted" />
               </div>
             </div>
           </div>
@@ -332,11 +332,11 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
           {/* Smart Location Button & Instructions */}
           <div className="flex flex-col gap-2">
             <Button
-              variant="danger"
+              variant="secondary"
               type="button"
               onClick={handleGetLocation}
               disabled={isLocating}
-              className="w-full py-2 bg-red-600/10 border-red-500/20 text-red-400 text-xs font-semibold disabled:opacity-50"
+              className="w-full py-2 bg-elevated border-control-border text-foreground text-xs font-semibold"
             >
               {isLocating ? (
                 <>
@@ -345,20 +345,20 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 </>
               ) : (
                 <>
-                  <MapPin className="h-3.5 w-3.5 text-red-500" />
+                  <MapPin className="h-3.5 w-3.5 text-muted" />
                   <span>{isArabic ? "تحديد موقعي التلقائي (الـ GPS)" : "Me géolocaliser automatiquement"}</span>
                 </>
               )}
             </Button>
-            <p className="text-[10px] text-gray-400 italic text-center">
+            <p className="text-xs text-muted leading-relaxed">
               {isArabic
-                ? "💡 تلميح: يمكنك أيضاً تحديد الموقع بدقة تامة بمجرد النقر فوق أي نقطة على الخريطة مباشرة!"
-                : "💡 Astuce: Vous pouvez aussi cliquer directement sur la carte pour épingler le feu"}
+                ? "تلميح: يمكنك أيضاً تحديد الموقع بدقة تامة بمجرد النقر فوق أي نقطة على الخريطة مباشرة!"
+                : "Astuce : vous pouvez aussi cliquer directement sur la carte pour épingler le feu"}
             </p>
           </div>
 
           {/* Location Name & Wilaya */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
             <div>
               <Select
                 label={isArabic ? "الولاية" : "Wilaya"}
@@ -367,8 +367,8 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   setWilaya(e.target.value);
                   setWilayaNote(null);
                 }}
-                className="w-full bg-black/50 py-2 px-3 text-xs text-slate-100 cursor-pointer"
-                wrapperClassName="gap-1"
+                className="w-full bg-panel py-2 px-3 text-sm text-foreground cursor-pointer"
+                wrapperClassName="gap-1 text-xs"
                 required
                 id="report-wilaya">
                 <option value="">{isArabic ? "-- اختر الولاية --" : "-- Choisir Wilaya --"}</option>
@@ -379,10 +379,10 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 ))}
               </Select>
               {wilayaNote && (
-                <div className={`mt-1.5 p-2 rounded-lg border text-[10px] leading-relaxed ${
+                <div className={`mt-1.5 p-2 rounded-control border text-xs leading-relaxed ${
                   wilayaNote.kind === "suggest"
-                    ? "bg-emerald-950/20 border-emerald-500/30 text-emerald-300"
-                    : "bg-amber-950/25 border-amber-500/30 text-amber-300"
+                    ? "bg-elevated border-control-border text-muted"
+                    : "bg-elevated border-amber text-amber"
                 }`}>
                   <div className="flex items-start justify-between gap-2">
                     <span>{isArabic ? wilayaNote.textAr : wilayaNote.textFr}</span>
@@ -393,7 +393,7 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                           setWilaya(wilayaNote.option!);
                           setWilayaNote(null);
                         }}
-                        className="shrink-0 px-2 py-1 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 rounded text-[9px] font-black cursor-pointer hover:bg-emerald-500/30"
+                        className="min-h-11 min-w-11 shrink-0 px-2 py-1 bg-panel border border-control-border text-muted rounded text-xs font-semibold cursor-pointer hover:bg-elevated"
                       >
                         {isArabic ? "استخدام" : "Utiliser"}
                       </button>
@@ -410,18 +410,18 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 maxLength={200}
                 onChange={(e) => setLocationName(e.target.value)}
                 placeholder={isArabic ? "مثال: غابة جبل الوحش، بالقرب من السد" : "Ex: Forêt de Seraïdi, près du réservoir"}
-                className="w-full bg-black/50 py-2 px-3 text-xs text-slate-100"
-                wrapperClassName="gap-1"
+                className="w-full bg-panel py-2 px-3 text-xs text-foreground"
+                wrapperClassName="gap-1 text-xs"
                 id="report-location-name" />
             </div>
           </div>
 
           {/* Severity & Contact */}
           <fieldset>
-            <legend className="mb-1.5 block text-[10px] uppercase tracking-widest font-bold text-gray-400">
+            <legend className="mb-1.5 block text-xs font-bold text-muted">
               {isArabic ? "مستوى خطورة النيران ومداها" : "Intensité et gravité"}
             </legend>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-2">
               {[
                 { val: "low", labelAr: "خفيف", labelFr: "Faible" },
                 { val: "medium", labelAr: "متوسط", labelFr: "Moyen" },
@@ -430,15 +430,15 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
               ].map((item) => (
                 <Button
                   key={item.val}
-                  variant={severity === item.val ? "primary" : "secondary"}
-                  size="sm"
+                  variant="secondary"
+                  size="md"
                   type="button"
                   onClick={() => setSeverity(item.val)}
                   aria-pressed={severity === item.val}
-                  className={`py-2 px-1 text-center rounded-lg border text-[11px] font-bold cursor-pointer transition-all ${
+                  className={`py-2 px-1 text-center rounded-control border text-xs font-bold cursor-pointer transition-colors ${
                     severity === item.val
-                      ? "bg-red-600 text-white border-red-600 shadow-[0_0_12px_rgba(220,38,38,0.3)]"
-                      : "bg-black/40 text-slate-400 border-white/5 hover:border-white/10"
+                      ? "bg-active text-foreground border-amber "
+                      : "bg-panel text-foreground border-control-border hover:bg-hover"
                   }`}
                 >
                   {isArabic ? item.labelAr : item.labelFr}
@@ -460,21 +460,22 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   : "Qu'est-ce qui brûle ? Le feu approche-t-il des habitations ? Quel est l'état du vent ?..."
               }
               rows={3}
-              className="w-full bg-black/50 p-3 text-xs text-slate-100 leading-relaxed"
-              wrapperClassName="gap-1"
+              className="w-full bg-panel p-3 text-sm text-foreground leading-relaxed"
+              wrapperClassName="gap-1 text-xs"
               required
               id="report-description" />
           </div>
 
           {/* Image upload with bandwidth simulation compression info */}
           <div>
-            <label htmlFor="report-image-file" className="mb-1 block text-[10px] uppercase tracking-widest font-bold text-gray-400">
+            <label htmlFor="report-image-file" className="mb-1 block text-xs font-bold text-muted">
               {isArabic ? "التقاط أو إرفاق صورة ميدانية (تُضغط تلقائياً)" : "Prendre / Joindre une photo (compressée auto)"}
             </label>
 
             <div className="flex flex-wrap items-center gap-3">
               <input
                 type="file"
+                tabIndex={-1}
                 accept="image/*"
                 ref={fileInputRef}
                 onChange={handleImageChange}
@@ -486,69 +487,72 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isCompressing}
-                className="py-2.5 px-4 bg-black/50 border-white/5 text-slate-300 text-xs font-medium"
+                className="py-2.5 px-4 bg-panel border-border text-foreground text-xs font-medium"
               >
                 {isCompressing ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin text-red-500" />
+                    <Loader2 className="h-4 w-4 animate-spin text-muted" />
                     <span>{isArabic ? "جاري ضغط الصورة..." : "Compression de la photo..."}</span>
                   </>
                 ) : (
                   <>
-                    <Upload className="h-4 w-4 text-red-500" />
+                    <Upload className="h-4 w-4 text-muted" />
                     <span>{isArabic ? "إرفاق ملف صورة" : "Joindre un fichier"}</span>
                   </>
                 )}
               </Button>
 
               <Button
-                variant="danger"
+                variant="secondary"
                 type="button"
                 onClick={startCamera}
-                className="py-2.5 px-4 border-red-500/20 bg-red-950/40 text-red-400 text-xs font-semibold hover:bg-red-950/60 hover:text-white"
+                className="py-2.5 px-4 border-control-border bg-panel text-foreground text-xs font-semibold hover:bg-hover"
               >
                 <Camera className="h-4 w-4" />
                 <span>{isArabic ? "كاميرا ميدانية وبوصلة" : "Caméra & Boussole"}</span>
               </Button>
 
-              <label className="flex items-center gap-1.5 text-[10px] text-slate-400 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={includeTelemetry}
-                  onChange={(e) => setIncludeTelemetry(e.target.checked)}
-                  className="accent-red-500 h-3.5 w-3.5"
-                />
+              <label className="flex min-h-11 items-center gap-2 text-xs text-muted cursor-pointer select-none">
+                <span className="relative flex size-11 shrink-0 items-center justify-center">
+                  <input
+                    type="checkbox"
+                    checked={includeTelemetry}
+                    onChange={(e) => setIncludeTelemetry(e.target.checked)}
+                    className="peer absolute inset-0 size-11 appearance-none rounded-control border border-control-border bg-panel checked:bg-active"
+                  />
+                  <Check aria-hidden="true" className="pointer-events-none relative h-5 w-5 text-foreground opacity-0 peer-checked:opacity-100" />
+                </span>
                 <span>{isArabic ? "إضافة ختم الاتجاه والارتفاع على الصورة" : "Imprimer cap & inclinaison sur la photo"}</span>
               </label>
 
               {image && (
                 <div className="flex flex-col gap-2">
-                  <Card className="flex w-fit items-center gap-2 rounded-lg border-white/5 bg-black/60 p-1.5">
-                    <img src={image} className="h-8 w-12 rounded border border-white/10 object-cover" alt={isArabic ? "التقاط أو إرفاق صورة ميدانية (تُضغط تلقائياً)" : "Prendre / Joindre une photo (compressée auto)"} />
-                    <div className="text-[9px] text-slate-400 leading-none">
-                      <Badge variant="status" tone="success" className="text-[9px] text-red-400">{isArabic ? "مضغوطة بنجاح" : "Compressé"}</Badge>
-                      <p className="mt-0.5">{compressedSize} <span className="line-through text-[8px] text-gray-600">({originalSize})</span></p>
+                  <section className="flex items-center gap-2 border-s-2 border-control-border ps-3">
+                    <img src={image} className="h-8 w-12 rounded border border-border object-cover" alt={isArabic ? "التقاط أو إرفاق صورة ميدانية (تُضغط تلقائياً)" : "Prendre / Joindre une photo (compressée auto)"} />
+                    <div className="text-xs text-muted leading-none">
+                      <span className="text-xs text-muted">{isArabic ? "مضغوطة بنجاح" : "Compressé"}</span>
+                      <p className="mt-0.5">{compressedSize} <span className="line-through text-xs text-muted">({originalSize})</span></p>
                     </div>
-                  </Card>
+                  </section>
 
                   {uploadWarning && (
-                    <div className="p-2.5 rounded-lg border border-amber-500/40 bg-amber-950/25 text-amber-300 text-[10px] leading-relaxed">
+                    <div className="p-2.5 rounded-control border border-amber bg-elevated text-amber text-xs leading-relaxed">
                       {uploadWarning}
                     </div>
                   )}
 
                   {edgeAiStatus && (
-                    <div className={`p-2.5 rounded-lg border text-[10px] flex items-start gap-2 leading-relaxed ${
+                    <div className={`p-2.5 rounded-control border text-xs flex items-start gap-2 leading-relaxed ${
                       edgeAiStatus.success
-                        ? "bg-emerald-950/20 border-emerald-500/20 text-emerald-400"
-                        : "bg-amber-950/25 border-amber-500/30 text-amber-400"
+                        ? "bg-elevated border-control-border text-muted"
+                        : "bg-elevated border-amber text-amber"
                     }`}>
-                      <span className="text-base leading-none">🤖</span>
+
                       <div className="flex-1">
-                        <div className="flex items-center justify-between font-extrabold mb-0.5">
+                        <div className="flex items-center justify-between font-semibold mb-0.5">
                           <span>{isArabic ? "فحص بصري أولي (محلي في المتصفح):" : "Pré-scan visuel local :"}</span>
-                          <span className={`px-1 rounded text-[9px] font-black ${
-                            edgeAiStatus.success ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
+                          <span className={`px-1 rounded text-xs font-semibold ${
+                            edgeAiStatus.success ? "bg-elevated text-muted" : "bg-elevated text-amber"
                           }`}>
                             {edgeAiStatus.confidence}% {isArabic ? "مؤشر لوني" : "score visuel"}
                           </span>
@@ -560,29 +564,33 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 </div>
               )}
             </div>
-            <p className="text-[9px] text-gray-400 mt-1 italic">
-              {isArabic
-                ? "🔒 تُضغط الصور محلياً. قد تتضمن الصور الملتقطة بالكاميرا ختم الموقع والوقت؛ الصور المرفوعة لا تُعامل كإثبات GPS/وقت. المطابقة مع البلاغات المجاورة تقديرية ولا تُثبت الحريق."
-                : "🔒 Les images sont compressées localement. Les captures caméra peuvent porter une empreinte de position et d'heure ; les fichiers joints ne constituent pas une preuve GPS/temps. L'alignement reste une estimation."}
-            </p>
+            <details className="mt-2 text-xs text-muted">
+              <summary className="min-h-11 cursor-pointer list-inside rounded-control border-s-2 border-control-border ps-3 py-3">
+                {isArabic ? "تُضغط الصور محلياً." : "Les images sont compressées localement."}
+              </summary>
+              <p className="pt-2 leading-relaxed">
+                {isArabic
+                  ? "قد تتضمن الصور الملتقطة بالكاميرا ختم الموقع والوقت؛ الصور المرفوعة لا تُعامل كإثبات GPS/وقت. المطابقة مع البلاغات المجاورة تقديرية ولا تُثبت الحريق."
+                  : "Les captures caméra peuvent porter une empreinte de position et d'heure ; les fichiers joints ne constituent pas une preuve GPS/temps. L'alignement reste une estimation."}
+              </p>
+            </details>
           </div>
 
-      {/* 4. CAMERA VIEWPORT OVERLAY */}
+      {/* Camera: shared Dialog owns overlay, focus trap and scroll boundary. */}
       {isCameraOpen && (
-        <Dialog open={isCameraOpen} onOpenChange={(open) => { if (!open) stopCamera(); }} title={isArabic ? "نظام المساعدة البصرية الميداني" : "FIELD VISUAL ASSIST SYSTEM"} description={isArabic ? "توجيه الكاميرا وتقدير المواجهة مع البلاغات القريبة — تقديري ولا يثبت الحريق" : "Camera guidance & bearing estimate against nearby reports — an estimate, not a fire proof"} closeLabel={isArabic ? "إغلاق الكاميرا ✕" : "CLOSE FEED ✕"} dir={isArabic ? "rtl" : "ltr"} customHeader hideClose suppressEscape preventOutsideDismiss className="fixed inset-0 h-dvh max-h-none w-screen max-w-none overflow-hidden rounded-none border-0 bg-slate-950/98 p-0">
-        <div className="flex h-full w-full flex-col justify-between p-4 md:p-6 select-none font-mono text-slate-100">
+        <Dialog open={isCameraOpen} onOpenChange={(open) => { if (!open) stopCamera(); }} title={isArabic ? "نظام المساعدة البصرية الميداني" : "Field visual assist system"} description={isArabic ? "توجيه الكاميرا وتقدير المواجهة مع البلاغات القريبة : تقديري ولا يثبت الحريق" : "Camera guidance & bearing estimate against nearby reports : an estimate, not a fire proof"} closeLabel={isArabic ? "إغلاق الكاميرا ✕" : "CLOSE FEED ✕"} dir={isArabic ? "rtl" : "ltr"} customHeader hideClose suppressEscape preventOutsideDismiss className="text-sm">
+        <div className="flex min-w-0 flex-col gap-4 text-foreground">
 
           {/* HUD Top Bar info */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-red-500/20 pb-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-control-border pb-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse"></span>
-                <DialogTitle className="text-sm font-black tracking-widest text-red-500">
-                  {isArabic ? "نظام المساعدة البصرية الميداني" : "FIELD VISUAL ASSIST SYSTEM"}
+                <DialogTitle className="text-sm font-semibold text-foreground">
+                  {isArabic ? "نظام المساعدة البصرية الميداني" : "Field visual assist system"}
                 </DialogTitle>
               </div>
-              <p className="text-[10px] text-slate-400 mt-1">
-                {isArabic ? "توجيه الكاميرا وتقدير المواجهة مع البلاغات القريبة — تقديري ولا يثبت الحريق" : "Camera guidance & bearing estimate against nearby reports — an estimate, not a fire proof"}
+              <p className="text-xs text-muted mt-1">
+                {isArabic ? "توجيه الكاميرا وتقدير المواجهة مع البلاغات القريبة : تقديري ولا يثبت الحريق" : "Camera guidance & bearing estimate against nearby reports : an estimate, not a fire proof"}
               </p>
             </div>
 
@@ -590,14 +598,33 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
               variant="secondary"
               type="button"
               onClick={stopCamera}
-              className="self-end md:self-auto px-3 py-1.5 bg-slate-900 border border-white/10 text-xs rounded hover:bg-slate-800 text-slate-300 font-bold"
+              className="self-end md:self-auto px-3 py-1.5 bg-panel border border-control-border text-xs rounded-control hover:bg-hover text-foreground font-bold"
             >
               [ {isArabic ? "إغلاق الكاميرا ✕" : "CLOSE FEED ✕"} ]
             </Button>
           </div>
 
+          {/* Camera capture action */}
+          <div className="flex items-center gap-3">
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={isArabic ? "التقط صورة ميدانية بختم الإحداثيات والوقت" : "Capturer la photo estampillée"}
+              type="button"
+              onClick={captureSnapshot}
+              className="h-14 w-14 bg-panel text-foreground"
+              title={isArabic ? "التقط صورة ميدانية بختم الإحداثيات والوقت" : "Capturer la photo estampillée"}
+            >
+              <Camera className="h-6 w-6 text-foreground" />
+            </Button>
+            <span className="text-xs text-foreground font-semibold text-center">
+              {isArabic ? "انقر لالتقاط صورة ميدانية بختم الإحداثيات والوقت" : "Click shutter to capture stamped photo"}
+            </span>
+          </div>
+
+
           {/* Large Interactive Viewport */}
-          <div className="relative flex-1 my-4 bg-black rounded-xl overflow-hidden border border-red-500/10 shadow-[inset_0_0_50px_rgba(239,68,68,0.2)] flex items-center justify-center">
+          <div className="grid min-w-0 gap-4">
 
             {stream ? (
               <video
@@ -605,69 +632,39 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 autoPlay
                 playsInline
                 muted
-                className="absolute inset-0 w-full h-full object-cover"
+                className="aspect-video max-h-72 w-full rounded-control bg-panel object-contain"
               />
             ) : (
               // Explicit demo fallback: this is never presented as camera or sensor data.
-              <div className="absolute inset-0 flex flex-col justify-between p-4 bg-gradient-to-b from-slate-950 via-indigo-950/40 to-slate-950">
-                <div className="text-center pt-12">
-                  <div className="text-[10px] uppercase tracking-widest text-red-500 bg-red-950/40 border border-red-500/20 py-1.5 px-3 rounded-lg inline-block font-bold">
-                    ⚠️ {cameraStatus === "unavailable"
-                      ? (isArabic ? "الكاميرا غير متاحة — معاينة تجريبية فقط" : "CAMERA UNAVAILABLE — DEMO PREVIEW ONLY")
-                      : (isArabic ? "معاينة تجريبية — لا توجد بيانات كاميرا حقيقية" : "DEMO PREVIEW ONLY — NO REAL CAMERA DATA")}
+              <div className="flex min-h-24 flex-col justify-center gap-3 border-s-2 border-amber ps-3">
+                <div className="text-center">
+                  <div className="text-xs text-amber bg-panel border border-control-border py-1.5 px-3 rounded-control inline-block font-bold">
+                    {cameraStatus === "unavailable"
+                      ? (isArabic ? "الكاميرا غير متاحة : معاينة تجريبية فقط" : "Camera unavailable : demo preview only")
+                      : (isArabic ? "معاينة تجريبية : لا توجد بيانات كاميرا حقيقية" : "Demo preview only : no real camera data")}
                   </div>
                 </div>
 
-                {/* Abstract guidance backdrop; no simulated fire or sensor claim. */}
-                <div className="relative h-48 w-full overflow-hidden opacity-80 mt-auto">
-                  <div className="absolute bottom-0 w-full h-24 bg-slate-950 rounded-t-[100%] border-t border-red-500/20"></div>
-
-                  {/* Abstract, non-evidentiary visual guidance marker */}
-                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                    <div className="h-28 w-16 bg-gradient-to-t from-red-600/40 via-amber-500/20 to-transparent rounded-full blur-xl animate-pulse"></div>
-                    <div className="h-20 w-8 bg-gradient-to-t from-red-600 via-amber-500 to-transparent rounded-full blur-sm -mt-20 animate-pulse"></div>
-                    <span className="text-[9px] text-red-400 tracking-widest mt-1 bg-black/80 px-1.5 py-0.5 rounded border border-red-500/20 font-bold">
-                      {isArabic ? "توجيه بصري تجريبي فقط" : "VISUAL GUIDANCE DEMO ONLY"}
-                    </span>
-                  </div>
-                </div>
+                <p className="text-xs text-muted text-center">
+                  {isArabic ? "توجيه بصري تجريبي فقط" : "Visual guidance demo only"}
+                </p>
               </div>
             )}
 
-            {/* Static optical coordinate grids overlay */}
-            <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-              {/* Outer boundary guidelines */}
-              <div className="absolute top-6 left-6 border-t-2 border-l-2 border-red-500/30 w-8 h-8"></div>
-              <div className="absolute top-6 right-6 border-t-2 border-r-2 border-red-500/30 w-8 h-8"></div>
-              <div className="absolute bottom-6 left-6 border-b-2 border-l-2 border-red-500/30 w-8 h-8"></div>
-              <div className="absolute bottom-6 right-6 border-b-2 border-r-2 border-red-500/30 w-8 h-8"></div>
-
-              {/* Tactical circular reticle */}
-              <div className="h-44 w-44 rounded-full border border-red-500/20 flex items-center justify-center animate-pulse">
-                <div className="h-32 w-32 rounded-full border border-red-500/30 border-dashed flex items-center justify-center">
-                  <div className="h-4 w-4 rounded-full bg-red-600/40"></div>
-                </div>
-              </div>
-
-              {/* Horizontal / Vertical crosshairs */}
-              <div className="absolute h-px w-3/4 bg-red-500/20"></div>
-              <div className="absolute w-px h-3/4 bg-red-500/20"></div>
-            </div>
-
-            {/* TOP COMPASS BAR RULER Overlay */}
-            <div className="absolute top-4 left-4 right-4 bg-slate-950/90 border border-slate-800 backdrop-blur rounded-lg p-3 flex flex-col items-center">
-              <div className="flex justify-between items-center w-full mb-1">
-                <span className="text-xs font-black text-amber-500 tracking-wider flex items-center gap-1.5">
-                  🧭 {heading !== null
-                    ? (isArabic ? `زاوية اتجاه البوصلة: ${heading}° ${getBearingDirection(heading, isArabic)}` : `COMPASS BEARING: ${heading}° ${getBearingDirection(heading, isArabic)}`)
-                    : (isArabic ? "البوصلة: لا توجد بيانات من المستشعر" : "BEARING: NO SENSOR DATA")}
+            {/* Sensor readout and manual bearing */}
+            <div className="flex min-w-0 flex-col items-center border-t border-border pt-3">
+              <div className="flex flex-wrap justify-between items-center gap-2 w-full mb-1">
+                <span className="flex flex-wrap items-center gap-2 text-xs text-amber">
+                  {heading !== null
+                    ? (isArabic ? `زاوية اتجاه البوصلة: ${heading}° ${getBearingDirection(heading, isArabic)}` : `Compass bearing: ${heading}° ${getBearingDirection(heading, isArabic)}`)
+                    : (isArabic ? "البوصلة: لا توجد بيانات من المستشعر" : "Bearing: no sensor data")}
                   {headingSource === "sensor" && (
-                    <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] font-black normal-case">
+                    <span className="bg-elevated text-muted border border-control-border px-1.5 py-0.5 rounded text-xs font-semibold normal-case">
                       {isArabic ? "مستشعر" : "SENSOR"}
                     </span>
                   )}
                   {headingSource === "manual" && (
-                    <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded text-[8px] font-black normal-case">
+                    <span className="bg-elevated text-amber border border-amber px-1.5 py-0.5 rounded text-xs font-semibold normal-case">
                       {isArabic ? "ضبط يدوي" : "MANUAL"}
                     </span>
                   )}
@@ -678,28 +675,28 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 <button
                   type="button"
                   onClick={() => setShowCalibrationGuide((v) => !v)}
-                  className={`px-2 py-0.5 rounded text-[9px] font-black tracking-widest uppercase transition-all cursor-pointer ${
+                  className={`min-h-11 min-w-11 px-2 py-0.5 rounded text-xs font-semibold   transition-colors cursor-pointer ${
                     showCalibrationGuide
-                      ? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
-                      : "bg-slate-800 text-slate-300 border border-white/10 hover:bg-slate-700"
+                      ? "bg-elevated text-muted border border-control-border"
+                      : "bg-panel text-foreground border border-control-border hover:bg-hover"
                   }`}
                 >
                   {showCalibrationGuide
-                    ? (isArabic ? "إخفاء الدليل" : "MASQUER LE GUIDE")
-                    : (isArabic ? "دليل البوصلة" : "GUIDE BOUSSOLE")}
+                    ? (isArabic ? "إخفاء الدليل" : "Masquer le guide")
+                    : (isArabic ? "دليل البوصلة" : "Guide boussole")}
                 </button>
               </div>
 
               {/* Compass guide — static honest instructions */}
               {showCalibrationGuide && (
-                <div className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-center text-[10px] space-y-1 my-1.5">
-                  <p className="text-sky-300 font-bold">
+                <div className="w-full bg-panel border border-border rounded p-2 text-center text-xs space-y-1 my-1.5">
+                  <p className="text-muted font-bold">
                     {isArabic ? "كيف تعمل البوصلة؟" : "Comment ça marche ?"}
                   </p>
-                  <p className="text-slate-300 leading-normal">
+                  <p className="text-foreground leading-normal">
                     {isArabic
-                      ? "تُقرأ الزاوية من مستشعر الاتجاه في جهازك عند توفره. أمسك الهاتف أفقياً وأدر نفسك ببطء لالتقاط الاتجاه الحقيقي. على iOS/Safari قد يُطلب منك إذن الحركة والاتجاه أولاً. إذا لم تظهر بيانات، اسحب المنزلق للضبط اليدوي — وسيُعلَّم ذلك على الصورة."
-                      : "La direction provient du capteur d'orientation de l'appareil (s'il existe). Tenez le téléphone à plat et pivotez lentement. Sur iOS/Safari, une permission mouvement/orientation peut être requise. Sans capteur, utilisez le curseur manuel — l'image sera marquée MANUAL."}
+                      ? "تُقرأ الزاوية من مستشعر الاتجاه في جهازك عند توفره. أمسك الهاتف أفقياً وأدر نفسك ببطء لالتقاط الاتجاه الحقيقي. على iOS/Safari قد يُطلب منك إذن الحركة والاتجاه أولاً. إذا لم تظهر بيانات، اسحب المنزلق للضبط اليدوي : وسيُعلَّم ذلك على الصورة."
+                      : "La direction provient du capteur d'orientation de l'appareil (s'il existe). Tenez le téléphone à plat et pivotez lentement. Sur iOS/Safari, une permission mouvement/orientation peut être requise. Sans capteur, utilisez le curseur manuel : l'image sera marquée MANUAL."}
                   </p>
                 </div>
               )}
@@ -713,14 +710,14 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   aria-label={isArabic ? "اتجاه يدوي أو قراءة المستشعر" : "Direction manuelle ou lecture du capteur"}
                   aria-valuetext={heading === null ? (isArabic ? "لا توجد قراءة مستشعر؛ القيمة اليدوية غير محددة" : "Aucune lecture capteur ; réglage manuel non défini") : `${heading}°`}
                   onChange={(e) => setManualHeading(parseInt(e.target.value, 10))}
-                className="w-full mt-2 accent-red-500 cursor-pointer h-1 bg-slate-800 rounded-lg appearance-none"
+                className="h-11 w-full accent-amber"
               />
               {headingSource === "none" && (
-                <p className="text-[9px] text-slate-400 mt-1 w-full text-center">
-                  {isArabic ? "لا مستشعر متاح — اسحب المنزلق للضبط اليدوي (سيُعلَّم ذلك على الصورة)." : "Aucun capteur disponible — glissez pour un réglage manuel (marqué sur la photo)."}
+                <p className="text-xs text-muted mt-1 w-full text-center">
+                  {isArabic ? "لا مستشعر متاح : اسحب المنزلق للضبط اليدوي (سيُعلَّم ذلك على الصورة)." : "Aucun capteur disponible : glissez pour un réglage manuel (marqué sur la photo)."}
                 </p>
               )}
-              <div className="flex justify-between w-full text-[9px] text-slate-400 mt-1 font-mono">
+              <div className="flex flex-wrap justify-between gap-2 w-full text-xs text-muted mt-1 font-mono">
                 <span>0° N</span>
                 <span>45° NE</span>
                 <span>90° E</span>
@@ -732,9 +729,9 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
               </div>
             </div>
 
-            {/* LEFT TILT PITCH RULER Overlay */}
-            <div className="absolute left-4 top-1/4 bottom-1/4 bg-slate-950/90 border border-slate-800 backdrop-blur rounded-lg p-3 flex flex-col items-center justify-between w-14">
-              <span id="report-pitch-label" className="text-[10px] text-slate-400 font-bold rotate-90 my-2 whitespace-nowrap">
+            {/* Manual pitch */}
+            <div className="flex min-w-0 flex-col border-t border-border pt-3">
+              <span id="report-pitch-label" className="text-xs text-muted">
                 {isArabic ? "زاوية الارتفاع" : "PITCH"}
               </span>
               <div className="flex-1 flex flex-col items-center justify-center gap-2 w-full">
@@ -745,117 +742,95 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   value={pitch ?? 0}
                   aria-labelledby="report-pitch-label"
                   onChange={(e) => setManualPitch(parseInt(e.target.value, 10))}
-                  className="h-28 accent-amber-500 cursor-row-resize appearance-none bg-slate-800 rounded w-1"
-                  style={{ WebkitAppearance: "slider-vertical" as any }}
+                  className="h-11 w-full accent-amber"
                 />
-                <span className="text-[10px] font-bold text-amber-400 mt-1">{pitch !== null ? (pitch > 0 ? `+${pitch}` : pitch) : "—"}°</span>
+                <span className="text-xs font-bold text-amber mt-1">{pitch !== null ? `${pitch > 0 ? "+" : ""}${pitch}°` : "N/A"}</span>
               </div>
             </div>
 
-            {/* RIGHT VISUAL ALIGNMENT HUD PANEL (Matched reports status) */}
-            <div className="absolute right-4 top-1/4 max-w-[200px] bg-slate-950/95 border border-slate-800 backdrop-blur rounded-lg p-3 space-y-2 text-[10px]">
-              <div className="flex items-center gap-1.5 border-b border-white/5 pb-1.5">
-                <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span className="font-extrabold text-slate-200 uppercase tracking-widest text-[9px]">
-                  {isArabic ? "محاذاة بصرية تقديرية" : "VISUAL ALIGNMENT (EST.)"}
+            {/* Estimated alignment with nearby reports */}
+            <div className="space-y-2 border-s-2 border-control-border ps-3 text-xs">
+              <div className="flex items-center gap-1.5 border-b border-border pb-1.5">
+                <span className="font-semibold text-foreground text-xs">
+                  {isArabic ? "محاذاة بصرية تقديرية" : "Visual alignment (est.)"}
                 </span>
               </div>
 
               {matchedReport ? (
                 <div className="space-y-1">
-                  <p className="text-emerald-400 font-bold flex items-center gap-1">
-                    🎯 {isArabic ? "بلاغ قريب في هذا الاتجاه" : "REPORT ON THIS BEARING"}
+                  <p className="text-muted font-bold flex items-center gap-1">
+                    {isArabic ? "بلاغ قريب في هذا الاتجاه" : "Report on this bearing"}
                   </p>
-                  <p className="text-slate-200 font-semibold line-clamp-1">{matchedReport.locationName}</p>
-                  <div className="w-full h-1 bg-slate-900 rounded-full overflow-hidden mt-1">
-                    <div className="bg-emerald-500 h-full" style={{ width: `${safeAlignmentAccuracy}%` }}></div>
-                  </div>
-                  <div className="flex justify-between text-[8px] text-slate-400 mt-1">
+                  <p className="text-foreground font-semibold line-clamp-1">{matchedReport.locationName}</p>
+                  <div className="flex justify-between text-xs text-muted mt-1">
                     <span>{isArabic ? "تقدير المطابقة:" : "Match estimate:"}</span>
-                    <span className="font-bold text-emerald-400">{safeAlignmentAccuracy}%</span>
+                    <span className="font-bold text-muted">{safeAlignmentAccuracy}%</span>
                   </div>
-                  <p className="text-slate-400 text-[8px] mt-1 leading-normal italic">
+                  <p className="text-muted text-xs mt-1 leading-normal">
                     {isArabic
-                      ? `بلاغ قائم يتوافق مع الاتجاه والمدى (${safeMatchedDistance} كلم، زاوية ${safeMatchedBearing}°) — مطابقة تقديرية للموقع لا إثبات للمصدر.`
-                      : `Signalement existant corrélé en orientation/distance (${safeMatchedDistance} km, bearing ${safeMatchedBearing}°) — correspondance estimée.`}
+                      ? `بلاغ قائم يتوافق مع الاتجاه والمدى (${safeMatchedDistance} كلم، زاوية ${safeMatchedBearing}°) : مطابقة تقديرية للموقع لا إثبات للمصدر.`
+                      : `Signalement existant corrélé en orientation/distance (${safeMatchedDistance} km, bearing ${safeMatchedBearing}°) : correspondance estimée.`}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <p className="text-red-400 font-bold">
-                    ⚠️ {isArabic ? "لا بلاغات قريبة" : "NO NEARBY REPORT"}
+                  <p className="text-amber font-bold">
+                    {isArabic ? "لا بلاغات قريبة" : "No nearby report"}
                   </p>
-                  <p className="text-slate-400 leading-normal text-[8px]">
+                  <p className="text-muted leading-normal text-xs">
                     {isArabic
                       ? "لا توجد بلاغات مسجلة ضمن هذا الاتجاه والمدى من موقعك. حدّث نقطة الإرسال من الخريطة أو الـ GPS مباشرة."
                       : "Aucun signalement enregistré dans cet angle et cette portée. Renseignez la position via la carte ou le GPS."}
                   </p>
                   {(!lat || !lng) && (
-                    <p className="text-amber-400 font-bold text-[8px] border-t border-white/5 pt-1 mt-1">
-                      ⚠️ {isArabic ? "تنبيه: يلزم تحديد موقعك أولاً" : "GPS coordinates required"}
+                    <p className="text-amber font-bold text-xs border-t border-border pt-1 mt-1">
+                      {isArabic ? "تنبيه: يلزم تحديد موقعك أولاً" : "GPS coordinates required"}
                     </p>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Bottom Status bar overlay */}
-            <div className="absolute bottom-3 left-4 right-4 bg-black/80 backdrop-blur rounded px-3 py-1.5 text-[9px] text-slate-400 flex flex-wrap gap-2 justify-between border border-white/5">
-              <span>GPS: <strong className="text-slate-200">{Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? `${lat}, ${lng}` : (isArabic ? "غير متاح" : "NOT SET")}</strong></span>
-              <span>BEARING: <strong className="text-slate-200">{heading !== null ? `${heading}° (${headingSource})` : "N/A"}</strong></span>
-              <span>PITCH: <strong className="text-slate-200">{pitch !== null ? `${pitch}° (${pitchSource})` : "N/A"}</strong></span>
-              <span>STAMP: <strong className="text-red-500">{includeTelemetry ? "ACTIVE" : "OFF"}</strong></span>
+            {/* Telemetry readouts */}
+            <div className="flex flex-wrap justify-between gap-3 border-t border-border pt-3 text-xs text-muted">
+              <span>GPS: <strong className="text-foreground">{Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? `${lat}, ${lng}` : (isArabic ? "غير متاح" : "NOT SET")}</strong></span>
+              <span>BEARING: <strong className="text-foreground">{heading !== null ? `${heading}° (${headingSource})` : "N/A"}</strong></span>
+              <span>PITCH: <strong className="text-foreground">{pitch !== null ? `${pitch}° (${pitchSource})` : "N/A"}</strong></span>
+              <span>STAMP: <strong className="text-muted">{includeTelemetry ? "ACTIVE" : "OFF"}</strong></span>
             </div>
 
           </div>
 
-          {/* Action capture footer buttons */}
-          <div className="flex flex-col items-center gap-2 border-t border-red-500/10 pt-4">
-            <Button
-              variant="danger"
-              size="icon"
-              aria-label={isArabic ? "التقط صورة ميدانية بختم الإحداثيات والوقت" : "Capturer la photo estampillée"}
-              type="button"
-              onClick={captureSnapshot}
-              className="h-14 w-14 rounded-full bg-red-600 hover:bg-red-500 border-4 border-slate-900 shadow-[0_0_20px_rgba(220,38,38,0.6)] hover:scale-105 transition-all flex items-center justify-center cursor-pointer active:scale-95 animate-pulse"
-              title={isArabic ? "التقط صورة ميدانية بختم الإحداثيات والوقت" : "Capturer la photo estampillée"}
-            >
-              <Camera className="h-6 w-6 text-white" />
-            </Button>
-            <span className="text-[10px] text-slate-300 font-extrabold tracking-widest text-center">
-              {isArabic ? "انقر لالتقاط صورة ميدانية بختم الإحداثيات والوقت" : "CLICK SHUTTER TO CAPTURE STAMPED PHOTO"}
-            </span>
-          </div>
 
         </div>
         </Dialog>
       )}
 
           {/* Reporter Role Selection (الحماية المدنية / متطوعين معتمدين) */}
-          <Card className="space-y-3.5 rounded-lg border-white/5 bg-black/40 p-3.5">
-            <div className="block text-[10px] uppercase tracking-widest font-bold text-gray-400" id="report-reporter-type-label">
+          <section className="space-y-3 border-s-2 border-control-border ps-3">
+            <div className="block text-xs font-bold text-muted" id="report-reporter-type-label">
               {isArabic ? "الصفة والاعتماد الميداني" : "Qualité du déclarant et accréditation"}
             </div>
-            <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="report-reporter-type-label">
+            <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2" role="group" aria-labelledby="report-reporter-type-label">
               {[
-                { val: "citizen", labelAr: "👤 مواطن", labelFr: "Citoyen" },
-                { val: "volunteer", labelAr: "💚 متطوع معتمد", labelFr: "Bénévole" },
-                { val: "official", labelAr: "🛡️ حماية مدنية", labelFr: "Prot. Civile" },
+                { val: "citizen", labelAr: "مواطن", labelFr: "Citoyen" },
+                { val: "volunteer", labelAr: "متطوع معتمد", labelFr: "Bénévole" },
+                { val: "official", labelAr: "حماية مدنية", labelFr: "Prot. Civile" },
               ].map((item) => (
                 <Button
                   key={item.val}
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   type="button"
                   onClick={() => {
                     setReporterType(item.val);
                     setReporterBadgeCode("");
                   }}
                   aria-pressed={reporterType === item.val}
-                  className={`py-2 px-1 text-center rounded-lg border text-[11px] font-bold cursor-pointer transition-all ${
+                  className={`py-2 px-1 text-center rounded-control border text-xs font-bold cursor-pointer transition-colors ${
                     reporterType === item.val
-                      ? "bg-amber-500/20 text-amber-400 border-amber-500/40 shadow-[0_0_8px_rgba(245,158,11,0.15)]"
-                      : "bg-black/40 text-slate-400 border-white/5 hover:border-white/10"
+                      ? "bg-active text-foreground border-amber "
+                      : "bg-panel text-foreground border-control-border hover:bg-hover"
                   }`}
                 >
                   {isArabic ? item.labelAr : item.labelFr}
@@ -864,30 +839,30 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
             </div>
 
             {reporterType !== "citizen" && (
-              <div className="space-y-1.5 animate-fade-in">
+              <div className="space-y-1.5">
                 <Input
                   label={isArabic
-                    ? "🔑 رمز اعتماد اختياري — يتحقق الخادم من صلاحيته"
-                    : "🔑 Code d'accréditation facultatif — validé par le serveur"}
+                    ? "رمز اعتماد اختياري : يتحقق الخادم من صلاحيته"
+                    : "Code d'accréditation facultatif : validé par le serveur"}
                   type="text"
                   value={reporterBadgeCode}
                   maxLength={20}
                   onChange={(e) => setReporterBadgeCode(e.target.value)}
                   placeholder={isArabic ? "أدخل الرمز للتحقق الخادمي" : "Saisir le code à valider par le serveur"}
-                  className="w-full bg-black/60 border-amber-500/30 py-2 px-3 text-xs text-amber-300"
-                  wrapperClassName="gap-1"
+                  className="w-full bg-panel border-amber py-2 px-3 text-sm text-amber"
+                  wrapperClassName="gap-1 text-xs"
                   id="report-badge-code" />
-                <p className="text-[9px] text-amber-400/80 italic leading-snug">
+                <p className="text-xs text-amber leading-snug">
                   {isArabic
                     ? "يُرسل الرمز إلى الخادم للتحقق فقط؛ لا يمنح هذا الحقل اعتمادًا أو صلاحية من الواجهة."
                     : "Le code est seulement vérifié par le serveur ; ce champ n'accorde aucune autorité depuis l'interface."}
                 </p>
               </div>
             )}
-          </Card>
+          </section>
 
           {/* Optional Reporter Info */}
-          <div className="grid grid-cols-2 gap-3 border-t border-white/5 pt-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 border-t border-border pt-3">
             <div>
               <Input
                 label={isArabic ? "الاسم الكامل (اختياري)" : "Nom (optionnel)"}
@@ -896,8 +871,8 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   maxLength={120}
                   onChange={(e) => setReporterName(e.target.value)}
                 placeholder={isArabic ? "مثال: محمد بلخير" : "Ex: Mohamed"}
-                className="w-full bg-black/50 py-1.5 px-2.5 text-xs text-slate-100"
-                wrapperClassName="gap-1"
+                className="w-full bg-panel py-1.5 px-2.5 text-xs text-foreground"
+                wrapperClassName="gap-1 text-xs"
                 id="report-reporter-name" />
             </div>
             <div>
@@ -909,22 +884,22 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                   inputMode="tel"
                   onChange={(e) => setReporterPhone(e.target.value)}
                 placeholder="06XXXXXXXX"
-                className="w-full bg-black/50 py-1.5 px-2.5 text-xs text-slate-100"
-                wrapperClassName="gap-1"
+                className="w-full bg-panel py-1.5 px-2.5 text-xs text-foreground"
+                wrapperClassName="gap-1 text-xs"
                 id="report-reporter-phone" />
             </div>
           </div>
 
           {/* Feedback message and Submit */}
           {errorMsg && (
-            <Alert title={`⚠️ ${errorMsg}`} variant="danger" className="border-red-500/30 bg-red-950/20 p-3 text-xs font-semibold leading-relaxed text-red-400" />
+            <Alert title={errorMsg} variant="danger" className="border-danger bg-elevated p-3 text-xs font-semibold leading-relaxed text-danger lg:col-span-2" />
           )}
 
           <Button
             variant="primary"
             type="submit"
             disabled={isSubmitting || isCompressing}
-            className="w-full py-3 bg-red-600 hover:bg-red-700 disabled:bg-zinc-800 text-white rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_10px_20px_rgba(220,38,38,0.2)]"
+            className="w-full min-h-12 text-sm lg:col-span-2"
           >
             {isSubmitting ? (
               <>
@@ -936,11 +911,11 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 </span>
               </>
             ) : (
-              <span>{isArabic ? "🚀 بث بلاغ الحريق الآن" : "🚀 Envoyer le signalement"}</span>
+              <span>{isArabic ? "بث بلاغ الحريق الآن" : "Envoyer le signalement"}</span>
             )}
           </Button>
         </form>
       )}
-    </Card>
+    </section>
   );
 }
