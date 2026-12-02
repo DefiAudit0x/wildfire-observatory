@@ -803,7 +803,7 @@ describe("RosterBoard rank clear and assignment filter (Fix 37 — RSTR-3/RSTR-4
     await waitFor(() => expect(screen.queryByText("Agent One (a1)")).toBeTruthy());
     const select = screen.getByText("+ أضف مناوباً إلى هذا المنصب").closest("select") as HTMLSelectElement;
     fireEvent.change(select, { target: { value: "a1" } });
-    await waitFor(() => expect(screen.queryByText(/Agent One \(a1\) — موزع/)).toBeTruthy());
+    await waitFor(() => expect(screen.queryByText(/Agent One \(a1\) : موزع/)).toBeTruthy());
     fireEvent.click(screen.getByText("حفظ جدول اليوم"));
     await waitFor(() => expect(screen.getByText("✓ تم حفظ جدول المناوبة.")).toBeTruthy());
     expect(putBodies[0].posts[0].personnel[0].agentId).toBe("a1");
