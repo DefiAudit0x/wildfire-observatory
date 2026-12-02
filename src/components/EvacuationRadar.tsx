@@ -155,7 +155,7 @@ export default function EvacuationRadar({
       .filter((report) => isFreshThreatTimestamp(report.timestamp))
       .map((report) => ({
         key: "rep-" + report.id,
-        kind: report.status === "verified" ? "verified" : "pending",
+        kind: report.status === "verified" ? ("verified" as const) : ("pending" as const),
         distance: haversineKm(userLocation.lat, userLocation.lng, report.lat, report.lng),
         bearing: bearingBetween(userLocation.lat, userLocation.lng, report.lat, report.lng),
         label: report.locationName || (isArabic ? "بلاغ ميداني" : "Signalement terrain"),
@@ -168,7 +168,7 @@ export default function EvacuationRadar({
       .filter((hotspot) => isFreshThreatTimestamp(hotspot.scanTime))
       .map((hotspot) => ({
         key: "sat-" + hotspot.id,
-        kind: "satellite",
+        kind: "satellite" as const,
         distance: haversineKm(userLocation.lat, userLocation.lng, hotspot.lat, hotspot.lng),
         bearing: bearingBetween(userLocation.lat, userLocation.lng, hotspot.lat, hotspot.lng),
         label: (isArabic ? "نقطة ساخنة " : "Point chaud ") + "(" + hotspot.satellite + ")",
