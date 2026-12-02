@@ -350,12 +350,16 @@ export default function EvacuationRadar({ reports, satellites = [], userLocation
             {/* dark dial */}
             <circle cx={CX} cy={CY} r={R_PX + 8} fill="var(--color-page)" stroke="var(--color-phosphor)" strokeOpacity="0.35" strokeWidth="2" />
 
-            {/* range rings + km labels */}
+            {/* range rings + km labels — the label column sits 14px right of
+                the ring apex (CX+15, not CX+1): the N compass label is centred
+                on CX at the top, so a label starting at CX+1 overlaps it.
+                Only the 30km label reaches the top, but all four share the
+                column so the labels stay aligned. */}
             {ringKm.map((km) => (
               <g key={km}>
                 <circle cx={CX} cy={CY} r={kmToPx(km)} fill="none" stroke="var(--color-phosphor)" strokeOpacity="0.16" strokeDasharray={km === 30 ? "none" : "3 5"} />
-                <rect x={CX + 1} y={CY - kmToPx(km) + 1} width="88" height="28" rx="3" fill="var(--color-page)" fillOpacity="0.82" />
-                <text x={CX + 5} y={CY - kmToPx(km) + 23} fill="var(--color-text)" fontSize="24" opacity="0.9" direction="ltr" unicodeBidi="plaintext">{km}km</text>
+                <rect x={CX + 15} y={CY - kmToPx(km) + 1} width="88" height="28" rx="3" fill="var(--color-page)" fillOpacity="0.82" />
+                <text x={CX + 19} y={CY - kmToPx(km) + 23} fill="var(--color-text)" fontSize="24" opacity="0.9" direction="ltr" unicodeBidi="plaintext">{km}km</text>
               </g>
             ))}
 
