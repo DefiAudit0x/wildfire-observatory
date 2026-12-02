@@ -162,18 +162,17 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
 
     // Reports
     reports.filter(r => r.status !== "rejected").forEach((rep) => {
-      const color = rep.severity === "critical" ? "#ef4444" : rep.severity === "high" ? "#f97316" : rep.severity === "medium" ? "#eab308" : "#6ee7b7";
+      const color = rep.severity === "critical" ? "#ef4444" : rep.severity === "high" ? "var(--color-orange)" : rep.severity === "medium" ? "#eab308" : "#6ee7b7";
       L.marker([rep.lat, rep.lng], {
         icon: L.divIcon({
           className: "",
           html: `<div style="
-            width:24px;height:24px;border-radius:50%;
+            width:16px;height:16px;transform:rotate(45deg);
             display:flex;align-items:center;justify-content:center;
-            font-size:12px;
             background:${color};
             border:2px solid rgba(255,255,255,0.8);
             box-shadow:0 0 15px rgba(0,0,0,0.4);
-          ">🔥</div>`,
+          "><span style="transform:rotate(-45deg);font:700 8px ui-monospace,monospace;color:#060a07">${rep.consensusCount}</span></div>`,
           iconSize: [24, 24],
           iconAnchor: [12, 12],
         }),
