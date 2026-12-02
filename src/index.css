@@ -11,6 +11,9 @@
   --color-panel: #0e170f;
   --color-phosphor: #33ff66;
   --color-amber: #ffb000;
+  /* R-31: Orange separates high risk from amber caution while passing contrast on both dark surfaces. */
+  --color-orange: #ff8c1a;
+  --color-on-orange: var(--color-page);
   --color-danger: #ff453a;
   --color-text: #d9e8d9;
   --color-muted: #7d9080;
@@ -48,6 +51,8 @@
   --color-panel: var(--color-panel);
   --color-phosphor: var(--color-phosphor);
   --color-amber: var(--color-amber);
+  --color-orange: var(--color-orange);
+  --color-on-orange: var(--color-on-orange);
   --color-danger: var(--color-danger);
   --color-text: var(--color-text);
   --color-muted: var(--color-muted);
@@ -234,6 +239,8 @@ body {
 .ui-overlay { position: fixed; inset: 0; z-index: 2100; background: var(--color-overlay); }
 .ui-dialog-position { position: fixed; inset: 0; z-index: 2101; display: grid; place-items: center; padding-block: 1rem; padding-inline: 1rem; pointer-events: none; }
 .ui-dialog { border-radius: var(--radius-dialog); pointer-events: auto; inline-size: 100%; max-inline-size: 32rem; max-block-size: 85dvh; overflow-y: auto; padding-block: 1.5rem; padding-inline: 1.5rem; }
+.ui-dialog[data-fullscreen="true"] { inline-size: 100%; max-inline-size: none; block-size: 100%; max-block-size: none; border: 0; border-radius: 0; padding: 0; }
+.ui-dialog-position:has(.ui-dialog[data-fullscreen="true"]) { padding: 0; }
 .ui-floating { z-index: 2200; max-inline-size: min(24rem, calc(100vi - 2rem)); padding-block: 0.75rem; padding-inline: 0.75rem; }
 .ui-surface { background: var(--color-elevated); color: var(--color-foreground); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
 .ui-table-scroll { overflow-x: auto; max-inline-size: 100%; }
