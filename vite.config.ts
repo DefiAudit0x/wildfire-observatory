@@ -1,14 +1,40 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import {readFileSync} from 'node:fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+
+// Hallmark gate 20: the Hallmark stamp must be CSS line 1. The source
+// `src/index.css` already has it on line 1, but the Tailwind build prepends
+// its own license comment, so the stamp lands on line 2 of the built CSS.
+// This plugin moves the stamp (read from the source file, single source of
+// truth) to the very start of every emitted CSS asset that contains it,
+// leaving all other content — including the Tailwind license — intact.
+function hallmarkStampFirst(): Plugin {
+  return {
+    name: 'hallmark-stamp-first',
+    generateBundle(_options, bundle) {
+      const stamp = readFileSync('src/index.css', 'utf8').split('\n')[0];
+      if (!stamp.startsWith('/*! Hallmark:')) return;
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'asset' || !chunk.fileName.endsWith('.css')) continue;
+        if (typeof chunk.source !== 'string') continue;
+        const source = chunk.source as string;
+        if (!source.includes(stamp) || source.startsWith(stamp)) continue;
+        const index = source.indexOf(stamp);
+        chunk.source = `${stamp}\n${source.slice(0, index)}${source.slice(index + stamp.length)}`;
+      }
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      hallmarkStampFirst(),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: false,
