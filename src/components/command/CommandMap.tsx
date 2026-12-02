@@ -33,14 +33,14 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
-  // W6: the 15s roster poll rebuilds every marker layer — an operator reading
+  // W6: the 15s roster poll rebuilds every marker layer : an operator reading
   // a member's popup used to have it vanish mid-read, every 15 seconds, all
   // shift. The open popup's logical key is tracked; after each rebuild the
   // marker that owns that key re-opens its (refreshed) popup in place.
   const openPopupKeyRef = useRef<string | null>(null);
   // ARC-H9 fix: a 4s ticker used to sit in the marker effect's dependency
   // array, forcing a full teardown/rebuild of EVERY marker (and a fitBounds
-  // viewport steal) every 4 seconds even with zero data changes — yanking the
+  // viewport steal) every 4 seconds even with zero data changes : yanking the
   // operator's zoom/pan right after they moved it. CSS animations (animate-ping)
   // keep the live feel; the DOM no longer churns.
   const didFitRef = useRef(false);
@@ -153,7 +153,7 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
           ${isArabic ? "آخر ظهور" : "Dernière vue"}: ${new Date(u.lastSeen).toLocaleTimeString()}
         </div>
       `).addTo(layer);
-      // Fix 33 (CMAP-1): popup keys identified positions, not entities — a
+      // Fix 33 (CMAP-1): popup keys identified positions, not entities : a
       // moved user lost its popup at the next rebuild (new coordinates = new
       // key), and two reports at one location shared a key so the later
       // marker's popup won. Both inputs carry stable IDs; the keys use them.
@@ -188,7 +188,7 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
       trackPopup(layer.getLayers().at(-1) as L.Layer, `report:${rep.id}`);
     });
 
-    // Active SOS Calls — Fix 43 (SOS-5): a no-fix SOS has null coordinates;
+    // Active SOS Calls : Fix 43 (SOS-5): a no-fix SOS has null coordinates;
     // it still appears in SosPanel, but no marker is placed (Leaflet throws
     // on null coords, and 0,0 would be a fabricated location). The type
     // predicate narrows lat/lng to number for the marker below.
@@ -224,7 +224,7 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
     });
 
     // Team Mode (Phase 1): REAL field-team member positions from the live
-    // registry (GET /api/teams) — breadcrumb trail, accuracy circle, and a
+    // registry (GET /api/teams) : breadcrumb trail, accuracy circle, and a
     // labelled marker per member. v2.3.0 removed the simulated team markers
     // that used to animate fictional units toward SOS calls.
     teamMembers.forEach((m) => {
@@ -275,18 +275,18 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
       }).bindPopup(`
         <div class="text-xs font-mono p-1 space-y-1" dir="${isArabic ? "rtl" : "ltr"}">
           <strong style="color:${color};">⌖ ${esc(m.name)}</strong><br/>
-          <span class="text-slate-300">${esc(m.teamName)}</span><br/>
+          <span class="text-text">${esc(m.teamName)}</span><br/>
           ${isArabic ? "الحالة" : "Statut"}: ${m.online ? (isArabic ? "متصل" : "En ligne") : isArabic ? "غير متصل" : "Hors ligne"}<br/>
           ${m.speed !== null ? `${isArabic ? "السرعة" : "Vitesse"}: ${(m.speed * 3.6).toFixed(0)} km/h<br/>` : ""}
           ${m.batteryPct !== null ? `${isArabic ? "البطارية" : "Batterie"}: ${Math.round(m.batteryPct)}%<br/>` : ""}
           ${m.lastSeen ? `${isArabic ? "آخر نبضة" : "Dernier ping"}: ${new Date(m.lastSeen).toLocaleTimeString()}<br/>` : ""}
-          <span class="text-slate-300">GPS: ${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</span>
+          <span class="text-text">GPS: ${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</span>
         </div>
       `).addTo(layer);
       trackPopup(layer.getLayers().at(-1) as L.Layer, `member:${m.memberId}`);
     });
 
-    // ARC-H9 fix: fitBounds only ONCE on first data arrival — the operator
+    // ARC-H9 fix: fitBounds only ONCE on first data arrival : the operator
     // keeps full control of the viewport afterwards (use the focus prop to
     // deliberately move the camera).
     if (!didFitRef.current && activeUsers.length > 0 && mapInstance.current) {
@@ -308,15 +308,15 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
   }, [focus]);
 
   return (
-    <Card variant="elevated" className="lg:col-span-8 overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)] [&_.leaflet-control-attribution]:!bg-page [&_.leaflet-control-attribution]:!text-muted [&_.leaflet-control-attribution_a]:!text-info">
+    <Card variant="elevated" className="lg:col-span-8 overflow-hidden p-0  [&_.leaflet-control-attribution]:!bg-page [&_.leaflet-control-attribution]:!text-muted [&_.leaflet-control-attribution_a]:!text-info">
       <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
         <div className="flex items-center gap-2">
           <MapPin className="size-4 text-warning" aria-hidden="true" />
           <h2 className="text-label font-bold text-foreground">
-            {isArabic ? "خريطة القيادة — جميع النقاط" : "Carte de commandement — tous les points"}
+            {isArabic ? "خريطة القيادة : جميع النقاط" : "Carte de commandement : tous les points"}
           </h2>
         </div>
-        <Badge variant="coverage" tone="info" className="text-[10px]">
+        <Badge variant="coverage" tone="info" className="text-xs">
           <Users className="size-3" aria-hidden="true" />
           {activeUsers.length} {isArabic ? "مستخدم" : "utilisateurs"}
         </Badge>

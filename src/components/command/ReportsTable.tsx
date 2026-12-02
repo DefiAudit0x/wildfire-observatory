@@ -13,26 +13,26 @@ interface ReportsTableProps {
   isArabic: boolean;
   reports: Report[];
   onChanged: () => void;
-  /** Toast channel of the owning command surface — ARC-M31: moderation
+  /** Toast channel of the owning command surface : ARC-M31: moderation
    * outcomes (success, failure, session expiry) must be user-visible, never
    * a silent button or a console.error swallow. */
   notify: (message: string, type?: ToastType) => void;
 }
 
 const STATUS_META: Record<string, { labelAr: string; labelFr: string; cls: string }> = {
-  pending: { labelAr: "قيد المراجعة", labelFr: "En attente", cls: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" },
-  // ARC-M31: verified/resolved Arabic wording aligned with AdminPanel — one
+  pending: { labelAr: "قيد المراجعة", labelFr: "En attente", cls: "bg-amber/10 text-amber border-amber/20" },
+  // ARC-M31: verified/resolved Arabic wording aligned with AdminPanel : one
   // moderation vocabulary instead of two drifting ones.
-  verified: { labelAr: "موثق رسمي", labelFr: "Vérifié", cls: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
-  rejected: { labelAr: "مرفوض", labelFr: "Rejeté", cls: "bg-red-500/10 text-red-400 border-red-500/20" },
-  resolved: { labelAr: "تم الحل / خمد", labelFr: "Résolu", cls: "bg-blue-500/10 text-blue-400 border-blue-500/20" },
+  verified: { labelAr: "موثق رسمي", labelFr: "Vérifié", cls: "bg-success/10 text-success border-success/20" },
+  rejected: { labelAr: "مرفوض", labelFr: "Rejeté", cls: "bg-danger/10 text-danger border-danger/20" },
+  resolved: { labelAr: "تم الحل / خمد", labelFr: "Résolu", cls: "bg-info/10 text-info border-info/20" },
 };
 
 const SEVERITY_META: Record<string, { labelAr: string; labelFr: string; cls: string }> = {
-  low: { labelAr: "منخفض", labelFr: "Faible", cls: "bg-sky-500/10 text-sky-400 border-sky-500/20" },
-  medium: { labelAr: "متوسط", labelFr: "Moyen", cls: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
-  high: { labelAr: "مرتفع", labelFr: "Haut", cls: "bg-orange-500/10 text-orange-400 border-orange-500/20" },
-  critical: { labelAr: "حرج", labelFr: "Critique", cls: "bg-red-600/20 text-red-400 border-red-500/30" },
+  low: { labelAr: "منخفض", labelFr: "Faible", cls: "bg-info/10 text-info border-info/20" },
+  medium: { labelAr: "متوسط", labelFr: "Moyen", cls: "bg-amber/10 text-amber border-amber/20" },
+  high: { labelAr: "مرتفع", labelFr: "Haut", cls: "bg-muted/10 text-muted border-muted/20" },
+  critical: { labelAr: "حرج", labelFr: "Critique", cls: "bg-danger/20 text-danger border-danger/20" },
 };
 
 export default function ReportsTable({ isArabic, reports, onChanged, notify }: ReportsTableProps) {
@@ -79,12 +79,12 @@ export default function ReportsTable({ isArabic, reports, onChanged, notify }: R
   const resetPage = () => setPage(1);
 
   return (
-    <Card variant="elevated" className="overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+    <Card variant="elevated" className="overflow-hidden p-0 ">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-3">
         <div className="flex items-center gap-2">
           <FileText className="size-4 text-warning" aria-hidden="true" />
           <CardTitle className="text-label">{isArabic ? "سجل البلاغات الكامل" : "Registre complet des signalements"}</CardTitle>
-          <Badge variant="coverage" tone="neutral" className="text-[10px]">({reports.length})</Badge>
+          <Badge variant="coverage" tone="neutral" className="text-xs">({reports.length})</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2" aria-label={isArabic ? "تصفية البلاغات" : "Filtres des signalements"}>
           <Filter className="size-4 text-muted" aria-hidden="true" />
@@ -131,15 +131,15 @@ export default function ReportsTable({ isArabic, reports, onChanged, notify }: R
             const sMeta = STATUS_META[rep.status] || STATUS_META.pending;
             const sevMeta = SEVERITY_META[rep.severity] || SEVERITY_META.low;
             return (
-              <TableRow key={rep.id} className="hover:bg-slate-800/40">
-                <TableCell data-label={isArabic ? "الموقع" : "Lieu"} className="max-w-[180px] truncate font-bold"><span className="flex items-center gap-2"><span className="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />{rep.locationName || rep.id}</span></TableCell>
+              <TableRow key={rep.id} className="hover:bg-elevated/40">
+                <TableCell data-label={isArabic ? "الموقع" : "Lieu"} className="max-w-[180px] truncate font-bold"><span className="flex items-center gap-2"><span className="size-2 shrink-0 rounded-card bg-warning" aria-hidden="true" />{rep.locationName || rep.id}</span></TableCell>
                 <TableCell data-label={isArabic ? "الولاية" : "Wilaya"} className="text-muted">{rep.wilaya}</TableCell>
                 <TableCell data-label={isArabic ? "الشدة" : "Sévérité"}>
-                  <Badge variant="severity" tone={rep.severity === "critical" ? "danger" : rep.severity === "high" ? "warning" : rep.severity === "medium" ? "warning" : "info"} className="text-[10px]">{isArabic ? sevMeta.labelAr : sevMeta.labelFr}</Badge>
-                  {rep.status === "pending" && rep.communityConfirmed && <Badge variant="coverage" tone="info" className="ms-1 text-[10px]" title={isArabic ? `أكّده ${rep.consensusCount} من المجتمع` : `Confirmé par ${rep.consensusCount} citoyens`}>{isArabic ? "مؤكد مجتمعياً" : "Confirmé"}</Badge>}
+                  <Badge variant="severity" tone={rep.severity === "critical" ? "danger" : rep.severity === "high" ? "warning" : rep.severity === "medium" ? "warning" : "info"} className="text-xs">{isArabic ? sevMeta.labelAr : sevMeta.labelFr}</Badge>
+                  {rep.status === "pending" && rep.communityConfirmed && <Badge variant="coverage" tone="info" className="ms-1 text-xs" title={isArabic ? `أكّده ${rep.consensusCount} من المجتمع` : `Confirmé par ${rep.consensusCount} citoyens`}>{isArabic ? "مؤكد مجتمعياً" : "Confirmé"}</Badge>}
                 </TableCell>
-                <TableCell data-label={isArabic ? "الحالة" : "Statut"}><Badge variant="status" tone={rep.status === "verified" ? "success" : rep.status === "rejected" ? "danger" : rep.status === "resolved" ? "info" : "warning"} className="text-[10px]">{isArabic ? sMeta.labelAr : sMeta.labelFr}</Badge></TableCell>
-                <TableCell data-label={isArabic ? "المُبلّغ" : "Auteur"} className="text-muted">{rep.reporterType === "official" ? "🛡️" : rep.reporterType === "volunteer" ? "💚" : "👤"} {rep.reporterName || "-"}</TableCell>
+                <TableCell data-label={isArabic ? "الحالة" : "Statut"}><Badge variant="status" tone={rep.status === "verified" ? "success" : rep.status === "rejected" ? "danger" : rep.status === "resolved" ? "info" : "warning"} className="text-xs">{isArabic ? sMeta.labelAr : sMeta.labelFr}</Badge></TableCell>
+                <TableCell data-label={isArabic ? "المُبلّغ" : "Auteur"} className="text-muted">{rep.reporterType === "official" ? "" : rep.reporterType === "volunteer" ? "" : ""} {rep.reporterName || "-"}</TableCell>
                 <TableCell data-label={isArabic ? "الوقت" : "Heure"} className="font-mono text-muted">{new Date(rep.timestamp).toLocaleDateString()} {new Date(rep.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</TableCell>
                 <TableCell data-label={isArabic ? "إجراء" : "Action"}>
                   {rep.status === "pending" && <div className="flex items-center gap-2"><Button type="button" iconOnly aria-label={isArabic ? "تأكيد" : "Vérifier"} title={isArabic ? "تأكيد" : "Vérifier"} variant="secondary" size="icon" disabled={updatingIds.has(rep.id)} onClick={() => updateStatus(rep.id, { status: "verified" })}><Check className="size-4 text-success" aria-hidden="true" /></Button><Button type="button" iconOnly aria-label={isArabic ? "رفض" : "Rejeter"} title={isArabic ? "رفض" : "Rejeter"} variant="danger" size="icon" disabled={updatingIds.has(rep.id)} onClick={() => updateStatus(rep.id, { status: "rejected" })}><X className="size-4" aria-hidden="true" /></Button></div>}

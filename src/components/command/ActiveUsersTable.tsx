@@ -21,11 +21,11 @@ export default function ActiveUsersTable({ isArabic, activeUsers }: ActiveUsersT
   const roleLabel = (role: string) => role === "official" ? (isArabic ? "رسمي" : "Officiel") : role === "volunteer" ? (isArabic ? "متطوع" : "Bénévole") : (isArabic ? "مواطن" : "Citoyen");
 
   return (
-    <Card variant="elevated" className="overflow-hidden p-0 shadow-[0_4px_25px_rgba(0,0,0,0.3)]">
+    <Card variant="elevated" className="overflow-hidden p-0 ">
       <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-3">
         <Users className="size-4 text-info" aria-hidden="true" />
         <CardTitle className="text-label">{isArabic ? "المستخدمون النشطون" : "Utilisateurs actifs"}</CardTitle>
-        <Badge variant="coverage" tone="info" className="text-[10px]">({activeUsers.length})</Badge>
+        <Badge variant="coverage" tone="info" className="text-xs">({activeUsers.length})</Badge>
       </div>
       <div className="border-b border-border-subtle px-4 py-3">
         <div className="flex items-end gap-2">
@@ -52,9 +52,9 @@ export default function ActiveUsersTable({ isArabic, activeUsers }: ActiveUsersT
         </TableHeader>
         <TableBody>
           {filtered.map((u) => (
-            <TableRow key={u.deviceId} className="hover:bg-slate-800/40">
+            <TableRow key={u.deviceId} className="hover:bg-elevated/40">
               <TableCell data-label={isArabic ? "الاسم" : "Nom"} className="font-bold">{u.name}</TableCell>
-              <TableCell data-label={isArabic ? "الدور" : "Rôle"}><Badge variant="role" tone={u.role === "official" ? "warning" : u.role === "volunteer" ? "success" : "neutral"} className="text-[10px]">{roleLabel(u.role)}</Badge></TableCell>
+              <TableCell data-label={isArabic ? "الدور" : "Rôle"}><Badge variant="role" tone={u.role === "official" ? "warning" : u.role === "volunteer" ? "success" : "neutral"} className="text-xs">{roleLabel(u.role)}</Badge></TableCell>
               <TableCell data-label="Lat" className="font-mono text-muted">{u.lat.toFixed(4)}</TableCell>
               <TableCell data-label="Lng" className="font-mono text-muted">{u.lng.toFixed(4)}</TableCell>
               <TableCell data-label={isArabic ? "آخر ظهور" : "Dernière vue"} className="font-mono text-muted">{new Date(u.lastSeen).toLocaleTimeString()}</TableCell>
