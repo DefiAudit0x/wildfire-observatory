@@ -271,7 +271,7 @@ export default function InteractiveMap({
         case "critical":
           return "#ef4444"; // red
         case "high":
-          return "#f97316"; // orange
+          return "#ff8c1a"; // orange (== --color-orange token; literal like its siblings so the marker colour never depends on a runtime stylesheet read)
         case "medium":
           return "#f59e0b"; // amber
         default:
@@ -363,8 +363,8 @@ export default function InteractiveMap({
         html: `
           <div class="relative flex items-center justify-center pointer-events-none" style="width: 24px; height: 24px;">
             <div class="absolute rounded-full opacity-40 animate-ping pointer-events-none" style="width: 24px; height: 24px; background-color: ${color};"></div>
-            <div class="rounded-full shadow-lg border-2 border-white flex items-center justify-center text-white" style="width: 14px; height: 14px; background-color: ${color}; font-size: 8px;">
-              ${safeNumber(rep.consensusCount)}
+            <div class="shadow-lg border-2 border-white flex items-center justify-center" style="width: 14px; height: 14px; transform: rotate(45deg); background-color: ${color};">
+              <span style="transform: rotate(-45deg); color: #060a07; font: 700 8px ui-monospace, monospace;">${safeNumber(rep.consensusCount)}</span>
             </div>
           </div>
         `,
@@ -433,7 +433,7 @@ export default function InteractiveMap({
         : '';
 
       const severityBadge = `
-        <span class="px-1.5 py-0.5 text-xs rounded-sm font-bold border ${rep.severity === "critical" ? "border-danger text-danger" : rep.severity === "low" ? "border-phosphor text-phosphor" : "border-amber text-amber"}">
+        <span class="px-1.5 py-0.5 text-xs rounded-sm font-bold border ${rep.severity === "critical" ? "border-danger text-danger" : rep.severity === "high" ? "border-orange text-orange" : rep.severity === "medium" ? "border-amber text-amber" : "border-phosphor text-phosphor"}">
           ${isArabic ? getSeverityTextAr(rep.severity) : getSeverityTextFr(rep.severity)}
         </span>
       `;
@@ -557,7 +557,7 @@ export default function InteractiveMap({
             const active = severityFilter.has(sev);
             const tones = {
               critical: "bg-danger/15 border-danger text-danger",
-              high: "bg-amber/15 border-amber text-amber",
+              high: "bg-orange/15 border-orange text-orange",
               medium: "bg-amber/15 border-amber text-amber",
               low: "bg-phosphor/15 border-phosphor text-phosphor",
             };

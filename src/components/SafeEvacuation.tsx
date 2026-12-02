@@ -184,7 +184,10 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
       L.marker([f.lat, f.lng], {
         icon: L.divIcon({
           className: "",
-          html: '<div style="font-size:18px;line-height:18px;filter:drop-shadow(0 0 3px rgba(239,68,68,.9))">🔥</div>',
+          // R-31: A diamond marks the fire location without a platform-dependent emoji glyph.
+          // The sr-only label names the interactive marker (axe aria-command-name):
+          // the shape div alone has no text content.
+          html: '<div aria-hidden="true" style="width:14px;height:14px;transform:rotate(45deg);background:#ef4444;border:2px solid #fff;box-shadow:0 0 8px rgba(239,68,68,.9)"></div><span class="sr-only">' + (isArabic ? "حريق" : "Feu") + "</span>",
           iconSize: [18, 18],
           iconAnchor: [9, 9],
         }),
@@ -201,7 +204,10 @@ export default function SafeEvacuation({ lang, userLocation, reports = [], satel
       L.marker([activeRoute.lat, activeRoute.lng], {
         icon: L.divIcon({
           className: "",
-          html: '<div style="font-size:20px;line-height:20px;filter:drop-shadow(0 0 3px rgba(16,185,129,.9))">🏠</div>',
+          // R-31: A square marks shelter locations with a stable tactical shape.
+          // The sr-only label names the interactive marker (axe aria-command-name):
+          // the shape div alone has no text content.
+          html: '<div aria-hidden="true" style="width:16px;height:16px;background:#10b981;border:2px solid #fff;box-shadow:0 0 8px rgba(16,185,129,.9)"></div><span class="sr-only">' + (isArabic ? activeRoute.nameAr : activeRoute.nameFr) + "</span>",
           iconSize: [20, 20],
           iconAnchor: [10, 10],
         }),

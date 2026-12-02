@@ -26,7 +26,8 @@ interface StatisticsPanelProps {
 const RISK_STYLES: Record<RiskLevel, { bar: string; text: string; labelAr: string; labelFr: string }> = {
   low: { bar: "bg-phosphor", text: "text-phosphor", labelAr: "منخفض", labelFr: "Faible" },
   moderate: { bar: "bg-amber", text: "text-amber", labelAr: "متوسط", labelFr: "Modéré" },
-  high: { bar: "bg-amber", text: "text-amber", labelAr: "مرتفع", labelFr: "Élevé" },
+  // R-31: Orange gives high risk a distinct hue from moderate caution.
+  high: { bar: "bg-orange", text: "text-orange", labelAr: "مرتفع", labelFr: "Élevé" },
   extreme: { bar: "bg-danger", text: "text-danger", labelAr: "قصوى", labelFr: "Extrême" },
 };
 

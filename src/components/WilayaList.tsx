@@ -41,7 +41,8 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
         };
       case "high":
         return {
-          bg: "bg-amber/10 border-amber/30 text-amber",
+          // R-31: Orange keeps high risk visually distinct from medium amber.
+          bg: "bg-orange/10 border-orange/30 text-orange",
           textAr: "مرتفع",
           textFr: "Élevé",
         };

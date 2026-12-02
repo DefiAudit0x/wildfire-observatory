@@ -578,7 +578,7 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
 
       {/* Camera: shared Dialog owns overlay, focus trap and scroll boundary. */}
       {isCameraOpen && (
-        <Dialog open={isCameraOpen} onOpenChange={(open) => { if (!open) stopCamera(); }} title={isArabic ? "نظام المساعدة البصرية الميداني" : "Field visual assist system"} description={isArabic ? "توجيه الكاميرا وتقدير المواجهة مع البلاغات القريبة : تقديري ولا يثبت الحريق" : "Camera guidance & bearing estimate against nearby reports : an estimate, not a fire proof"} closeLabel={isArabic ? "إغلاق الكاميرا ✕" : "CLOSE FEED ✕"} dir={isArabic ? "rtl" : "ltr"} customHeader hideClose suppressEscape preventOutsideDismiss className="text-sm">
+        <Dialog open={isCameraOpen} onOpenChange={(open) => { if (!open) stopCamera(); }} title={isArabic ? "نظام المساعدة البصرية الميداني" : "Field visual assist system"} description={isArabic ? "توجيه الكاميرا وتقدير المواجهة مع البلاغات القريبة : تقديري ولا يثبت الحريق" : "Camera guidance & bearing estimate against nearby reports : an estimate, not a fire proof"} closeLabel={isArabic ? "إغلاق الكاميرا ✕" : "CLOSE FEED ✕"} dir={isArabic ? "rtl" : "ltr"} customHeader hideClose suppressEscape preventOutsideDismiss fullscreen className="text-sm">
         <div className="flex min-w-0 flex-col gap-4 text-foreground">
 
           {/* HUD Top Bar info */}
@@ -626,6 +626,22 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
           {/* Large Interactive Viewport */}
           <div className="grid min-w-0 gap-4">
 
+            {/* R-31: Reticle, brackets, ruler, and guidance grid restore camera framing cues without implying fire detection. */}
+            <div className="relative min-h-48 overflow-hidden border border-phosphor/40 bg-page">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(rgba(51,255,102,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(51,255,102,0.06)_1px,transparent_1px)] bg-size-[32px_32px]">
+                <span className="absolute left-1/2 top-0 h-full border-s border-phosphor/30" />
+                <span className="absolute top-1/2 left-0 w-full border-t border-phosphor/30" />
+                <span className="absolute left-1/2 top-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-amber" />
+                <span className="absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange" />
+                <span className="absolute left-2 top-2 h-5 w-5 border-s-2 border-t-2 border-phosphor" />
+                <span className="absolute right-2 top-2 h-5 w-5 border-e-2 border-t-2 border-phosphor" />
+                <span className="absolute bottom-2 left-2 h-5 w-5 border-s-2 border-b-2 border-phosphor" />
+                <span className="absolute bottom-2 right-2 h-5 w-5 border-e-2 border-b-2 border-phosphor" />
+              </div>
+              <div aria-hidden="true" className="pointer-events-none absolute end-2 top-1/2 z-20 flex h-3/4 -translate-y-1/2 flex-col justify-between border-e border-amber pe-1 text-xs text-amber">
+                <span>+60°</span><span>0°</span><span>-60°</span>
+              </div>
+
             {stream ? (
               <video
                 ref={videoRef}
@@ -650,6 +666,7 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
                 </p>
               </div>
             )}
+            </div>
 
             {/* Sensor readout and manual bearing */}
             <div className="flex min-w-0 flex-col items-center border-t border-border pt-3">
