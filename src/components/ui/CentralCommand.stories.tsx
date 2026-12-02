@@ -4,7 +4,7 @@ import CentralCommand from "../CentralCommand";
 import { commandFixtureFetch, commandReports, commandSos } from "./fixtures/command";
 
 function CommandExperience({ lang = "ar" }: { lang?: "ar" | "fr"; unlocked?: boolean }) {
-  return <main dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+  return <main className="min-h-screen bg-page p-6 text-text" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
     <h1 className="sr-only">{lang === "ar" ? "المرصد" : "Observatoire"}</h1>
     <CentralCommand lang={lang} reports={commandReports} satellites={[]} sosCalls={commandSos} userLocation={null} />
   </main>;

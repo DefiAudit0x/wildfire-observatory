@@ -9,7 +9,7 @@ import { fetchSharedSession, getStaffSessionSnapshot, isStaffSessionLoading, res
 import { managementFixtureFetch, managementReports, type ManagementState } from "./fixtures/management";
 
 function ManagementExperience({ lang = "ar", state = "login" }: { lang?: "ar" | "fr"; state?: ManagementState }) {
-  return <main dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+  return <main className="min-h-screen bg-page p-6 text-text" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
     <h1 className="sr-only">{lang === "ar" ? "المرصد" : "Observatoire"}</h1>
     <h2 className="sr-only">{lang === "ar" ? "المرصد" : "Observatoire"}</h2>
     {state.startsWith("roster") ? <div className="mx-auto w-full max-w-5xl"><RosterBoard lang={lang} /></div>
