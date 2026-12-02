@@ -87,7 +87,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
   // Fix 33b (CodeRabbit review 6032151179, Major): the clear decision must be
   // snapshotted when the edit opens. The old code read the live `badges`
   // array at save time, but `loadAll` replaces it on every refresh while the
-  // edit form stays open — a limit added mid-edit made an unrelated save
+  // edit form stays open : a limit added mid-edit made an unrelated save
   // with an empty field send a clear for a limit the operator never touched.
   const editSnapshotRef = useRef<{ hadMaxUses: boolean; hadExpiresAt: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Badge | null>(null);
@@ -210,7 +210,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
     setEditingCode(badge.code);
     // Fix 33b (CodeRabbit review 6032151179, Minor): a stored `null` cap is
     // the normal uncapped state (POST writes `?? null`), but the old code
-    // seeded it as the string "null" — the field displayed `null`, and an
+    // seeded it as the string "null" : the field displayed `null`, and an
     // untouched save sent `maxUses: null`. Only a real number seeds the field.
     editSnapshotRef.current = {
       hadMaxUses: typeof badge.maxUses === "number",
@@ -231,7 +231,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
     setBusy(true);
     setMsg(null);
     // Fix 33 (BDG-1): clearing the expiry/cap used to send `undefined`, which
-    // JSON drops — the server kept the old limit and still returned 200, so
+    // JSON drops : the server kept the old limit and still returned 200, so
     // the edit reported success while the old limit stayed in force. An
     // emptied field now sends an explicit clear sentinel, but only when the
     // badge had a value there (an untouched empty field stays omitted, so
@@ -269,7 +269,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
     }
   };
 
-  // ARC-L23: stored values are UTC ISO (new writes) — Date parses them
+  // ARC-L23: stored values are UTC ISO (new writes) : Date parses them
   // unambiguously; legacy bare values fall back to local interpretation.
   const isExpired = (b: Badge) => {
     if (!b.expiresAt) return false;
@@ -284,37 +284,37 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
     <div className="space-y-5 w-full animate-fade-in">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
-          <BadgeCheck className="h-4 w-4 text-amber-400" />
-          <h3 className="font-extrabold text-sm text-slate-200">
+          <BadgeCheck className="h-4 w-4 text-amber" />
+          <h3 className="font-extrabold text-sm text-text">
             {isArabic ? "إدارة رموز الاعتماد (Badge Codes)" : "Gestion des codes Badge"}
           </h3>
           <Button variant="secondary" type="button"
             onClick={loadAll}
             disabled={loading}
-            className="p-1.5 bg-black/40 hover:bg-zinc-800 text-gray-400 hover:text-white rounded-lg border border-white/5 transition-colors cursor-pointer"
+            className="p-1.5 bg-page hover:bg-hover text-muted hover:text-text rounded-card border border-border-subtle transition-colors cursor-pointer"
             title="Refresh" aria-label="Refresh"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </Button>
         </div>
-        <span className="text-[10px] text-gray-400 font-mono">{badges.length} badges</span>
+        <span className="text-xs text-muted font-mono">{badges.length} badges</span>
       </div>
 
       {/* Analytics cards */}
       {analytics && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
-            { label: isArabic ? "الإجمالي" : "Total", value: analytics.total, icon: <BadgeCheck className="h-4 w-4" />, cls: "text-slate-300" },
-            { label: isArabic ? "نشط" : "Actifs", value: analytics.active, icon: <ToggleRight className="h-4 w-4" />, cls: "text-emerald-400" },
-            { label: isArabic ? "معطّل" : "Inactifs", value: analytics.inactive, icon: <Ban className="h-4 w-4" />, cls: "text-red-400" },
-            { label: isArabic ? "منتهي" : "Expirés", value: analytics.expired, icon: <TimerOff className="h-4 w-4" />, cls: "text-amber-400" },
-            { label: isArabic ? "بلغ السقف" : "Cap atteint", value: analytics.capReached, icon: <Gauge className="h-4 w-4" />, cls: "text-orange-400" },
-            { label: isArabic ? "مرات الاستخدام" : "Utilisations", value: analytics.totalUsage, icon: <Activity className="h-4 w-4" />, cls: "text-sky-400" },
+            { label: isArabic ? "الإجمالي" : "Total", value: analytics.total, icon: <BadgeCheck className="h-4 w-4" />, cls: "text-text" },
+            { label: isArabic ? "نشط" : "Actifs", value: analytics.active, icon: <ToggleRight className="h-4 w-4" />, cls: "text-success" },
+            { label: isArabic ? "معطّل" : "Inactifs", value: analytics.inactive, icon: <Ban className="h-4 w-4" />, cls: "text-danger" },
+            { label: isArabic ? "منتهي" : "Expirés", value: analytics.expired, icon: <TimerOff className="h-4 w-4" />, cls: "text-amber" },
+            { label: isArabic ? "بلغ السقف" : "Cap atteint", value: analytics.capReached, icon: <Gauge className="h-4 w-4" />, cls: "text-muted" },
+            { label: isArabic ? "مرات الاستخدام" : "Utilisations", value: analytics.totalUsage, icon: <Activity className="h-4 w-4" />, cls: "text-info" },
           ].map((card) => (
-            <Card key={card.label} className="bg-zinc-950/40 border border-white/5 p-3.5 rounded-xl space-y-1.5">
-              <div className={`flex items-center gap-1.5 text-[10px] text-gray-400`}>
+            <Card key={card.label} className="bg-panel border border-border-subtle p-3.5 rounded-card space-y-1.5">
+              <div className={`flex items-center gap-1.5 text-xs text-muted`}>
                 {card.icon}
-                <span className="font-bold uppercase">{card.label}</span>
+                <span className="font-bold ">{card.label}</span>
               </div>
               <p className={`text-xl font-black ${card.cls}`}>{card.value}</p>
             </Card>
@@ -323,10 +323,10 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
       )}
 
       {/* Create form */}
-      <form onSubmit={handleCreate} className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-3">
+      <form onSubmit={handleCreate} className="bg-elevated border border-border-subtle rounded-card p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <Plus className="h-4 w-4 text-emerald-400" />
-          <h4 className="font-extrabold text-xs text-slate-200 uppercase">
+          <Plus className="h-4 w-4 text-success" />
+          <h4 className="font-extrabold text-xs text-text ">
             {isArabic ? "إنشاء بادج جديد" : "Nouveau badge"}
           </h4>
         </div>
@@ -336,19 +336,19 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
             onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
             placeholder={isArabic ? "الرمز (مثال VOL-001)" : "Code (ex: VOL-001)"}
             required
-            className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted font-mono focus:ring-1 focus:ring-success/40"
           />
           <Input label={isArabic ? "اسم الحامل" : "Nom du titulaire"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.ownerName}
             onChange={(e) => setForm((f) => ({ ...f, ownerName: e.target.value }))}
             placeholder={isArabic ? "اسم الحامل" : "Nom du titulaire"}
             required
-            className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted focus:ring-1 focus:ring-success/40"
           />
           <Select label="" aria-label={isArabic ? "متطوع" : "Volontaire"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.type}
             onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
-            className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-300 font-bold focus:ring-1 focus:ring-emerald-500/40 focus:outline-none cursor-pointer"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text font-bold focus:ring-1 focus:ring-success/40  cursor-pointer"
           >
             <option value="volunteer">{isArabic ? "متطوع" : "Volontaire"}</option>
             <option value="official">{isArabic ? "رسمي" : "Officiel"}</option>
@@ -358,13 +358,13 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
             onChange={(e) => setForm((f) => ({ ...f, wilaya: e.target.value }))}
             placeholder={isArabic ? "الولاية المقيدة" : "Wilaya"}
             required
-            className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted focus:ring-1 focus:ring-success/40"
           />
           <Input label={isArabic ? "هاتف (اختياري)" : "Téléphone (optionnel)"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.phone}
             onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
             placeholder={isArabic ? "هاتف (اختياري)" : "Téléphone (optionnel)"}
-            className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted font-mono focus:ring-1 focus:ring-success/40"
           />
           <Input label={isArabic ? "سقف الاستخدام" : "Cap d'utilisation"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.maxUses}
@@ -372,19 +372,19 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
             type="number"
             min="1"
             placeholder={isArabic ? "سقف الاستخدام" : "Cap d'utilisation"}
-            className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted font-mono focus:ring-1 focus:ring-success/40"
           />
           <Input label={"Expiration"} wrapperClassName="min-w-0 [&>label]:sr-only"
             value={form.expiresAt}
             onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
             type="datetime-local"
             placeholder="Expiration"
-            className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-emerald-500/40"
+            className="bg-page border border-border-subtle rounded-card px-3 py-2 text-xs text-text placeholder:text-muted font-mono focus:ring-1 focus:ring-success/40"
           />
           <Button variant="secondary"
             type="submit"
             disabled={busy}
-            className="px-3 py-2 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-400 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+            className="px-3 py-2 bg-success/15 hover:bg-success/25 border border-success/30 text-success rounded-card text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
             <Plus className="h-4 w-4" />
             <span>{isArabic ? "إنشاء" : "Créer"}</span>
@@ -392,20 +392,20 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
         </div>
       </form>
 
-      {msg && <p className="text-xs text-slate-400 bg-white/5 border border-white/10 px-3 py-2 rounded-lg">{msg}</p>}
-      {loadError && <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-lg">{loadError}</p>}
+      {msg && <p className="text-xs text-muted bg-white/5 border border-border-subtle px-3 py-2 rounded-card">{msg}</p>}
+      {loadError && <p role="alert" className="text-xs text-danger bg-danger/10 border border-danger/20 px-3 py-2 rounded-card">{loadError}</p>}
 
       {/* Badge list */}
-      <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-3">
+      <Card className="bg-elevated border border-border-subtle rounded-card p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-amber-400" />
-          <h4 className="font-extrabold text-xs text-slate-200 uppercase">
+          <Users className="h-4 w-4 text-amber" />
+          <h4 className="font-extrabold text-xs text-text ">
             {isArabic ? "البادجات المسجلة" : "Badges enregistrés"}
           </h4>
         </div>
 
         {badges.length === 0 && !loading && !loadError ? (
-          <p className="text-xs text-gray-400 text-center py-6">
+          <p className="text-xs text-muted text-center py-6">
             {isArabic ? "لا توجد بادجات بعد." : "Aucun badge enregistré."}
           </p>
         ) : (
@@ -415,19 +415,19 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
               const capped = capReached(badge);
               const active = badge.isActive === true && !expired && !capped;
               return (
-                <Card key={badge.code} className="bg-black/40 border border-white/5 rounded-xl px-3.5 py-3 space-y-2.5">
+                <Card key={badge.code} className="bg-page border border-border-subtle rounded-card px-3.5 py-3 space-y-2.5">
                   {editingCode === badge.code ? (
                     <form onSubmit={handleSaveEdit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                       <Input label={isArabic ? "اسم الحامل" : "Nom"} wrapperClassName="min-w-0 [&>label]:sr-only"
                         value={editForm.ownerName}
                         onChange={(e) => setEditForm((f) => ({ ...f, ownerName: e.target.value }))}
                         placeholder={isArabic ? "اسم الحامل" : "Nom"}
-                        className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-amber-500/40"
+                        className="bg-page border border-border-subtle rounded-card px-2.5 py-1.5 text-xs text-text placeholder:text-muted focus:ring-1 focus:ring-amber/40"
                       />
                       <Select label="" aria-label={isArabic ? "متطوع" : "Volontaire"} wrapperClassName="min-w-0 [&>label]:sr-only"
                         value={editForm.type}
                         onChange={(e) => setEditForm((f) => ({ ...f, type: e.target.value }))}
-                        className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 font-bold focus:ring-1 focus:ring-amber-500/40 focus:outline-none cursor-pointer"
+                        className="bg-page border border-border-subtle rounded-card px-2.5 py-1.5 text-xs text-text font-bold focus:ring-1 focus:ring-amber/40  cursor-pointer"
                       >
                         <option value="volunteer">{isArabic ? "متطوع" : "Volontaire"}</option>
                         <option value="official">{isArabic ? "رسمي" : "Officiel"}</option>
@@ -436,7 +436,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
                         value={editForm.wilaya}
                         onChange={(e) => setEditForm((f) => ({ ...f, wilaya: e.target.value }))}
                         placeholder={isArabic ? "الولاية" : "Wilaya"}
-                        className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-gray-400 focus:ring-1 focus:ring-amber-500/40"
+                        className="bg-page border border-border-subtle rounded-card px-2.5 py-1.5 text-xs text-text placeholder:text-muted focus:ring-1 focus:ring-amber/40"
                       />
                       <Input label={isArabic ? "سقف الاستخدام" : "Cap"} wrapperClassName="min-w-0 [&>label]:sr-only"
                         value={editForm.maxUses}
@@ -444,19 +444,19 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
                         type="number"
                         min="1"
                         placeholder={isArabic ? "سقف الاستخدام" : "Cap"}
-                        className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-gray-400 font-mono focus:ring-1 focus:ring-amber-500/40"
+                        className="bg-page border border-border-subtle rounded-card px-2.5 py-1.5 text-xs text-text placeholder:text-muted font-mono focus:ring-1 focus:ring-amber/40"
                       />
                       <Input label="Expiration" wrapperClassName="min-w-0 [&>label]:sr-only"
                         value={editForm.expiresAt}
                         onChange={(e) => setEditForm((f) => ({ ...f, expiresAt: e.target.value }))}
                         type="datetime-local"
-                        className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-mono focus:ring-1 focus:ring-amber-500/40"
+                        className="bg-page border border-border-subtle rounded-card px-2.5 py-1.5 text-xs text-text font-mono focus:ring-1 focus:ring-amber/40"
                       />
                       <div className="flex items-center gap-1.5 sm:col-span-2 lg:col-span-5">
-                        <Button variant="secondary" type="submit" disabled={busy} className="px-3 py-1.5 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-400 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer">
+                        <Button variant="secondary" type="submit" disabled={busy} className="px-3 py-1.5 bg-success/15 hover:bg-success/25 border border-success/30 text-success rounded-card text-xs font-black flex items-center gap-1 cursor-pointer">
                           <Save className="h-3 w-3" /> {isArabic ? "حفظ" : "Sauver"}
                         </Button>
-                        <Button variant="secondary" type="button" onClick={() => setEditingCode(null)} className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-gray-400 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer">
+                        <Button variant="secondary" type="button" onClick={() => setEditingCode(null)} className="px-3 py-1.5 bg-elevated hover:bg-hover border border-border-subtle text-muted rounded-card text-xs font-black flex items-center gap-1 cursor-pointer">
                           <X className="h-3 w-3" /> {isArabic ? "إلغاء" : "Annuler"}
                         </Button>
                       </div>
@@ -466,18 +466,18 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
                       <div className="flex items-center justify-between gap-3 flex-wrap">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <Badge className="font-mono text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">{badge.code}</Badge>
-                            <span className="text-xs font-bold text-slate-100">{badge.ownerName || "—"}</span>
-                            <Badge className="text-[9px] px-2 py-0.5 rounded font-bold uppercase bg-sky-500/10 text-sky-400">{badge.type}</Badge>
-                            <Badge className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase ${
-                              active ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
+                            <Badge className="font-mono text-xs text-amber bg-amber/10 border border-amber/20 px-2 py-0.5 rounded">{badge.code}</Badge>
+                            <span className="text-xs font-bold text-text">{badge.ownerName || ":"}</span>
+                            <Badge className="text-xs px-2 py-0.5 rounded font-bold  bg-info/10 text-info">{badge.type}</Badge>
+                            <Badge className={`text-xs px-2 py-0.5 rounded font-bold  ${
+                              active ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
                             }`}>
                               {isArabic ? (active ? "نشط" : "غير نشط") : (active ? "Actif" : "Inactif")}
                             </Badge>
-                            {expired && <Badge className="text-[9px] px-2 py-0.5 rounded font-bold uppercase bg-amber-500/10 text-amber-400">{isArabic ? "منتهي" : "Expiré"}</Badge>}
-                            {capped && <Badge className="text-[9px] px-2 py-0.5 rounded font-bold uppercase bg-orange-500/10 text-orange-400">{isArabic ? "سقف مُستنفد" : "Cap épuisé"}</Badge>}
+                            {expired && <Badge className="text-xs px-2 py-0.5 rounded font-bold  bg-amber/10 text-amber">{isArabic ? "منتهي" : "Expiré"}</Badge>}
+                            {capped && <Badge className="text-xs px-2 py-0.5 rounded font-bold  bg-muted/10 text-muted">{isArabic ? "سقف مُستنفد" : "Cap épuisé"}</Badge>}
                           </div>
-                          <p className="text-[10px] text-gray-400 mt-1 font-mono truncate">
+                          <p className="text-xs text-muted mt-1 font-mono truncate">
                             {badge.wilaya} · {isArabic ? "استخدام" : "Usage"}: {badge.usedCount || 0}{badge.maxUses ? `/${badge.maxUses}` : ""}
                             {badge.expiresAt ? ` · ${new Date(badge.expiresAt).toLocaleString()}` : ""}
                           </p>
@@ -486,7 +486,7 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
                           <Button variant="secondary" type="button"
                             onClick={() => startEdit(badge)}
                             disabled={busy}
-                            className="p-1.5 text-gray-400 hover:text-amber-400 hover:bg-amber-950/20 rounded-lg cursor-pointer transition-colors"
+                            className="p-1.5 text-muted hover:text-amber hover:bg-amber/10 rounded-card cursor-pointer transition-colors"
                             title={isArabic ? "تعديل" : "Modifier"}
                           >
                             <Save className="h-3.5 w-3.5" />
@@ -494,15 +494,15 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
                           <Button variant="secondary" type="button"
                             onClick={() => handleToggle(badge)}
                             disabled={busy}
-                            className="p-1.5 text-gray-400 hover:text-emerald-400 hover:bg-emerald-950/20 rounded-lg cursor-pointer transition-colors"
+                            className="p-1.5 text-muted hover:text-success hover:bg-success/10 rounded-card cursor-pointer transition-colors"
                             title={isArabic ? "تفعيل / تعطيل" : "Activer / Désactiver"}
                           >
-                            {badge.isActive === true ? <ToggleRight className="h-3.5 w-3.5 text-emerald-400" /> : <ToggleLeft className="h-3.5 w-3.5" />}
+                            {badge.isActive === true ? <ToggleRight className="h-3.5 w-3.5 text-success" /> : <ToggleLeft className="h-3.5 w-3.5" />}
                           </Button>
                           <Button variant="secondary" type="button"
                             onClick={() => setConfirmDelete(badge)}
                             disabled={busy}
-                            className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-950/20 rounded-lg cursor-pointer transition-colors"
+                            className="p-1.5 text-muted hover:text-danger hover:bg-danger/10 rounded-card cursor-pointer transition-colors"
                             title={isArabic ? "حذف" : "Supprimer"}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -510,15 +510,15 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
                         </div>
                       </div>
                       {!active && (
-                        <p className="text-[10px] text-gray-400 flex items-center gap-1">
+                        <p className="text-xs text-muted flex items-center gap-1">
                           <AlertTriangle className="h-3 w-3" />
                           {isArabic
-                            ? (expired ? "انتهت صلاحية هذا البادج — لن يُقبل أي بلاغ جديد به."
-                              : capped ? "استُنفد سقف الاستخدام — لن يُقبل أي بلاغ جديد به."
-                              : "هذا البادج معطّل — لن يُقبل أي بلاغ جديد به.")
-                            : (expired ? "Ce badge est expiré — aucun nouveau signalement ne sera accepté."
-                              : capped ? "Le cap d'utilisation est épuisé — aucun nouveau signalement ne sera accepté."
-                              : "Ce badge est désactivé — aucun nouveau signalement ne sera accepté.")}
+                            ? (expired ? "انتهت صلاحية هذا البادج : لن يُقبل أي بلاغ جديد به."
+                              : capped ? "استُنفد سقف الاستخدام : لن يُقبل أي بلاغ جديد به."
+                              : "هذا البادج معطّل : لن يُقبل أي بلاغ جديد به.")
+                            : (expired ? "Ce badge est expiré : aucun nouveau signalement ne sera accepté."
+                              : capped ? "Le cap d'utilisation est épuisé : aucun nouveau signalement ne sera accepté."
+                              : "Ce badge est désactivé : aucun nouveau signalement ne sera accepté.")}
                         </p>
                       )}
                     </>
@@ -534,35 +534,35 @@ export default function BadgeManager({ lang, onAuthError }: BadgeManagerProps) {
       {analytics && (analytics.topUsed.length > 0 || Object.keys(analytics.byWilaya).length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {analytics.topUsed.length > 0 && (
-            <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-2">
+            <Card className="bg-elevated border border-border-subtle rounded-card p-5 space-y-2">
               <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-sky-400" />
-                <h4 className="font-extrabold text-xs text-slate-200 uppercase">
+                <Activity className="h-4 w-4 text-info" />
+                <h4 className="font-extrabold text-xs text-text ">
                   {isArabic ? "الأكثر استخداماً" : "Badges les plus utilisés"}
                 </h4>
               </div>
               {analytics.topUsed.map((t, i) => (
-                <div key={t.code} className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-mono text-slate-300">{i + 1}. {t.code} <span className="text-gray-400">({t.ownerName || "—"})</span></span>
-                  <span className="font-mono text-sky-400 font-bold">{t.usedCount}{t.maxUses ? `/${t.maxUses}` : ""}</span>
+                <div key={t.code} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-mono text-text">{i + 1}. {t.code} <span className="text-muted">({t.ownerName || ":"})</span></span>
+                  <span className="font-mono text-info font-bold">{t.usedCount}{t.maxUses ? `/${t.maxUses}` : ""}</span>
                 </div>
               ))}
             </Card>
           )}
-          <Card className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-2">
+          <Card className="bg-elevated border border-border-subtle rounded-card p-5 space-y-2">
             <div className="flex items-center gap-2">
-              <BadgeCheck className="h-4 w-4 text-purple-400" />
-              <h4 className="font-extrabold text-xs text-slate-200 uppercase">
+              <BadgeCheck className="h-4 w-4 text-info" />
+              <h4 className="font-extrabold text-xs text-text ">
                 {isArabic ? "حسب الولاية" : "Par wilaya"}
               </h4>
             </div>
             {Object.entries(analytics.byWilaya).length === 0 ? (
-              <p className="text-xs text-gray-400">{isArabic ? "لا بيانات." : "Aucune donnée."}</p>
+              <p className="text-xs text-muted">{isArabic ? "لا بيانات." : "Aucune donnée."}</p>
             ) : (
               Object.entries(analytics.byWilaya).map(([w, n]) => (
-                <div key={w} className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="text-slate-300 truncate">{w}</span>
-                  <span className="font-mono text-purple-400 font-bold">{n}</span>
+                <div key={w} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-text truncate">{w}</span>
+                  <span className="font-mono text-info font-bold">{n}</span>
                 </div>
               ))
             )}
