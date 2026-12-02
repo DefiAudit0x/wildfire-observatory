@@ -13,7 +13,7 @@ function stubHistory(payload: unknown) {
 function barTitles(): string[] {
   return [...document.querySelectorAll("svg.recharts-surface rect > title")]
     .map((el) => el.textContent || "")
-    .filter((t) => /^\d{4}-\d{2}-\d{2} — /.test(t));
+    .filter((t) => /^\d{4}-\d{2}-\d{2} : /.test(t));
 }
 
 function historyBars(): SVGRectElement[] {
@@ -32,8 +32,8 @@ describe("StatisticsPanel history chart (Fix 12c)", () => {
     const { rerender } = render(<StatisticsPanel reports={[]} satellites={[]} wilayas={[]} lang={lang} />);
     await waitFor(() => expect(barTitles()).toHaveLength(1));
     expect(barTitles()[0]).toBe(lang === "ar"
-      ? "2026-11-29 — بلاغات: 2 · نداءات: 1 · أقمار: 3"
-      : "2026-11-29 — Signalements: 2 · SOS: 1 · Satellites: 3");
+      ? "2026-11-29 : بلاغات: 2 · نداءات: 1 · أقمار: 3"
+      : "2026-11-29 : Signalements: 2 · SOS: 1 · Satellites: 3");
     // A language change reuses the fetched history and updates its labels.
     const otherLang = lang === "ar" ? "fr" : "ar";
     rerender(<StatisticsPanel reports={[]} satellites={[]} wilayas={[]} lang={otherLang} />);
@@ -47,8 +47,8 @@ describe("StatisticsPanel history chart (Fix 12c)", () => {
     render(<StatisticsPanel reports={[]} satellites={[]} wilayas={[]} lang={lang} />);
     await waitFor(() => expect(barTitles()).toHaveLength(1));
     expect(barTitles()[0]).toBe(lang === "ar"
-      ? "2026-11-29 — بلاغات: 2 · نداءات: 1 · أقمار: غير متاحة"
-      : "2026-11-29 — Signalements: 2 · SOS: 1 · Satellites: indisponibles");
+      ? "2026-11-29 : بلاغات: 2 · نداءات: 1 · أقمار: غير متاحة"
+      : "2026-11-29 : Signalements: 2 · SOS: 1 · Satellites: indisponibles");
   });
 
   it("F050: makes snapshot incompleteness visible", async () => {

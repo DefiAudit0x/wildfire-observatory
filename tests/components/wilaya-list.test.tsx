@@ -34,7 +34,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("WilayaList evacuation wording (Fix 25 — WIL-1)", () => {
   it("a recommended wilaya says critical reports advise evacuation — never active instructions (ar)", () => {
     render(<WilayaList wilayas={[mkWilaya({ evacuationRecommended: true })]} lang="ar" />);
-    expect(screen.getByText("بلاغات حرجة حديثة — يُنصح بالإخلاء")).toBeTruthy();
+    expect(screen.getByText("بلاغات حرجة حديثة : يُنصح بالإخلاء")).toBeTruthy();
     expect(screen.queryByText("توجيهات إخلاء نشطة")).toBeNull();
   });
 
@@ -75,7 +75,7 @@ describe("StatisticsPanel threatened-wilayas wording (Fix 25 — WIL-1)", () => 
         lang="ar"
       />
     );
-    expect(screen.getByText("بلاغات حديثة دون مستوى حرج — تابع المستجدات")).toBeTruthy();
+    expect(screen.getByText("بلاغات حديثة دون مستوى حرج : تابع المستجدات")).toBeTruthy();
     expect(screen.queryByText("مراقبة مكثفة وفرق تدخل جاهزة")).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe("StatisticsPanel satellite-only wording (Fix 25b — Minor 4665366923)"
       />
     );
     expect(screen.getByText("رصد أقمار اصطناعية حديث دون بلاغات حرجة")).toBeTruthy();
-    expect(screen.queryByText("بلاغات حديثة دون مستوى حرج — تابع المستجدات")).toBeNull();
+    expect(screen.queryByText("بلاغات حديثة دون مستوى حرج : تابع المستجدات")).toBeNull();
   });
 
   it("a satellite-only threatened wilaya says satellite detections, not citizen reports (fr)", () => {
@@ -113,7 +113,7 @@ describe("StatisticsPanel satellite-only wording (Fix 25b — Minor 4665366923)"
       />
     );
     expect(screen.getByText("Détections satellites récentes sans signalement critique")).toBeTruthy();
-    expect(screen.queryByText("Signalements récents non critiques — restez vigilants")).toBeNull();
+    expect(screen.queryByText("Signalements récents non critiques : restez vigilants")).toBeNull();
   });
 
   it("a mixed list (one wilaya with real reports) keeps the reports wording (ar)", () => {
@@ -129,7 +129,7 @@ describe("StatisticsPanel satellite-only wording (Fix 25b — Minor 4665366923)"
         lang="ar"
       />
     );
-    expect(screen.getByText("بلاغات حديثة دون مستوى حرج — تابع المستجدات")).toBeTruthy();
+    expect(screen.getByText("بلاغات حديثة دون مستوى حرج : تابع المستجدات")).toBeTruthy();
     expect(screen.queryByText("رصد أقمار اصطناعية حديث دون بلاغات حرجة")).toBeNull();
   });
 });
@@ -137,7 +137,7 @@ describe("StatisticsPanel satellite-only wording (Fix 25b — Minor 4665366923)"
 
 it("round2 F018: unknown regions show observation limitations without a safety claim", () => {
   render(<WilayaList lang="fr" wilayas={[mkWilaya({ severity: "unknown", observationCoverage: "unavailable", activeFires: 0, satelliteHotspots: 0, evacuationRecommended: false })]} />);
-  expect(screen.getByText("Inconnu — aucune observation récente confirmée")).toBeTruthy();
+  expect(screen.getByText("Inconnu : aucune observation récente confirmée")).toBeTruthy();
   expect(screen.getByText("Couverture d'observation indisponible pour cette région")).toBeTruthy();
   expect(screen.queryByText("Stable / Sûr")).toBeNull();
 });
