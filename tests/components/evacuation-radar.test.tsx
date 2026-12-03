@@ -444,7 +444,7 @@ describe("EvacuationRadar spatial geometry (RAD-GEO)", () => {
     expect(screen.getAllByText("شمال").length).toBeGreaterThan(0);
   });
 
-  it("clears the selected target when that target disappears from the next data set", async () => {
+  it("clears the selected target when that target disappears from the next data set", () => {
     const props = {
       reports: [mkReport({ id: "selected-target", locationName: "بلاغ قابل للإزالة" })],
       satellites: [],
@@ -455,7 +455,8 @@ describe("EvacuationRadar spatial geometry (RAD-GEO)", () => {
     expect(screen.getByRole("status").textContent).toContain("بلاغ قابل للإزالة");
 
     rerender(<EvacuationRadar {...props} reports={[]} lang="ar" />);
-    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getAllByText("لا توجد أهداف حديثة ضمن 30 كم").length).toBeGreaterThan(0);
   });
 });
