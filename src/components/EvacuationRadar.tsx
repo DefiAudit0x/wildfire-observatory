@@ -320,7 +320,7 @@ export default function EvacuationRadar({
 
           <div className="relative overflow-hidden border border-border bg-page">
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between border-b border-border/70 bg-page/85 px-3 py-2">
-              <span className="font-mono text-[10px] tracking-wider text-phosphor">LOCAL PLOT · WGS84</span>
+              <span className="font-mono text-[10px] tracking-wider text-phosphor">مخطط محلي · مسافة وسمت</span>
               <span className="font-mono text-[10px] text-muted" dir="ltr">R 30.0 KM</span>
             </div>
             <svg viewBox="0 0 600 430" className="block w-full" role="img" aria-label={isArabic ? "مخطط جغرافي نسبي للأهداف حول موقعك" : "Projection géographique relative des cibles autour de votre position"}>
@@ -371,7 +371,7 @@ export default function EvacuationRadar({
             </svg>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2">
               <p className="text-[10px] text-muted">{t.mapNote}</p>
-              <span className="font-mono text-[10px] text-muted" dir="ltr">WGS84 · KM</span>
+              <span className="font-mono text-[10px] text-muted" dir="ltr">إسقاط شعاعي محلي · كيلومتر</span>
             </div>
           </div>
 
