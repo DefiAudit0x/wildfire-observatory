@@ -44,15 +44,15 @@ export default function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onCancel} />
+      <div className="absolute inset-0 bg-overlay" onClick={onCancel} />
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative bg-zinc-950 border border-white/10 rounded-2xl p-6 shadow-[0_10px_60px_rgba(0,0,0,0.9)] w-full max-w-sm space-y-4 animate-fade-in outline-none"
+        className="relative bg-elevated border border-border rounded-dialog p-6 w-full max-w-sm space-y-4 animate-fade-in outline-none"
       >
         <div className="flex items-start gap-3">
-          <div className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${
-            danger ? "bg-red-600/10 border border-red-500/20 text-red-500" : "bg-amber-600/10 border border-amber-500/20 text-amber-500"
+          <div className={`h-10 w-10 shrink-0 rounded-card flex items-center justify-center ${
+            danger ? "bg-danger/10 border border-danger/20 text-danger" : "bg-amber/10 border border-amber/20 text-amber"
           }`}>
             <AlertTriangle className="h-5 w-5" />
           </div>
@@ -61,14 +61,14 @@ export default function ConfirmDialog({
                 name, so screen-reader dialog navigation can identify
                 which confirmation this is. One static id is safe: only
                 one ConfirmDialog is ever open at a time. */}
-            <h3 id="confirm-dialog-title" className="font-extrabold text-sm text-slate-100">{title}</h3>
-            <p className="text-xs text-gray-400 leading-relaxed">{message}</p>
+            <h3 id="confirm-dialog-title" className="font-extrabold text-sm text-text">{title}</h3>
+            <p className="text-xs text-muted leading-relaxed">{message}</p>
           </div>
         </div>
         <div className="flex items-center justify-end gap-2.5 pt-1">
           <button
             onClick={onCancel}
-            className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-xl text-xs font-bold text-slate-300 flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-4 py-2 bg-panel hover:bg-hover border border-border rounded-control text-xs font-bold text-text flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <X className="h-3.5 w-3.5" />
             {cancelLabel || (isArabic ? "إلغاء" : "Annuler")}
@@ -76,10 +76,10 @@ export default function ConfirmDialog({
           <button
             onClick={onConfirm}
             disabled={confirmDisabled}
-            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`px-4 py-2 rounded-control text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
               danger
-                ? "bg-red-600 hover:bg-red-700 text-white"
-                : "bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/20 text-emerald-400"
+                ? "bg-danger hover:bg-danger text-on-danger"
+                : "bg-phosphor/10 hover:bg-phosphor/15 border border-phosphor/20 text-phosphor"
             }`}
           >
             <Check className="h-3.5 w-3.5" />
