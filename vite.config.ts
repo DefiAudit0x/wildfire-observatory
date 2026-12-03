@@ -16,7 +16,7 @@ function hallmarkStampFirst(): Plugin {
     name: 'hallmark-stamp-first',
     generateBundle(_options, bundle) {
       const stamp = readFileSync('src/index.css', 'utf8').split('\n')[0];
-      if (!stamp.startsWith('/*! Hallmark:')) return;
+      if (!stamp.startsWith('/*! Hallmark:') && !stamp.startsWith('/* Hallmark:')) return;
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'asset' || !chunk.fileName.endsWith('.css')) continue;
         if (typeof chunk.source !== 'string') continue;
