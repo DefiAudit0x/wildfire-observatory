@@ -80,23 +80,23 @@ export default function VolunteerRegistration({ lang }: VolunteerRegistrationPro
 
   if (success) {
     return (
-      <Card variant="page" className="border-emerald-500/20 p-6 text-center space-y-4 shadow-lg" dir={isArabic ? "rtl" : "ltr"}>
-        <div className="inline-flex p-3 bg-emerald-500/20 text-emerald-400 rounded-full">
+      <Card variant="page" className="border-phosphor/20 p-6 text-center space-y-4" dir={isArabic ? "rtl" : "ltr"}>
+        <div className="inline-flex p-3 bg-phosphor/20 text-phosphor rounded-card">
           <CheckCircle className="h-10 w-10" />
         </div>
-        <Badge tone="success" className="mx-auto bg-emerald-950/30 border-emerald-500/20">
+        <Badge tone="success" className="mx-auto bg-phosphor/10 border-phosphor/20">
           <BadgeCheck className="h-3.5 w-3.5" />
           {isArabic ? "قيد المراجعة" : "En cours d'examen"}
         </Badge>
-        <h2 className="text-lg text-slate-100 font-bold">
+        <h2 className="text-lg text-text font-bold">
           {isArabic ? "تم استلام طلب التسجيل!" : "Demande reçue avec succès !"}
         </h2>
-        <CardDescription className="text-sm text-slate-300 leading-relaxed max-w-sm mx-auto">
+        <CardDescription className="text-sm text-muted leading-relaxed max-w-sm mx-auto">
           {isArabic
             ? "سيقوم فريق الإدارة بمراجعة طلبك وإصدار رمز اعتماد خاص بك خلال 24 ساعة. سيتم إرسال الرمز عبر رسالة نصية أو اتصال هاتفي."
             : "L'équipe d'administration examinera votre demande et vous attribuera un code d'accréditation sous 24h. Vous serez notifié par SMS ou appel."}
         </CardDescription>
-        <Button variant="secondary" className="border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-600" onClick={() => setSuccess(false)}>
+        <Button variant="secondary" className="border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-700" onClick={() => setSuccess(false)}>
           {isArabic ? "تسجيل متطوع آخر" : "Inscrire un autre volontaire"}
         </Button>
       </Card>
@@ -104,16 +104,16 @@ export default function VolunteerRegistration({ lang }: VolunteerRegistrationPro
   }
 
   return (
-    <Card variant="page" className="bg-zinc-900/50 border-white/5 p-5 shadow-lg space-y-4" dir={isArabic ? "rtl" : "ltr"}>
+    <Card variant="page" className="bg-panel border-border p-5 space-y-4" dir={isArabic ? "rtl" : "ltr"}>
       <div className="flex items-center gap-2.5">
-        <div className="p-2 bg-emerald-600/10 border border-emerald-500/20 rounded-lg text-emerald-400">
+        <div className="p-2 bg-phosphor/10 border border-phosphor/20 rounded-card text-phosphor">
           <BadgeCheck className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="font-extrabold text-base text-slate-100">
+          <h2 className="font-extrabold text-base text-text">
             {isArabic ? "التسجيل كمتطوع ميداني" : "Devenir volontaire terrain"}
           </h2>
-          <p className="text-[10px] text-gray-400">
+          <p className="text-[10px] text-muted">
             {isArabic
               ? "احصل على رمز اعتماد خاص بك لتوثيق بلاغاتك فورياً وجعلها موثوقة رسمياً"
               : "Obtenez votre code d'accréditation pour certifier vos signalements instantanément"}
@@ -132,7 +132,7 @@ export default function VolunteerRegistration({ lang }: VolunteerRegistrationPro
           onChange={e => setFullName(e.target.value)}
           required
           placeholder={isArabic ? "الاسم الكامل *" : "Nom complet *"}
-          className="bg-black/50 border-white/5 py-2.5 text-xs placeholder:text-gray-600"
+          className="bg-page border-border py-2.5 text-xs placeholder:text-muted"
         />
 
         <Input
@@ -142,7 +142,7 @@ export default function VolunteerRegistration({ lang }: VolunteerRegistrationPro
           required
           dir="ltr"
           placeholder={isArabic ? "رقم الهاتف * (مثال: 0550123456)" : "Téléphone * (ex: 0550123456)"}
-          className="bg-black/50 border-white/5 py-2.5 text-xs placeholder:text-gray-600"
+          className="bg-page border-border py-2.5 text-xs placeholder:text-muted"
         />
 
         <Input
@@ -152,7 +152,7 @@ export default function VolunteerRegistration({ lang }: VolunteerRegistrationPro
           type="email"
           dir="ltr"
           placeholder={isArabic ? "البريد الإلكتروني (اختياري)" : "Email (optionnel)"}
-          className="bg-black/50 border-white/5 py-2.5 text-xs placeholder:text-gray-600"
+          className="bg-page border-border py-2.5 text-xs placeholder:text-muted"
         />
 
         <Select
@@ -163,7 +163,7 @@ export default function VolunteerRegistration({ lang }: VolunteerRegistrationPro
             if (nextType === "volunteer" || nextType === "official") setType(nextType);
           }}
           required
-          className="bg-black/50 border-white/5 py-2.5 text-xs appearance-none cursor-pointer"
+          className="bg-page border-border py-2.5 text-xs appearance-none cursor-pointer"
         >
           <option value="volunteer">{isArabic ? "نوع العضوية: متطوع ميداني" : "Type : Bénévole de terrain"}</option>
           <option value="official">{isArabic ? "نوع العضوية: جهة رسمية / هيئة وطنية" : "Type : Organisme officiel"}</option>
@@ -174,7 +174,7 @@ export default function VolunteerRegistration({ lang }: VolunteerRegistrationPro
           value={wilaya}
           onChange={e => setWilaya(e.target.value)}
           required
-          className="bg-black/50 border-white/5 py-2.5 text-xs appearance-none cursor-pointer"
+          className="bg-page border-border py-2.5 text-xs appearance-none cursor-pointer"
         >
           <option value="">{isArabic ? "-- اختر ولاية *" : "-- Choisir Wilaya *"}</option>
           {WILAYAS_LIST.map((w, idx) => (
@@ -183,17 +183,17 @@ export default function VolunteerRegistration({ lang }: VolunteerRegistrationPro
         </Select>
 
         {errorMsg && (
-          <Alert title={errorMsg} variant="danger" className="bg-red-500/5 py-2 px-3 text-xs">
+          <Alert title={errorMsg} variant="danger" className="bg-danger/5 py-2 px-3 text-xs">
             <span className="inline-flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /></span>
           </Alert>
         )}
 
-        <Button type="submit" loading={isSubmitting} variant="secondary" className="w-full py-3 bg-emerald-700 border-emerald-700 hover:bg-emerald-600 text-white text-xs font-black tracking-wider uppercase shadow-lg shadow-emerald-600/10">
+        <Button type="submit" loading={isSubmitting} variant="secondary" className="w-full py-3 bg-emerald-700 border-emerald-700 hover:bg-emerald-700 text-white text-xs font-black">
           <Send className="h-4 w-4" />
           <span>{isArabic ? "إرسال طلب التسجيل" : "Soumettre la demande"}</span>
         </Button>
 
-        <p className="text-[9px] text-gray-400 italic text-center leading-relaxed">
+        <p className="text-[9px] text-muted italic text-center leading-relaxed">
           {isArabic
             ? "بعد المراجعة، سيتم تخصيص رمز اعتماد خاص بك يمكنك استخدامه فوراً لتوثيق كل بلاغاتك الميدانية مستقبلاً."
             : "Après examen, un code d'accréditation personnel vous sera attribué pour certifier tous vos futurs signalements."}

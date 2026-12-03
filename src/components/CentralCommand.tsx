@@ -469,7 +469,7 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
       lng: sos.lng,
       html: `
         <div class="text-xs font-mono">
-          <strong style="color:#ef4444;">🚨 SOS: ${esc(sos.name)}</strong><br/>
+          <strong style="color:var(--color-danger);">SOS: ${esc(sos.name)}</strong><br/>
           ${sos.phone ? `Tél: ${esc(sos.phone)}` : ""}
         </div>
       `,
@@ -479,7 +479,7 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
   if (authChecking) {
     return (
       <div className="col-span-12 max-w-md mx-auto mt-12">
-        <Card variant="status" role="status" className="p-8 shadow-[0_8px_40px_rgba(0,0,0,0.6)] text-center space-y-4">
+        <Card variant="status" role="status" className="p-8 text-center space-y-4">
           <div className="mx-auto w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center">
             <RefreshCw aria-hidden="true" className="h-6 w-6 text-warning animate-spin" />
           </div>
@@ -496,16 +496,16 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
   return (
     <section className="col-span-12 min-w-0 space-y-4" aria-labelledby="central-command-title">
       {/* Header */}
-      <Card variant="page" className="bg-gradient-to-r from-amber-950/40 via-zinc-950 to-amber-950/40 border-amber-500/10 md:p-6 shadow-[0_4px_30px_rgba(0,0,0,0.5)]">
+      <Card variant="page" className="bg-panel border-border md:p-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="shrink-0 h-10 w-10 bg-gradient-to-br from-amber-600 to-yellow-500 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(251,191,36,0.15)]">
-              <Crown aria-hidden="true" className="h-6 w-6 text-zinc-950" />
+            <div className="shrink-0 h-10 w-10 bg-amber rounded-card flex items-center justify-center text-page">
+              <Crown aria-hidden="true" className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <h2 id="central-command-title" className="font-extrabold text-lg text-warning flex flex-wrap items-center gap-2">
                 {isArabic ? "القيادة المركزية" : "Commandement Central"}
-                <Badge variant="role" tone="warning" className="bg-amber-500/10 text-[9px] px-1.5 py-0.5 rounded-full border-amber-500/20">
+                <Badge variant="role" tone="warning" className="bg-amber/10 text-[9px] px-1.5 py-0.5 rounded-card border-amber/20">
                   SUPER ADMIN
                 </Badge>
               </h2>
@@ -614,7 +614,7 @@ export default function CentralCommand({ reports, satellites, sosCalls = [], use
           </Button>
           <Button
             variant="secondary"
-            className="border-emerald-500/20 bg-emerald-600/15 text-emerald-400 hover:bg-emerald-600/25"
+            className="border-phosphor/20 bg-phosphor/10 text-phosphor hover:bg-phosphor/15"
             disabled={resolvingId !== null}
             onClick={() => {
               const sos = confirmResolve;

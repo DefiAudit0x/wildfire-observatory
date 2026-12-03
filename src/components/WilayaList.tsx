@@ -93,13 +93,13 @@ export default function WilayaList({ wilayas, lang }: WilayaListProps) {
         <div className="relative">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
           <Input
-            label={isArabic ? "ابحث عن ولاية أو منطقة..." : "Rechercher une wilaya ou région..."}
+            label={isArabic ? "ابحث عن ولاية أو منطقة…" : "Rechercher une wilaya ou région…"}
             wrapperClassName="relative [&>label]:sr-only"
             dir={isArabic ? "rtl" : "ltr"}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isArabic ? "ابحث عن ولاية أو منطقة..." : "Rechercher une wilaya ou région..."}
+            placeholder={isArabic ? "ابحث عن ولاية أو منطقة…" : "Rechercher une wilaya ou région…"}
             className="w-full bg-panel border border-control-border rounded-sm min-h-11 py-1.5 pl-9 pr-3 text-xs text-text placeholder:text-muted  focus:border-amber/40"
           />
         </div>
