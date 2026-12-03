@@ -628,7 +628,7 @@ export default function ReportForm({ mapClickedCoords, onSubmit, lang, reports =
 
             {/* R-31: Reticle, brackets, ruler, and guidance grid restore camera framing cues without implying fire detection. */}
             <div className="relative min-h-48 overflow-hidden border border-phosphor/40 bg-page">
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(rgba(51,255,102,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(51,255,102,0.06)_1px,transparent_1px)] bg-size-[32px_32px]">
+              <div aria-hidden="true" className="camera-guidance-grid pointer-events-none absolute inset-0 z-10">
                 <span className="absolute left-1/2 top-0 h-full border-s border-phosphor/30" />
                 <span className="absolute top-1/2 left-0 w-full border-t border-phosphor/30" />
                 <span className="absolute left-1/2 top-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-amber" />

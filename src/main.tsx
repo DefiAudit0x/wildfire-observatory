@@ -95,14 +95,14 @@ window.addEventListener("unhandledrejection", (e) => {
 initMeshRelay();
 
 const appErrorFallback = (
-  <div className="min-h-screen bg-[#0a0505] text-slate-100 flex items-center justify-center p-8 text-center">
+  <div className="min-h-screen bg-page text-text flex items-center justify-center p-8 text-center">
     <div>
-      <h1 className="text-2xl font-bold text-red-500 mb-2">⚠️ خطأ في التطبيق</h1>
-      <p className="text-slate-400 mb-1">يرجى إعادة تحميل الصفحة للمتابعة</p>
-      <p className="text-xs text-gray-400 mb-4">Erreur de l'application — veuillez recharger la page</p>
+      <h1 className="text-2xl font-bold text-danger mb-2">خطأ في التطبيق</h1>
+      <p className="text-muted mb-1">يرجى إعادة تحميل الصفحة للمتابعة</p>
+      <p className="text-xs text-muted mb-4">Erreur de l’application : veuillez recharger la page</p>
       <button
         onClick={() => window.location.reload()}
-        className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-bold transition-colors cursor-pointer"
+        className="px-4 py-2 bg-danger hover:bg-danger text-on-danger rounded-control text-sm font-bold transition-colors cursor-pointer"
       >
         إعادة تحميل / Recharger
       </button>

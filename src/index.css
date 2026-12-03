@@ -123,6 +123,13 @@ body {
 
 :lang(ar) { font-family: var(--font-arabic); }
 
+.camera-guidance-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-phosphor) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-phosphor) 6%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
 /* Custom leaflet marker and container styling to look modern and dark-themed */
 .leaflet-container {
   background-color: var(--color-page) !important;

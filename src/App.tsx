@@ -168,7 +168,7 @@ export default function App() {
   }, [userLocation, reports, satellites, syncNow]);
 
   return (
-    <div className="min-h-screen bg-[#0a0505] text-slate-100 font-sans flex flex-col selection:bg-red-500 selection:text-white" dir={isArabic ? "rtl" : "ltr"}>
+    <div className="min-h-screen bg-page text-text font-sans flex flex-col selection:bg-phosphor selection:text-page" dir={isArabic ? "rtl" : "ltr"}>
       <HeaderBar
         isArabic={isArabic}
         lang={lang}

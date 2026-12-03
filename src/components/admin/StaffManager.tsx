@@ -288,8 +288,8 @@ export default function StaffManager({ lang }: StaffManagerProps) {
 
   if (!staffSession.authenticated) {
     return (
-      <div id="staff-login-card" className="max-w-md mx-auto my-8 bg-page/80 border border-border-subtle rounded-card p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
-        <div className="mx-auto w-16 h-16 bg-info/10 border border-info/20 rounded-card flex items-center justify-center text-info">
+      <div id="staff-login-card" className="max-w-md mx-auto my-8 bg-page/80 border border-border-subtle rounded-card p-8 text-center space-y-6">
+        <div className="mx-auto w-16 h-16 flex items-center justify-center text-info">
           <ShieldCheck className="h-8 w-8" />
         </div>
         <div>
@@ -335,7 +335,7 @@ export default function StaffManager({ lang }: StaffManagerProps) {
           </div>
 
           {error && (
-            <p className="text-xs font-bold text-danger flex items-center gap-1.5 justify-center bg-danger/10 py-2 rounded-card border border-danger/20">
+            <p className="text-xs font-bold text-danger flex items-center gap-1.5 justify-center py-2">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span>{error}</span>
             </p>

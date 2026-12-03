@@ -133,16 +133,17 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
     activeUsers.forEach((u) => {
       const color = u.role === "official" ? "#f59e0b" : u.role === "volunteer" ? "#10b981" : "#64748b";
       L.marker([u.lat, u.lng], {
+        title: `${u.name}, ${u.role === "official" ? (isArabic ? "رسمي" : "Officiel") : u.role === "volunteer" ? (isArabic ? "متطوع" : "Bénévole") : (isArabic ? "مواطن" : "Citoyen")}`,
         icon: L.divIcon({
           className: "",
           html: `<div style="
             width:28px;height:28px;border-radius:50%;
             display:flex;align-items:center;justify-content:center;
-            font-size:14px;
+            font-size:8px;font-weight:bold;color:var(--color-page);
             background:${color};
             border:2px solid rgba(255,255,255,0.8);
             box-shadow:0 0 15px rgba(0,0,0,0.4);
-          ">${u.role === "official" ? "🛡️" : u.role === "volunteer" ? "💚" : "👤"}</div>`,
+          " role="img" aria-label="${esc(u.name)}, ${u.role === "official" ? (isArabic ? "رسمي" : "Officiel") : u.role === "volunteer" ? (isArabic ? "متطوع" : "Bénévole") : (isArabic ? "مواطن" : "Citoyen")}">${u.role === "official" ? "OFF" : u.role === "volunteer" ? "VOL" : "CIT"}</div>`,
           iconSize: [28, 28],
           iconAnchor: [14, 14],
         }),
@@ -193,22 +194,23 @@ export default function CommandMap({ isArabic, satellites, activeUsers, reports,
     // predicate narrows lat/lng to number for the marker below.
     sosCalls.filter((s): s is TrappedSOS & { lat: number; lng: number } => s.status === "active" && s.lat != null && s.lng != null).forEach((sos) => {
       L.marker([sos.lat, sos.lng], {
+        title: isArabic ? `استغاثة نشطة، ${sos.name}` : `SOS active, ${sos.name}`,
         icon: L.divIcon({
           className: "",
           html: `<div style="
             width:32px;height:32px;border-radius:50%;
             display:flex;align-items:center;justify-content:center;
-            font-size:16px;
-            background:#dc2626;
+            font-size:10px;font-weight:bold;color:var(--color-page);
+            background:var(--color-danger);
             border:3px solid #ffffff;
             box-shadow:0 0 20px #ef4444;
-          " >🚨</div>`,
+          " role="img" aria-label="${isArabic ? "استغاثة نشطة" : "SOS active"}">SOS</div>`,
           iconSize: [32, 32],
           iconAnchor: [16, 16],
         }),
       }).bindPopup(`
         <div class="text-xs font-mono max-w-[200px] space-y-1">
-          <strong style="color:#ef4444; font-weight:900;">⚠️ ${isArabic ? "استغاثة نشطة" : "SOS ACTIVE"}</strong><br/>
+          <strong style="color:#ef4444; font-weight:900;">${isArabic ? "استغاثة نشطة" : "SOS ACTIVE"}</strong><br/>
           <strong>${esc(sos.name)}</strong><br/>
           ${isArabic ? "الهاتف" : "Tél"}: ${esc(sos.phone || (isArabic ? "غير متوفر" : "Non fourni"))}<br/>
           ${isArabic ? "الوقت" : "Temps"}: ${new Date(sos.timestamp).toLocaleTimeString()}<br/>

@@ -271,7 +271,7 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
 
   if (authChecking) {
     return (
-      <Card id="admin-auth-card" className="max-w-md mx-auto my-12 bg-page/80 border border-border-subtle rounded-card p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
+      <Card id="admin-auth-card" className="max-w-md mx-auto my-12 bg-page/80 border border-border-subtle rounded-card p-8 text-center space-y-6">
         <div className="mx-auto w-16 h-16 bg-danger/10 border border-danger/20 rounded-card flex items-center justify-center text-danger">
           <RefreshCw className="h-8 w-8 animate-spin" />
         </div>
@@ -284,7 +284,7 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
     return (
       <>
       <StaffManager lang={lang} />
-      <Card id="admin-auth-card" className="max-w-md mx-auto my-12 bg-page/80 border border-border-subtle rounded-card p-8 shadow-[0_10px_50px_rgba(0,0,0,0.8)] text-center space-y-6">
+      <Card id="admin-auth-card" className="max-w-md mx-auto my-12 bg-page/80 border border-border-subtle rounded-card p-8 text-center space-y-6">
         <div className="mx-auto w-16 h-16 bg-danger/10 border border-danger/20 rounded-card flex items-center justify-center text-danger">
           <Shield className="h-8 w-8 " />
         </div>
@@ -486,11 +486,11 @@ const res = await apiFetch("/api/admin/verify", "POST", { password });
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
-          <Input label={isArabic ? "ابحث عن ولاية، موقع، وصف، أو مُبلغ..." : "Rechercher wilaya, lieu, description, rapporteur..."} wrapperClassName="min-w-0 [&>label]:sr-only"
+          <Input label={isArabic ? "ابحث عن ولاية، موقع، وصف، أو مُبلغ…" : "Rechercher wilaya, lieu, description, rapporteur…"} wrapperClassName="min-w-0 [&>label]:sr-only"
             type="text"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
-            placeholder={isArabic ? "ابحث عن ولاية، موقع، وصف، أو مُبلغ..." : "Rechercher wilaya, lieu, description, rapporteur..."}
+            placeholder={isArabic ? "ابحث عن ولاية، موقع، وصف، أو مُبلغ…" : "Rechercher wilaya, lieu, description, rapporteur…"}
             className="w-full bg-page border border-border-subtle rounded-card py-2.5 pl-10 pr-4 text-xs text-text placeholder:text-muted  focus:ring-1 focus:ring-danger/40 transition-colors"
           />
         </div>
