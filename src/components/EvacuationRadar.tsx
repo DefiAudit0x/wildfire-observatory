@@ -451,6 +451,12 @@ export default function EvacuationRadar({
             <p id={radarId + "-description"} className="sr-only">
               {isArabic ? "رادار دائري بحلقات مترية. يمكن اختيار الهدف من قائمة الأهداف لعرض المسافة والسمت." : "Radar circulaire à anneaux métriques. Sélectionnez une cible dans la liste pour afficher sa distance et son relèvement."}
             </p>
+            {spreadSectorPath && <p className="flex items-start gap-2 border-t border-border px-2 py-2 text-[10px] leading-relaxed text-amber">
+              <span className="mt-1 size-2.5 shrink-0 border border-dashed border-amber bg-amber/10" aria-hidden="true" />
+              <span>{isArabic
+                ? "القطاع المظلل مرجع لاتجاه دفع الرياح فقط — ليس توقعاً لانتشار الحريق ولا مساراً للإخلاء."
+                : "Le secteur ombré indique uniquement la direction vers laquelle le vent pousse l’air — ce n’est ni une prévision de propagation du feu ni un itinéraire d’évacuation."}</span>
+            </p>}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-[10px] text-muted">
               <span>{isArabic ? "الكنس" : "Balayage"}</span>
               <Badge tone={sweepActive ? "success" : "neutral"} className="rounded-sm px-2 py-0.5 text-[10px]">{sweepActive ? (isArabic ? "نشط" : "Actif") : (isArabic ? "متوقف" : "En pause")}</Badge>
