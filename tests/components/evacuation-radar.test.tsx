@@ -81,15 +81,14 @@ describe("EvacuationRadar wind freshness (Fix 25 — RAD-1)", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText("مباشر")).toBeTruthy();
+    expect(screen.getByText("بيانات الرياح حديثة")).toBeTruthy();
     // The 10-minute interval fires a failing refresh past the window.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10 * 60 * 1000 + 1);
     });
     expect(screen.getByText("غير متاح")).toBeTruthy();
     // The spread guidance goes quiet with it — no drift heading is shown.
-    expect(screen.getByText(/بيانات الرياح الحية غير متاحة؛ لا يتم حساب اتجاه الانتشار\./)).toBeTruthy();
-    expect(screen.getByText("البيانات غير متاحة")).toBeTruthy();
+    expect(screen.getByText("لا توجد قراءة رياح حديثة؛ تم إيقاف مؤشر الرياح والمسح الحركي.")).toBeTruthy();
   });
 
   it("a failed refresh exactly at the window edge keeps the last-good wind", async () => {
@@ -105,11 +104,11 @@ describe("EvacuationRadar wind freshness (Fix 25 — RAD-1)", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText("مباشر")).toBeTruthy();
+    expect(screen.getByText("بيانات الرياح حديثة")).toBeTruthy();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
     });
-    expect(screen.getByText("مباشر")).toBeTruthy();
+    expect(screen.getByText("بيانات الرياح حديثة")).toBeTruthy();
     expect(screen.queryByText("غير متاح")).toBeNull();
   });
 });
@@ -136,8 +135,8 @@ describe("EvacuationRadar threat freshness (Fix 25 — RAD-3)", () => {
         lang="ar"
       />
     );
-    expect(screen.getByText("لا توجد أهداف حريق ضمن نطاق 30 كم")).toBeTruthy();
-    expect(screen.queryByText("بلاغ قريب ضمن نطاق الرادار")).toBeNull();
+    expect(screen.getAllByText("لا توجد أهداف حديثة ضمن 30 كم").length).toBeGreaterThan(0);
+    expect(screen.queryByText("بلاغ اختبار")).toBeNull();
   });
 
   it("a fresh report at the same coordinates does determine the closest fire", async () => {
@@ -149,7 +148,7 @@ describe("EvacuationRadar threat freshness (Fix 25 — RAD-3)", () => {
         lang="ar"
       />
     );
-    expect(screen.getByText("بلاغ قريب ضمن نطاق الرادار")).toBeTruthy();
+    expect(screen.getAllByText("بلاغ اختبار").length).toBeGreaterThan(0);
   });
 
   it("a report 5 minutes in the future (beyond the 2-minute skew) is excluded", async () => {
@@ -161,7 +160,7 @@ describe("EvacuationRadar threat freshness (Fix 25 — RAD-3)", () => {
         lang="ar"
       />
     );
-    expect(screen.getByText("لا توجد أهداف حريق ضمن نطاق 30 كم")).toBeTruthy();
+    expect(screen.getAllByText("لا توجد أهداف حديثة ضمن 30 كم").length).toBeGreaterThan(0);
   });
 
   it("a report 1 minute in the future (within the skew) is included", async () => {
@@ -173,7 +172,7 @@ describe("EvacuationRadar threat freshness (Fix 25 — RAD-3)", () => {
         lang="ar"
       />
     );
-    expect(screen.getByText("بلاغ قريب ضمن نطاق الرادار")).toBeTruthy();
+    expect(screen.getAllByText("بلاغ اختبار").length).toBeGreaterThan(0);
   });
 });
 
@@ -213,14 +212,13 @@ describe("EvacuationRadar wind expiry and clock-driven recompute (Fix 25b)", () 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText("مباشر")).toBeTruthy();
+    expect(screen.getByText("بيانات الرياح حديثة")).toBeTruthy();
     // Past the boundary the expiry timer clears the reading on its own,
     // even though the 10-minute refresh is still hanging.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10 * 60 * 1000 + 1);
     });
     expect(screen.getByText("غير متاح")).toBeTruthy();
-    expect(screen.getByText("البيانات غير متاحة")).toBeTruthy();
   });
 
   it("the expiry timer fires one millisecond past the window, not at it", async () => {
@@ -246,13 +244,13 @@ describe("EvacuationRadar wind expiry and clock-driven recompute (Fix 25b)", () 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText("مباشر")).toBeTruthy();
+    expect(screen.getByText("بيانات الرياح حديثة")).toBeTruthy();
     // At exactly the boundary the timer has not fired yet (it is
     // scheduled 1 ms past the window) — the reading is still live.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
     });
-    expect(screen.getByText("مباشر")).toBeTruthy();
+    expect(screen.getByText("بيانات الرياح حديثة")).toBeTruthy();
     // One millisecond later the timer fires and the strict `>` guard
     // clears it. With the timer at exactly the window this stays live
     // until the next 60 s clock tick — the Major's mechanism.
@@ -269,7 +267,7 @@ describe("EvacuationRadar wind expiry and clock-driven recompute (Fix 25b)", () 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText("مباشر")).toBeTruthy();
+    expect(screen.getByText("بيانات الرياح حديثة")).toBeTruthy();
     const signal = (fetchMock.mock.calls[0]?.[1] as { signal?: unknown } | undefined)?.signal;
     expect(signal).toBeInstanceOf(AbortSignal);
   });
@@ -284,14 +282,14 @@ describe("EvacuationRadar wind expiry and clock-driven recompute (Fix 25b)", () 
         lang="ar"
       />
     );
-    expect(screen.getByText("بلاغ قريب ضمن نطاق الرادار")).toBeTruthy();
+    expect(screen.getAllByText("بلاغ اختبار").length).toBeGreaterThan(0);
     // No new props arrive — only the 60-second clock ticks. At 31 minutes
     // the report is past the 30-minute freshness window and must drop off.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(31 * 60 * 1000);
     });
-    expect(screen.getByText("لا توجد أهداف حريق ضمن نطاق 30 كم")).toBeTruthy();
-    expect(screen.queryByText("بلاغ قريب ضمن نطاق الرادار")).toBeNull();
+    expect(screen.getAllByText("لا توجد أهداف حديثة ضمن 30 كم").length).toBeGreaterThan(0);
+    expect(screen.queryByText("بلاغ اختبار")).toBeNull();
   });
 });
 
@@ -309,8 +307,6 @@ describe("EvacuationRadar blip labels (Fix 35 — RAD-2)", () => {
     vi.unstubAllGlobals();
   });
 
-  const titles = () => [...document.querySelectorAll("title")].map((t) => t.textContent || "");
-
   it("satellite blip label translates on rerender ar → fr", async () => {
     const now = new Date().toISOString();
     const props = {
@@ -319,10 +315,10 @@ describe("EvacuationRadar blip labels (Fix 35 — RAD-2)", () => {
       userLocation: { lat: 36.8, lng: 7.6 },
     };
     const { rerender } = render(<EvacuationRadar {...props} lang="ar" />);
-    await waitFor(() => expect(titles().some((t) => t.includes("نقطة ساخنة"))).toBe(true));
+    await waitFor(() => expect(screen.getAllByText("نقطة ساخنة (VIIRS)").length).toBeGreaterThan(0));
     rerender(<EvacuationRadar {...props} lang="fr" />);
-    await waitFor(() => expect(titles().some((t) => t.includes("Point chaud"))).toBe(true));
-    expect(titles().some((t) => t.includes("نقطة ساخنة"))).toBe(false);
+    await waitFor(() => expect(screen.getAllByText("Point chaud (VIIRS)").length).toBeGreaterThan(0));
+    expect(screen.queryByText("نقطة ساخنة (VIIRS)")).toBeNull();
   });
 
   it("nameless-report fallback label translates on rerender ar → fr", async () => {
@@ -333,9 +329,9 @@ describe("EvacuationRadar blip labels (Fix 35 — RAD-2)", () => {
       userLocation: { lat: 36.8, lng: 7.6 },
     };
     const { rerender } = render(<EvacuationRadar {...props} lang="ar" />);
-    await waitFor(() => expect(titles().some((t) => t.includes("بلاغ"))).toBe(true));
+    await waitFor(() => expect(screen.getAllByText("بلاغ ميداني").length).toBeGreaterThan(0));
     rerender(<EvacuationRadar {...props} lang="fr" />);
-    await waitFor(() => expect(titles().some((t) => t.includes("signalement"))).toBe(true));
-    expect(titles().some((t) => t.includes("بلاغ"))).toBe(false);
+    await waitFor(() => expect(screen.getAllByText("Signalement terrain").length).toBeGreaterThan(0));
+    expect(screen.queryByText("بلاغ ميداني")).toBeNull();
   });
 });
