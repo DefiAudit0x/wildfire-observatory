@@ -279,6 +279,9 @@ describe("CentralCommand manual refresh and resolve (Fix 32 / CMD-2, CMD-3)", ()
     );
     // Wait for the panel to unlock and the first round to land.
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]: any[]) => String(u).includes("/api/locations"))).toBe(true));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "تحديث" })).toBeEnabled()
+    );
     const before = {
       sos: countCalls(fetchMock, "/api/sos/full"),
       teams: countCalls(fetchMock, "/api/teams"),
