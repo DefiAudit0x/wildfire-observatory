@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, act, waitFor, fireEvent } from "@testing-library/react";
 import EvacuationRadar from "../../src/components/EvacuationRadar";
 import type { Report, SatelliteHotspot } from "../../src/types";
 
@@ -333,5 +333,129 @@ describe("EvacuationRadar blip labels (Fix 35 — RAD-2)", () => {
     rerender(<EvacuationRadar {...props} lang="fr" />);
     await waitFor(() => expect(screen.getAllByText("Signalement terrain").length).toBeGreaterThan(0));
     expect(screen.queryByText("بلاغ ميداني")).toBeNull();
+  });
+});
+
+
+describe("EvacuationRadar spatial geometry (RAD-GEO)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    vi.stubGlobal("fetch", vi.fn(async () => windFailureResponse()));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("places cardinal targets consistently on the local plot and circular radar", () => {
+    const tenKmInDegrees = (10 / 6371) * (180 / Math.PI);
+    const targets = [
+      { id: "north", lat: tenKmInDegrees, lng: 0, map: [300, 214 - (164 / 3)], radar: [200, 200 - (166 / 3)] },
+      { id: "east", lat: 0, lng: tenKmInDegrees, map: [300 + (164 / 3), 214], radar: [200 + (166 / 3), 200] },
+      { id: "south", lat: -tenKmInDegrees, lng: 0, map: [300, 214 + (164 / 3)], radar: [200, 200 + (166 / 3)] },
+      { id: "west", lat: 0, lng: -tenKmInDegrees, map: [300 - (164 / 3), 214], radar: [200 - (166 / 3), 200] },
+    ];
+
+    const { container } = render(
+      <EvacuationRadar
+        reports={targets.map((target) => mkReport({
+          id: target.id,
+          lat: target.lat,
+          lng: target.lng,
+          locationName: target.id,
+        }))}
+        satellites={[]}
+        userLocation={{ lat: 0, lng: 0 }}
+        lang="ar"
+      />
+    );
+
+    const mapSvg = container.querySelector('svg[aria-label="مخطط جغرافي نسبي للأهداف حول موقعك"]');
+    const radarSvg = container.querySelector('svg[aria-label="رادار تكتيكي"]');
+    expect(mapSvg).not.toBeNull();
+    expect(radarSvg).not.toBeNull();
+
+    const mapMarkers = Array.from(mapSvg!.querySelectorAll("circle")).filter(
+      (circle) => circle.getAttribute("r") === "5"
+    );
+    const radarMarkers = Array.from(radarSvg!.querySelectorAll("circle")).filter(
+      (circle) => circle.getAttribute("r") === "4.8"
+    );
+
+    const expectPoint = (markers: Element[], expected: number[]) => {
+      const found = markers.some((marker) =>
+        Math.abs(Number(marker.getAttribute("cx")) - expected[0]) < 0.25 &&
+        Math.abs(Number(marker.getAttribute("cy")) - expected[1]) < 0.25
+      );
+      expect(found).toBe(true);
+    };
+
+    for (const target of targets) {
+      expectPoint(mapMarkers, target.map);
+      expectPoint(radarMarkers, target.radar);
+    }
+  });
+
+  it("includes a target just inside 30 km and excludes one just outside", () => {
+    const degreesForKm = (km: number) => (km / 6371) * (180 / Math.PI);
+    render(
+      <EvacuationRadar
+        reports={[
+          mkReport({ id: "inside", lat: 0, lng: degreesForKm(29.9), locationName: "داخل النطاق" }),
+          mkReport({ id: "outside", lat: 0, lng: degreesForKm(30.1), locationName: "خارج النطاق" }),
+        ]}
+        satellites={[]}
+        userLocation={{ lat: 0, lng: 0 }}
+        lang="ar"
+      />
+    );
+
+    expect(screen.getAllByText("داخل النطاق").length).toBeGreaterThan(0);
+    expect(screen.queryByText("خارج النطاق")).toBeNull();
+  });
+
+  it("normalizes a bearing just below north to the 0/360 boundary without reversing direction", () => {
+    const distanceRadians = 10 / 6371;
+    const bearingRadians = (359.9 * Math.PI) / 180;
+    const lat2 = Math.asin(Math.sin(0) * Math.cos(distanceRadians) +
+      Math.cos(0) * Math.sin(distanceRadians) * Math.cos(bearingRadians));
+    const lon2 = Math.atan2(
+      Math.sin(bearingRadians) * Math.sin(distanceRadians) * Math.cos(0),
+      Math.cos(distanceRadians) - Math.sin(0) * Math.sin(lat2)
+    );
+
+    render(
+      <EvacuationRadar
+        reports={[mkReport({
+          id: "north-wrap",
+          lat: (lat2 * 180) / Math.PI,
+          lng: (lon2 * 180) / Math.PI,
+          locationName: "شمال قريب",
+        })]}
+        satellites={[]}
+        userLocation={{ lat: 0, lng: 0 }}
+        lang="ar"
+      />
+    );
+
+    expect(screen.getAllByText("360°").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("شمال").length).toBeGreaterThan(0);
+  });
+
+  it("clears the selected target when that target disappears from the next data set", async () => {
+    const props = {
+      reports: [mkReport({ id: "selected-target", locationName: "بلاغ قابل للإزالة" })],
+      satellites: [],
+      userLocation: { lat: 36.8, lng: 7.6 },
+    };
+    const { rerender } = render(<EvacuationRadar {...props} lang="ar" />);
+    fireEvent.click(screen.getByRole("button", { name: /بلاغ قابل للإزالة/ }));
+    expect(screen.getByRole("status").textContent).toContain("بلاغ قابل للإزالة");
+
+    rerender(<EvacuationRadar {...props} reports={[]} lang="ar" />);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(screen.getAllByText("لا توجد أهداف حديثة ضمن 30 كم").length).toBeGreaterThan(0);
   });
 });
