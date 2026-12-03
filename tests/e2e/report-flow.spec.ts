@@ -20,9 +20,9 @@ test.describe("Citizen report full pipeline", () => {
     await page.goto("/");
     await page.click('button:has-text("إرسال بلاغ حريق")');
 
-    await page.getByPlaceholder("36.88124").fill("36.55");
-    await page.getByPlaceholder("8.41125").fill("8.05");
-    await page.locator("select:visible").first().selectOption({ label: "الجزائر - الطارف" });
+    await page.locator("#report-lat").fill("36.55");
+    await page.locator("#report-lng").fill("8.05");
+    await page.locator("#report-wilaya").selectOption({ label: "الجزائر - الطارف" });
     await page.getByPlaceholder(/مثال: غابة جبل الوحش/).fill(locationName);
     await page
       .getByPlaceholder(/ما الذي يحترق/)
