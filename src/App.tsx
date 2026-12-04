@@ -229,6 +229,8 @@ export default function App() {
         wilayas={wilayas}
         sosCalls={sosCalls}
         userLocation={userLocation}
+        isLocationStale={isLocationStale}
+        locationAccuracy={lastFixAccuracy}
         mapClickedCoords={mapClickedCoords}
         selectedReportId={selectedReportId}
         reportSelectionVersion={reportSelectionVersion}

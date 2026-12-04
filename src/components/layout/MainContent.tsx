@@ -46,6 +46,8 @@ interface MainContentProps {
   wilayas: WilayaStatus[];
   sosCalls: TrappedSOS[];
   userLocation: GeoPoint | null;
+  isLocationStale?: boolean;
+  locationAccuracy?: number | null;
   mapClickedCoords: GeoPoint | null;
   selectedReportId: string | null;
   reportSelectionVersion?: number;
@@ -73,6 +75,8 @@ export default function MainContent({
   wilayas,
   sosCalls,
   userLocation,
+  isLocationStale,
+  locationAccuracy,
   mapClickedCoords,
   selectedReportId,
   reportSelectionVersion,
@@ -121,7 +125,7 @@ export default function MainContent({
       {/* Safe Evacuation Radar View */}
       {activeTab === "radar" && (
         <div id="panel-radar" role="tabpanel" aria-labelledby="tab-trigger-radar" className="col-span-full">
-          <EvacuationRadar reports={reports} satellites={satellites} userLocation={userLocation} lang={lang} />
+          <EvacuationRadar reports={reports} satellites={satellites} userLocation={userLocation} isLocationStale={isLocationStale} locationAccuracy={locationAccuracy} lang={lang} />
         </div>
       )}
 
