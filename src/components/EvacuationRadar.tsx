@@ -14,6 +14,8 @@ interface EvacuationRadarProps {
   reports: Report[];
   satellites?: SatelliteHotspot[];
   userLocation: { lat: number; lng: number } | null;
+  isLocationStale?: boolean;
+  locationAccuracy?: number | null;
   lang: "ar" | "fr";
 }
 
@@ -25,9 +27,18 @@ interface Blip {
   label: string;
   opacity: number;
   timestamp: string;
+  confidence?: number;
 }
 
+// Display observations only: no fire-spread model, safe route, or safety guarantee.
 const RANGE_KM = 30;
+const MAX_TARGETS = 50;
+// Open-Meteo current conditions have a 15-minute cadence; allow one cycle plus delivery lag.
+const WIND_OBSERVATION_MAX_AGE_MS = 20 * 60 * 1000;
+function validCoordinates(location: { lat: number; lng: number } | null): boolean {
+  return location !== null && Number.isFinite(location.lat) && Math.abs(location.lat) <= 90 &&
+    Number.isFinite(location.lng) && Math.abs(location.lng) <= 180;
+}
 const WIND_MAX_AGE_MS = 10 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 30 * 1000;
 const RADAR_CX = 200;
@@ -60,15 +71,20 @@ function formatAge(timestamp: string, nowMs: number, isArabic: boolean): string 
 }
 
 export default function EvacuationRadar({
-  reports, satellites = [], userLocation, lang,
+  reports, satellites = [], userLocation: suppliedLocation, lang, isLocationStale = false, locationAccuracy = null,
 }: EvacuationRadarProps) {
+  const userLocation = validCoordinates(suppliedLocation) ? suppliedLocation : null;
   const isArabic = lang === "ar";
+  const nearThresholdKm = Math.max(0.001, Number.isFinite(locationAccuracy) && locationAccuracy !== null ? Math.max(0, locationAccuracy) / 1000 : 0);
+  const isCoLocated = (blip: Blip) => blip.distance <= nearThresholdKm;
+  const windLat = userLocation?.lat.toFixed(2);
+  const windLng = userLocation?.lng.toFixed(2);
   const radarId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [selectedBlipKey, setSelectedBlipKey] = useState<string | null>(null);
   const [hoveredBlipKey, setHoveredBlipKey] = useState<string | null>(null);
   const windExpiryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [wind, setWind] = useState<{
-    direction: number; speed: number; temperature: number; fetchedAtMs: number;
+    direction: number; speed: number; temperature: number; fetchedAtMs: number; observedAtMs: number;
   } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -79,22 +95,25 @@ export default function EvacuationRadar({
 
   useEffect(() => {
     let cancelled = false;
-    if (!userLocation) {
+    if (windLat === undefined || windLng === undefined) {
       setWind(null);
       return;
     }
-    const activeLoc = userLocation;
     setWind(null);
 
     const fetchWind = async () => {
-      const ageOutStaleWind = () => setWind((previous) =>
-        previous && Date.now() - previous.fetchedAtMs > WIND_MAX_AGE_MS ? null : previous
-      );
+      const ageOutStaleWind = () => {
+        if (cancelled) return;
+        setWind((previous) => previous && (
+          Date.now() - previous.fetchedAtMs > WIND_MAX_AGE_MS ||
+          Date.now() - previous.observedAtMs > WIND_OBSERVATION_MAX_AGE_MS
+        ) ? null : previous);
+      };
       try {
         const response = await fetch(
           "https://api.open-meteo.com/v1/forecast?latitude=" +
-          activeLoc.lat.toFixed(2) + "&longitude=" + activeLoc.lng.toFixed(2) +
-          "&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh",
+          windLat + "&longitude=" + windLng +
+          "&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh&timezone=GMT",
           { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
         );
         if (!response.ok) {
@@ -103,26 +122,37 @@ export default function EvacuationRadar({
         }
         const data = await response.json();
         const current = data?.current;
+        // GMT is explicit in the request; timezone-less provider times are UTC.
+        const time = current?.time;
+        const observedAtMs = typeof time === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/.test(time)
+          ? Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/.test(time) ? time : time + "Z") : NaN;
         if (!current || !Number.isFinite(current.temperature_2m) ||
             !Number.isFinite(current.wind_speed_10m) ||
-            !Number.isFinite(current.wind_direction_10m)) {
+            !Number.isFinite(current.wind_direction_10m) || current.wind_speed_10m < 0 ||
+            current.wind_speed_10m > 500 || current.wind_direction_10m < 0 || current.wind_direction_10m > 360 ||
+            !Number.isFinite(observedAtMs) || Date.now() - observedAtMs > WIND_OBSERVATION_MAX_AGE_MS ||
+            observedAtMs - Date.now() > 2 * 60 * 1000) {
           ageOutStaleWind();
           return;
         }
         if (cancelled) return;
         setWind({
-          direction: Math.round(current.wind_direction_10m),
+          direction: ((Math.round(current.wind_direction_10m) % 360) + 360) % 360,
           speed: Math.round(current.wind_speed_10m * 10) / 10,
           temperature: Math.round(current.temperature_2m * 10) / 10,
           fetchedAtMs: Date.now(),
+          observedAtMs,
         });
         if (windExpiryRef.current !== null) clearTimeout(windExpiryRef.current);
-        windExpiryRef.current = setTimeout(ageOutStaleWind, WIND_MAX_AGE_MS + 1);
+        windExpiryRef.current = setTimeout(ageOutStaleWind, Math.min(WIND_MAX_AGE_MS, WIND_OBSERVATION_MAX_AGE_MS - (Date.now() - observedAtMs)) + 1);
       } catch {
         ageOutStaleWind();
       }
     };
 
+    // Legacy consent mismatch: rounded coordinates go to Open-Meteo without
+    // the explicit heartbeat consent. Changing that gate needs a product decision.
+    // Rounded dependencies retain the reading and timer through GPS jitter.
     void fetchWind();
     const refreshTimer = setInterval(() => void fetchWind(), WIND_MAX_AGE_MS);
     return () => {
@@ -130,7 +160,7 @@ export default function EvacuationRadar({
       clearInterval(refreshTimer);
       if (windExpiryRef.current !== null) clearTimeout(windExpiryRef.current);
     };
-  }, [userLocation?.lat, userLocation?.lng]);
+  }, [windLat, windLng]);
 
   const getDirectionName = (angle: number) => {
     if (!Number.isFinite(angle)) return isArabic ? "غير متاح" : "indisponible";
@@ -147,12 +177,12 @@ export default function EvacuationRadar({
     return directions[Math.round(((angle % 360) / 45)) % 8];
   };
 
-  const blips = useMemo<Blip[]>(() => {
+  const allBlips = useMemo<Blip[]>(() => {
     if (!userLocation) return [];
     const reportBlips: Blip[] = reports
       .filter((report) => report.status === "verified" || report.status === "pending")
-      .filter((report) => Number.isFinite(report.lat) && Number.isFinite(report.lng))
-      .filter((report) => isFreshThreatTimestamp(report.timestamp))
+      .filter((report) => validCoordinates(report))
+      .filter((report) => isFreshThreatTimestamp(report.timestamp, nowMs))
       .map((report) => ({
         key: "rep-" + report.id,
         kind: report.status === "verified" ? ("verified" as const) : ("pending" as const),
@@ -164,8 +194,8 @@ export default function EvacuationRadar({
       }));
     const satelliteBlips: Blip[] = satellites
       .filter((hotspot) => hotspot.confidence >= 70)
-      .filter((hotspot) => Number.isFinite(hotspot.lat) && Number.isFinite(hotspot.lng))
-      .filter((hotspot) => isFreshThreatTimestamp(hotspot.scanTime))
+      .filter((hotspot) => validCoordinates(hotspot))
+      .filter((hotspot) => isFreshThreatTimestamp(hotspot.scanTime, nowMs))
       .map((hotspot) => ({
         key: "sat-" + hotspot.id,
         kind: "satellite" as const,
@@ -174,8 +204,16 @@ export default function EvacuationRadar({
         label: (isArabic ? "نقطة ساخنة " : "Point chaud ") + "(" + hotspot.satellite + ")",
         opacity: 1,
         timestamp: hotspot.scanTime,
+        confidence: hotspot.confidence,
       }));
-    return [...reportBlips, ...satelliteBlips]
+    // Collapse duplicate IDs within each source; report/satellite IDs remain distinct.
+    // Prefer the newest eligible observation for a repeated ID.
+    const unique = new Map<string, Blip>();
+    for (const blip of [...reportBlips, ...satelliteBlips]) {
+      const previous = unique.get(blip.key);
+      if (!previous || Date.parse(blip.timestamp) > Date.parse(previous.timestamp)) unique.set(blip.key, blip);
+    }
+    return [...unique.values()]
       .filter((blip) => Number.isFinite(blip.distance) && blip.distance <= RANGE_KM)
       .sort((a, b) => a.distance - b.distance)
       .map((blip) => {
@@ -185,20 +223,28 @@ export default function EvacuationRadar({
       });
   }, [reports, satellites, userLocation, nowMs, isArabic]);
 
+  const blips = allBlips.slice(0, MAX_TARGETS);
+  const excluded = {
+    status: reports.filter(r => r.status !== "verified" && r.status !== "pending").length,
+    coordinates: [...reports, ...satellites].filter(r => !validCoordinates(r)).length,
+    time: reports.filter(r => !isFreshThreatTimestamp(r.timestamp, nowMs)).length + satellites.filter(s => !isFreshThreatTimestamp(s.scanTime, nowMs)).length,
+    confidence: satellites.filter(s => !(s.confidence >= 70)).length,
+  };
+
   useEffect(() => {
     if (selectedBlipKey && !blips.some((blip) => blip.key === selectedBlipKey)) setSelectedBlipKey(null);
     if (hoveredBlipKey && !blips.some((blip) => blip.key === hoveredBlipKey)) setHoveredBlipKey(null);
   }, [blips, hoveredBlipKey, selectedBlipKey]);
 
-  const windFresh = wind !== null && nowMs - wind.fetchedAtMs <= WIND_MAX_AGE_MS;
+  const windFresh = wind !== null && nowMs - wind.fetchedAtMs <= WIND_MAX_AGE_MS && nowMs - wind.observedAtMs <= WIND_OBSERVATION_MAX_AGE_MS && wind.observedAtMs - nowMs <= 120000;
   const driftHeading = windFresh && wind ? (wind.direction + 180) % 360 : null;
   const closestFire = blips[0] ?? null;
-  const oppositeFireHeading = closestFire ? (closestFire.bearing + 180) % 360 : null;
+  const oppositeFireHeading = closestFire && !isCoLocated(closestFire) ? (closestFire.bearing + 180) % 360 : null;
   const focusedBlip = blips.find((blip) => blip.key === (hoveredBlipKey ?? selectedBlipKey)) ?? null;
   const sweepActive = userLocation !== null && windFresh;
-  const verifiedCount = blips.filter((blip) => blip.kind === "verified").length;
-  const pendingCount = blips.filter((blip) => blip.kind === "pending").length;
-  const satelliteCount = blips.filter((blip) => blip.kind === "satellite").length;
+  const verifiedCount = allBlips.filter((blip) => blip.kind === "verified").length;
+  const pendingCount = allBlips.filter((blip) => blip.kind === "pending").length;
+  const satelliteCount = allBlips.filter((blip) => blip.kind === "satellite").length;
 
   const windDirectionLabel = windFresh && wind ? getDirectionName(wind.direction) : (isArabic ? "غير متاح" : "Indisponible");
   const spreadSectorPath = (() => {
@@ -224,11 +270,11 @@ export default function EvacuationRadar({
   };
   const ringKm = [7.5, 15, 22.5, 30];
   const compassLabels = isArabic
-    ? [{ label: "ش", bearing: 0 }, { label: "شرق", bearing: 90 }, { label: "ج", bearing: 180 }, { label: "غرب", bearing: 270 }]
+    ? [{ label: "شمال", bearing: 0 }, { label: "شرق", bearing: 90 }, { label: "جنوب", bearing: 180 }, { label: "غرب", bearing: 270 }]
     : [{ label: "N", bearing: 0 }, { label: "E", bearing: 90 }, { label: "S", bearing: 180 }, { label: "W", bearing: 270 }];
 
   const t = {
-    eyebrow: isArabic ? "مركز المراقبة الميدانية / 01" : "FIELD MONITOR / 01",
+    eyebrow: isArabic ? "مركز المراقبة الميدانية / 01" : "MONITEUR TERRAIN / 01",
     title: isArabic ? "رادار الموقف الميداني" : "Radar de situation terrain",
     subtitle: isArabic ? "صورة مكانية موحدة للبلاغات والرصد الفضائي والطقس المحلي" : "Vue spatiale des signalements, détections satellites et météo locale",
     live: isArabic ? "بيانات الرياح حديثة" : "Vent récent",
@@ -248,7 +294,11 @@ export default function EvacuationRadar({
     temperature: isArabic ? "الحرارة" : "Température",
     updated: isArabic ? "آخر قراءة" : "Dernière lecture",
     nearest: isArabic ? "أقرب مصدر رصد" : "Source détectée la plus proche",
-    noTargets: isArabic ? "لا توجد أهداف حديثة ضمن 30 كم" : "Aucune cible récente dans un rayon de 30 km",
+    noTargets: isArabic ? "لا توجد أهداف تستوفي معايير العرض" : "Aucune cible ne satisfait les critères d’affichage",
+    criteria: isArabic ? "نافذة العرض 30 دقيقة ضمن 30 كم؛ ثقة الأقمار ≥70%." : "Fenêtre de 30 minutes dans un rayon de 30 km; confiance satellite ≥70 %.",
+    near: isArabic ? "في موقعك / قريب جدًا؛ السمت غير محدد" : "À votre position / très proche; relèvement indéfini",
+    localPlot: isArabic ? "مخطط محلي · مسافة وسمت" : "Projection locale · distance et relèvement",
+    projection: isArabic ? "إسقاط شعاعي محلي · كيلومتر" : "Projection radiale locale · kilomètres",
     noLocation: isArabic ? "الموقع غير محدد" : "Position non définie",
     selectTarget: isArabic ? "اختر هدفاً لعرض تفاصيله" : "Sélectionnez une cible pour afficher ses détails",
     targetList: isArabic ? "سجل الأهداف القريبة" : "Cibles à proximité",
@@ -258,6 +308,9 @@ export default function EvacuationRadar({
       : "Cet affichage ne modélise pas la propagation du feu et ne définit aucune voie d’évacuation sûre. Le vent est une référence météo; la direction opposée à la source la plus proche n’est pas un itinéraire de fuite.",
     official: isArabic ? "اتبع تعليمات الحماية المدنية" : "Suivez les consignes de la Protection civile",
   };
+
+  const statusLabel = (blip: Blip) => blip.kind === "verified" ? (isArabic ? "مؤكد" : "Vérifié") : blip.kind === "pending" ? t.pending : (isArabic ? "فضائي" : "Satellite");
+  const bearingLabel = (blip: Blip) => isCoLocated(blip) ? t.near : blip.bearing.toFixed(0) + "° · " + getBearingDirection(blip.bearing);
 
   return (
     <Card variant="page" className="overflow-hidden border border-border bg-elevated p-0 font-sans text-text" dir={isArabic ? "rtl" : "ltr"}>
@@ -288,7 +341,7 @@ export default function EvacuationRadar({
       <div className="grid grid-cols-2 gap-px border-b border-border bg-border sm:grid-cols-4">
         <div className="bg-panel px-3 py-3 sm:px-4">
           <div className="flex items-center gap-2 text-muted"><Target className="size-4" /><span className="text-[11px]">{t.targets}</span></div>
-          <p className="mt-2 font-mono text-2xl font-black tabular-nums text-text" dir="ltr">{blips.length.toString().padStart(2, "0")}</p>
+          <p className="mt-2 font-mono text-2xl font-black tabular-nums text-text" dir="ltr">{allBlips.length.toString().padStart(2, "0")}</p>
           <p className="mt-1 text-[10px] text-muted">{isArabic ? "ضمن نطاق 30 كم" : "Dans le rayon de 30 km"}</p>
         </div>
         <div className="bg-panel px-3 py-3 sm:px-4">
@@ -308,6 +361,7 @@ export default function EvacuationRadar({
         </div>
       </div>
 
+      {userLocation && <p className="px-4 py-2 text-xs text-amber">{isLocationStale ? (isArabic ? "موقع قديم: الحسابات من آخر موقع معروف. " : "Position ancienne : calculs depuis la dernière position connue. ") : ""}{Number.isFinite(locationAccuracy) && locationAccuracy !== null && locationAccuracy >= 0 ? "GPS ±" + Math.round(locationAccuracy) + " m" : (isArabic ? "دقة الموقع غير معروفة" : "Précision de position inconnue")}</p>}
       <div className="grid grid-cols-1 gap-4 p-3 sm:p-4 xl:grid-cols-12">
         <section className="min-w-0 xl:col-span-8" aria-labelledby={radarId + "-map-title"}>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -320,7 +374,7 @@ export default function EvacuationRadar({
 
           <div className="relative overflow-hidden border border-border bg-page">
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between border-b border-border/70 bg-page/85 px-3 py-2">
-              <span className="font-mono text-[10px] tracking-wider text-phosphor">مخطط محلي · مسافة وسمت</span>
+              <span className="font-mono text-[10px] tracking-wider text-phosphor">{t.localPlot}</span>
               <span className="font-mono text-[10px] text-muted" dir="ltr">R 30.0 KM</span>
             </div>
             <svg viewBox="0 0 600 430" className="block w-full" role="img" aria-label={isArabic ? "مخطط جغرافي نسبي للأهداف حول موقعك" : "Projection géographique relative des cibles autour de votre position"}>
@@ -339,15 +393,15 @@ export default function EvacuationRadar({
               {[41, 82, 123, 164].map((radius, index) => (
                 <g key={radius}>
                   <circle cx="300" cy="214" r={radius} fill="none" stroke="var(--color-phosphor)" strokeOpacity={index === 3 ? 0.36 : 0.15} strokeDasharray={index === 3 ? "none" : "3 5"} />
-                  <text x="308" y={214 - radius + 12} fill="var(--color-muted)" fontSize="10" direction="ltr">{(index + 1) * 7.5} km</text>
+                  <text x="308" y={214 - radius + 12} fill="var(--color-muted)" fontSize="16" direction="ltr">{(index + 1) * 7.5} km</text>
                 </g>
               ))}
               <line x1="300" y1="34" x2="300" y2="394" stroke="var(--color-phosphor)" strokeOpacity="0.18" strokeDasharray="5 7" />
               <line x1="86" y1="214" x2="514" y2="214" stroke="var(--color-phosphor)" strokeOpacity="0.18" strokeDasharray="5 7" />
-              <text x="300" y="28" textAnchor="middle" fill="var(--color-text)" fontSize="12" fontWeight="700">{isArabic ? "شمال" : "NORTH"}</text>
-              <text x="300" y="418" textAnchor="middle" fill="var(--color-muted)" fontSize="10">{isArabic ? "جنوب" : "SOUTH"}</text>
-              <text x="72" y="218" textAnchor="middle" fill="var(--color-muted)" fontSize="10">{isArabic ? "غرب" : "WEST"}</text>
-              <text x="528" y="218" textAnchor="middle" fill="var(--color-muted)" fontSize="10">{isArabic ? "شرق" : "EAST"}</text>
+              <text x="300" y="28" textAnchor="middle" fill="var(--color-text)" fontSize="12" fontWeight="700">{isArabic ? "شمال" : "NORD"}</text>
+              <text x="300" y="418" textAnchor="middle" fill="var(--color-muted)" fontSize="10">{isArabic ? "جنوب" : "SUD"}</text>
+              <text x="72" y="218" textAnchor="middle" fill="var(--color-muted)" fontSize="10">{isArabic ? "غرب" : "OUEST"}</text>
+              <text x="528" y="218" textAnchor="middle" fill="var(--color-muted)" fontSize="10">{isArabic ? "شرق" : "EST"}</text>
               {userLocation && blips.map((blip) => {
                 const point = plotPoint(blip);
                 const selected = selectedBlipKey === blip.key || hoveredBlipKey === blip.key;
@@ -355,6 +409,8 @@ export default function EvacuationRadar({
                   <g key={"plot-" + blip.key} opacity={blip.opacity}
                     onMouseEnter={() => setHoveredBlipKey(blip.key)}
                     onMouseLeave={() => setHoveredBlipKey(null)}>
+                    <title>{blip.label + " · " + statusLabel(blip) + " · " + bearingLabel(blip)}</title>
+                    {isCoLocated(blip) && <circle cx={point[0]} cy={point[1]} r="11" fill="none" stroke="var(--color-danger)" strokeWidth="3" />}
                     {selected && <circle cx={point[0]} cy={point[1]} r="14" fill="none" stroke="var(--color-text)" strokeOpacity="0.75" strokeDasharray="2 3" />}
                     {blip.kind === "satellite"
                       ? <rect x={point[0] - 5} y={point[1] - 5} width="10" height="10" fill="var(--color-amber)" stroke="var(--color-page)" strokeWidth="1.5" transform={"rotate(45 " + point[0] + " " + point[1] + ")"} />
@@ -371,7 +427,7 @@ export default function EvacuationRadar({
             </svg>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2">
               <p className="text-[10px] text-muted">{t.mapNote}</p>
-              <span className="font-mono text-[10px] text-muted" dir="ltr">إسقاط شعاعي محلي · كيلومتر</span>
+              <span className="font-mono text-[10px] text-muted" dir="ltr">{t.projection}</span>
             </div>
           </div>
 
@@ -406,7 +462,7 @@ export default function EvacuationRadar({
               </defs>
               <circle cx={RADAR_CX} cy={RADAR_CY} r={RADAR_RADIUS + 9} fill="var(--color-page)" stroke="var(--color-border)" strokeWidth="1.5" />
               <circle cx={RADAR_CX} cy={RADAR_CY} r={RADAR_RADIUS} fill={"url(#" + radarId + "-scope-fill)"} stroke="var(--color-phosphor)" strokeOpacity="0.42" />
-              {ringKm.map((km) => <circle key={km} cx={RADAR_CX} cy={RADAR_CY} r={(km / RANGE_KM) * RADAR_RADIUS} fill="none" stroke="var(--color-phosphor)" strokeOpacity={km === RANGE_KM ? 0.22 : 0.12} strokeDasharray={km === RANGE_KM ? "none" : "3 5"} />)}
+              {ringKm.map((km) => <g key={km}><text x={RADAR_CX + 20} y={RADAR_CY - (km / RANGE_KM) * RADAR_RADIUS + 14} fill="var(--color-muted)" fontSize="12" direction="ltr">{km} km</text><circle cx={RADAR_CX} cy={RADAR_CY} r={(km / RANGE_KM) * RADAR_RADIUS} fill="none" stroke="var(--color-phosphor)" strokeOpacity={km === RANGE_KM ? 0.22 : 0.12} strokeDasharray={km === RANGE_KM ? "none" : "3 5"} /></g>)}
               <line x1={RADAR_CX - RADAR_RADIUS} y1={RADAR_CY} x2={RADAR_CX + RADAR_RADIUS} y2={RADAR_CY} stroke="var(--color-phosphor)" strokeOpacity="0.12" />
               <line x1={RADAR_CX} y1={RADAR_CY - RADAR_RADIUS} x2={RADAR_CX} y2={RADAR_CY + RADAR_RADIUS} stroke="var(--color-phosphor)" strokeOpacity="0.12" />
               {[0, 45, 90, 135, 180, 225, 270, 315].map((bearing) => {
@@ -433,6 +489,8 @@ export default function EvacuationRadar({
                 return <g key={"scope-" + blip.key} opacity={blip.opacity}
                   onMouseEnter={() => setHoveredBlipKey(blip.key)}
                   onMouseLeave={() => setHoveredBlipKey(null)}>
+                  <title>{blip.label + " · " + statusLabel(blip) + " · " + bearingLabel(blip)}</title>
+                  {isCoLocated(blip) && <circle cx={point[0]} cy={point[1]} r="11" fill="none" stroke="var(--color-danger)" strokeWidth="3" />}
                   {selected && <circle cx={point[0]} cy={point[1]} r="12" fill="none" stroke="var(--color-text)" strokeDasharray="2 3" />}
                   {blip.kind === "satellite"
                     ? <rect x={point[0] - 4.5} y={point[1] - 4.5} width="9" height="9" fill="var(--color-amber)" stroke="var(--color-page)" strokeWidth="1.2" transform={"rotate(45 " + point[0] + " " + point[1] + ")"} />
@@ -445,7 +503,7 @@ export default function EvacuationRadar({
               </g>}
               {oppositeFireHeading !== null && (() => {
                 const point = polarPoint(oppositeFireHeading, RADAR_RADIUS * 0.9);
-                return <g><circle cx={point[0]} cy={point[1]} r="8" fill="var(--color-amber)" fillOpacity="0.12" stroke="var(--color-amber)" strokeWidth="1.2" /><text x={point[0]} y={point[1] + 3.5} textAnchor="middle" fill="var(--color-amber)" fontSize="11">↗</text></g>;
+                return <g data-testid="opposite-reference"><circle cx={point[0]} cy={point[1]} r="3" fill="var(--color-amber)" fillOpacity="0.12" stroke="var(--color-amber)" strokeWidth="1.2" /><text x={point[0]} y={point[1] + 3.5} textAnchor="middle" fill="var(--color-amber)" fontSize="11">{oppositeFireHeading.toFixed(0)}°</text></g>;
               })()}
             </svg>
             <p id={radarId + "-description"} className="sr-only">
@@ -459,7 +517,7 @@ export default function EvacuationRadar({
             </p>}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-[10px] text-muted">
               <span>{isArabic ? "الكنس" : "Balayage"}</span>
-              <Badge tone={sweepActive ? "success" : "neutral"} className="rounded-sm px-2 py-0.5 text-[10px]">{sweepActive ? (isArabic ? "نشط" : "Actif") : (isArabic ? "متوقف" : "En pause")}</Badge>
+              <Badge role="status" tone={sweepActive ? "success" : "neutral"} className="rounded-sm px-2 py-0.5 text-[10px]">{sweepActive ? (isArabic ? "نشط" : "Actif") : (isArabic ? "متوقف" : "En pause")}</Badge>
               <span className="font-mono" dir="ltr">7.5 · 15 · 22.5 · 30 km</span>
             </div>
           </section>
@@ -478,12 +536,12 @@ export default function EvacuationRadar({
               <div className="border border-border bg-panel p-2">
                 <p className="text-[10px] text-muted">{t.temperature}</p>
                 <p className="mt-1 font-mono text-sm font-bold text-text" dir="ltr">{windFresh && wind ? wind.temperature + "°C" : "—"}</p>
-                <p className="text-[10px] text-muted">{t.updated}</p>
+                <p className="text-[10px] text-muted">{t.updated}{windFresh && wind ? " · " + new Date(wind.observedAtMs).toISOString().slice(11, 16) + " UTC" : ""}</p>
               </div>
             </div>
             <p className="mt-2 text-[10px] leading-relaxed text-muted">
               {windFresh && wind
-                ? (isArabic ? "اتجاه الرياح من " + getDirectionName(wind.direction) + "؛ السهم يوضح جهة قدوم الرياح." : "Vent venant du " + getDirectionName(wind.direction) + "; la flèche indique sa provenance.")
+                ? (isArabic ? "اتجاه الرياح من " + getDirectionName(wind.direction) + "؛ مؤشر جهة القدوم يوضح مصدر الرياح." : "Vent venant du " + getDirectionName(wind.direction) + "; l’indicateur de provenance montre son origine.")
                 : (isArabic ? "لا توجد قراءة رياح حديثة؛ تم إيقاف مؤشر الرياح والمسح الحركي." : "Aucune lecture récente du vent; le vecteur et le balayage animé sont suspendus.")}
             </p>
           </section>
@@ -491,9 +549,9 @@ export default function EvacuationRadar({
           <section className="border-s-2 border-danger bg-panel p-3">
             <div className="flex items-center gap-2 text-xs font-bold text-danger"><Flame className="size-4" aria-hidden="true" />{t.nearest}</div>
             {closestFire ? <div className="mt-2 space-y-1">
-              <p className="text-sm font-bold text-text">{closestFire.label}</p>
+              <p className="text-sm font-bold text-text">{closestFire.label}</p><Badge>{statusLabel(closestFire)}</Badge>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-text" dir="ltr">
-                <span>{closestFire.distance.toFixed(1)} km</span><span>{closestFire.bearing.toFixed(0)}°</span><span>{getBearingDirection(closestFire.bearing)}</span>
+                <span>{closestFire.distance.toFixed(1)} km</span><span>{bearingLabel(closestFire)}</span>
               </div>
               <p className="text-[10px] text-muted">{formatAge(closestFire.timestamp, nowMs, isArabic)}</p>
             </div> : <p className="mt-2 text-xs text-muted">{userLocation ? t.noTargets : t.noLocation}</p>}
@@ -512,9 +570,12 @@ export default function EvacuationRadar({
             <h3 id={radarId + "-targets-title"} className="flex items-center gap-2 text-sm font-bold text-text"><Target className="size-4 text-phosphor" aria-hidden="true" />{t.targetList}</h3>
             <p className="mt-1 text-[10px] text-muted">{t.selectTarget}</p>
           </div>
-          <span className="font-mono text-xs text-muted" dir="ltr">{blips.length.toString().padStart(2, "0")} / 30 km</span>
+          <span className="font-mono text-xs text-muted" dir="ltr">{allBlips.length.toString().padStart(2, "0")} / 30 km</span>
         </div>
 
+        <p className="mb-2 text-xs text-muted">{t.criteria}</p>
+        {Object.values(excluded).some(count => count > 0) && <p className="mb-2 text-xs text-muted">{isArabic ? "مستبعدة (قد تتداخل الأسباب): حالة / إحداثيات / وقت / ثقة: " : "Exclusions (raisons cumulables) : statut / coordonnées / heure / confiance : "}{excluded.status} / {excluded.coordinates} / {excluded.time} / {excluded.confidence}</p>}
+        {allBlips.length > MAX_TARGETS && <p role="status" className="mb-2 text-xs text-amber">+{allBlips.length - MAX_TARGETS} {isArabic ? "هدف آخر ضمن النطاق" : "autres cibles dans le rayon"}</p>}
         {blips.length > 0 ? <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {blips.map((blip) => <Button
             key={blip.key}
@@ -522,6 +583,7 @@ export default function EvacuationRadar({
             size="sm"
             onClick={() => setSelectedBlipKey(blip.key)}
             onFocus={() => setSelectedBlipKey(blip.key)}
+            aria-label={blip.label + " · " + statusLabel(blip) + " · " + formatAge(blip.timestamp, nowMs, isArabic) + " · " + blip.distance.toFixed(1) + " km · " + bearingLabel(blip) + (blip.confidence !== undefined ? " · " + blip.confidence + "%" : "")}
             aria-pressed={selectedBlipKey === blip.key}
             className="min-h-[58px] w-full justify-start gap-3 border border-border bg-panel px-3 py-2 text-start"
           >
@@ -531,10 +593,10 @@ export default function EvacuationRadar({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-bold text-text">{blip.label}</span>
-              <span className="mt-1 block text-[10px] text-muted">{formatAge(blip.timestamp, nowMs, isArabic)}</span>
+              <span className="mt-1 block text-[10px] text-muted">{statusLabel(blip)} · {formatAge(blip.timestamp, nowMs, isArabic)}{blip.confidence !== undefined ? " · " + blip.confidence + "%" : ""}</span>
             </span>
             <span className="shrink-0 text-end font-mono text-[11px] text-text" dir="ltr">
-              {blip.distance.toFixed(1)} km<span className="mt-1 block text-[10px] text-muted">{blip.bearing.toFixed(0)}° · {getBearingDirection(blip.bearing)}</span>
+              {blip.distance.toFixed(1)} km<span className="mt-1 block text-[10px] text-muted">{bearingLabel(blip)}</span>
             </span>
           </Button>)}
         </div> : <div className="border border-dashed border-border px-4 py-8 text-center">
@@ -547,8 +609,8 @@ export default function EvacuationRadar({
 
         {focusedBlip && <div role="status" aria-live="polite" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border border-phosphor/25 bg-panel px-3 py-2 text-xs">
           <span className="font-bold text-phosphor">{isArabic ? "الهدف المحدد" : "Cible sélectionnée"}</span>
-          <span className="text-text">{focusedBlip.label}</span>
-          <span className="font-mono text-muted" dir="ltr">{focusedBlip.distance.toFixed(1)} km · {focusedBlip.bearing.toFixed(0)}°</span>
+          <span className="text-text">{focusedBlip.label} · {statusLabel(focusedBlip)}{focusedBlip.confidence !== undefined ? " · " + focusedBlip.confidence + "%" : ""}</span>
+          <span className="font-mono text-muted" dir="ltr">{focusedBlip.distance.toFixed(1)} km · {bearingLabel(focusedBlip)}</span>
         </div>}
       </section>
 
