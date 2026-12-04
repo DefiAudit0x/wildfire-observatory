@@ -65,7 +65,7 @@ describe.each([
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       if (url === "/api/config") return new Response(JSON.stringify({}), { status: 200 });
       if (url === "/api/safezones") return new Response(JSON.stringify([zone]), { status: 200 });
-      if (url.startsWith("https://api.open-meteo.com")) return new Response(JSON.stringify({ current: { temperature_2m: 25, wind_speed_10m: 20, wind_direction_10m: 90 } }), { status: 200 });
+      if (url.startsWith("https://api.open-meteo.com")) return new Response(JSON.stringify({ current: { time: new Date().toISOString(), temperature_2m: 25, wind_speed_10m: 20, wind_direction_10m: 90 } }), { status: 200 });
       if (url.startsWith("https://router.project-osrm.org")) return new Response(JSON.stringify({ routes: [{ distance: 5000, duration: 600, geometry: { coordinates: [[7.6, 36.8], [7.61, 36.81]] } }] }), { status: 200 });
       return new Response("{}", { status: 404 });
     }));
@@ -86,6 +86,7 @@ describe.each([
     render(<><h1 className="sr-only">{isArabic ? "الرادار" : "Radar"}</h1><EvacuationRadar reports={reports} satellites={satellites} userLocation={{ lat: 36.8, lng: 7.6 }} lang={lang} /></>, { container: radarRoot });
     expect(screen.getByRole("img", { name: isArabic ? "رادار تكتيكي" : "Radar tactique" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: /بلاغ|signalement/ })).toBeInTheDocument());
+    await screen.findByText(isArabic ? "بيانات الرياح حديثة" : "Vent récent");
     result = await axe.run(radarRoot, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
     expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
     screen.getByRole("button", { name: /بلاغ|signalement/ }).focus();
